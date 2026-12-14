@@ -40,7 +40,17 @@ Tap **Atlas** next to Observing targets, or select a named object and choose **P
 - `node test.cjs` 使用 Node.js 18 或更高版本验证投影、月相、南北半球方位、极昼、图鉴条目与照片坐标。
 - `python3 build.py` 使用 Python 3 标准库生成单文件离线版 `StarAtlas.html`。修改源码后，运行 `python3 build.py dist/StarAtlas.html` 同步更新下载版本。
 
-### 来源与许可
+### 开源许可 / License
+
+Copyright (c) 2026 ClancyZhang
+
+星野的原创代码和配套文档采用 [MIT 许可证](LICENSE)。允许使用、修改、商用和分发。分发软件副本或其实质性部分时，请保留版权声明及许可声明。
+
+第三方代码、星表数据和外部照片各自遵循原有条款，详见下方来源及图鉴内的署名链接。
+
+The original Star Atlas code and accompanying documentation are licensed under the [MIT License](LICENSE). Retain the copyright and permission notices in all copies or substantial portions of the software. Third-party code, catalog data and external photographs remain subject to their respective terms. See the credits below and the source links in the atlas.
+
+### 第三方来源与许可 / Third-party credits
 
 - [Astronomy Engine](https://github.com/cosinekitty/astronomy/tree/master/source/js) 由 Don Cross 开发。使用浏览器压缩版，MIT 许可全文位于 `vendor/astronomy.browser.min.js` 文件开头。
 - [d3-celestial](https://github.com/ofrohn/d3-celestial) 的 `data/stars.6.json` 与 `data/constellations.lines.json` 经字段精简和排序后存入 `vendor/catalog.js`，保留 Olaf Frohn 的 BSD 许可。原始数据来自 [XHIP 星表](https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D)（Anderson 与 Francis，2012）与 IAU 星座图。中文星名参考其 `data/starnames.cn.json` 和常用中文名。英文星名参考 `data/starnames.json`。
