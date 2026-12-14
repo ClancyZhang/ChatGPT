@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080f1b">
+<title>星野 · 全天星图</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span></div>
+  <nav>
+    <button id="language" aria-label="Switch to English">EN</button>
+    <button id="locationBtn" data-icon="pin"><span id="city"></span><i data-icon="down"></i></button>
+    <button id="helpBtn" data-icon="help" aria-label="使用指南" data-aria-en="Guide"><span><span data-en="Guide">观星指南</span></span></button>
+  </nav>
+</header>
+<main>
+<section class="viewer" aria-label="交互式星图" data-aria-en="Interactive sky map">
+  <div class="field" id="field">
+    <canvas id="sky" aria-label="仰视星图，北上东左，点击星点查看详情" data-aria-en="Sky looking up, north at top and east at left. Tap an object for details."></canvas>
+    <div class="title"><h1><span data-en="Sky map">全天星图</span></h1><small id="status"></small></div>
+    <div class="layers">
+      <button id="layersBtn" data-icon="layers" aria-expanded="false"><span data-en="Layers">图层</span></button>
+      <div id="options" hidden>
+        <label><input type="checkbox" id="lines" checked><span data-en="Constellation lines">星座连线</span></label>
+        <label><input type="checkbox" id="labels" checked><span data-en="Labels">名称标注</span></label>
+        <label><input type="checkbox" id="grid" checked><span data-en="Horizon grid">地平网格</span></label>
+        <label><input type="checkbox" id="galaxy" checked><span data-en="Milky Way">银河示意</span></label>
+      </div>
+    </div>
+    <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view" data-icon="target"></button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
+    <button id="expand" data-icon="expand" aria-label="切换大图" data-aria-en="Toggle large map"></button>
+    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div></div>
+  </div>
+  <div class="timeline">
+    <div class="control">
+      <button id="editTime"><strong id="time"></strong><span id="date"></span><i data-icon="down"></i></button>
+      <div class="steps"><button id="prev" data-icon="left" aria-label="前一小时" data-aria-en="One hour earlier"></button><button id="play" data-icon="play" aria-label="播放时间"></button><button id="next" data-icon="right" aria-label="后一小时" data-aria-en="One hour later"></button></div>
+      <button id="live" data-icon="clock"><span data-en="Now">现在</span></button>
+    </div>
+    <input type="range" min="0" max="1439" step="1" id="slider" aria-label="当日时间" data-aria-en="Time of day">
+    <div class="ticks"><span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span></div>
+  </div>
+</section>
+<aside>
+  <div class="summary">
+    <h2><i data-icon="moon"></i><span data-en="Moon &amp; Sun">月相与日照</span></h2>
+    <button id="lunar"><canvas id="phase" width="260" height="260"></canvas>
+      <div><strong id="phaseName"></strong><div id="lit"></div><small id="moonAlt"></small></div></button>
+    <div id="sunTimes"><div><i data-icon="sunrise"></i><span data-en="Sunrise">日出</span><b id="rise"></b></div><div><i data-icon="sunset"></i><span data-en="Sunset">日落</span><b id="set"></b></div></div>
+  </div>
+  <div class="targets">
+    <h2><i data-icon="star"></i><span data-en="Observing targets">观测目标</span><button id="searchBtn" aria-label="搜索天体" data-aria-en="Search objects" data-icon="search"></button></h2>
+    <div class="tabs"><button data-tab="up" class="active"><span data-en="Above horizon">地平线上</span></button><button data-tab="planet"><span data-en="Planets">行星</span></button><button data-tab="star"><span data-en="Bright stars">亮星</span></button></div>
+    <div class="cols"><span><span data-en="Object">天体</span></span><span><span data-en="Direction">方位</span></span><span><span data-en="Altitude">高度</span></span></div>
+    <div id="list"></div>
+    <p id="hint"></p>
+  </div>
+</aside>
+</main>
+<dialog id="placeDialog">
+  <h2><span data-en="Location">观测地点</span></h2><div id="places"></div>
+  <button id="geo" data-icon="target"><span data-en="Use my location">使用设备定位</span></button>
+  <form id="coords">
+    <div class="pairs"><label><span data-en="Latitude (+N)">纬度（北为正）</span><input name="lat" type="number" min="-90" max="90" step="any" required></label><label><span data-en="Longitude (+E)">经度（东为正）</span><input name="lon" type="number" min="-180" max="180" step="any" required></label></div>
+    <label><span data-en="Local UTC offset (hours)">当地时区 · UTC 偏移（小时）</span><input name="zone" type="number" min="-12" max="14" step="0.25" required></label>
+    <p id="geoMsg"></p>
+    <button class="primary"><span data-en="Apply coordinates">应用坐标</span></button>
+  </form>
+</dialog>
+<dialog id="timeDialog"><h2><span data-en="Date &amp; time">观测时间</span></h2>
+  <form id="timeForm"><label id="timeZone" for="when"></label><input type="datetime-local" id="when" min="1900-01-01T00:00" max="2100-12-31T23:59" required>
+  <button class="primary"><span data-en="Show sky">查看星空</span></button></form>
+  <button id="tonight"><span data-en="Tonight at 21:00 local time">当地今晚 21:00</span></button>
+</dialog>
+<dialog id="searchDialog"><h2><span data-en="Find an object">查找天体</span></h2><input type="search" id="query" placeholder="中文名、英文名或 HIP 编号" aria-label="查找天体" data-aria-en="Find an object"><div id="results"></div></dialog>
+<dialog id="helpDialog"><h2><span data-en="Reading the sky map">如何对照星空</span></h2>
+  <h3><span data-en="01　Choose a place and time">01　先选地点和时间</span></h3><p><span data-en="Choose a city or enter coordinates at the top right. During daylight in Beijing, the map opens at 21:00 there. Tap Now for the live sky. Drag the timeline or press Play to see the sky change.">点击右上角切换城市或填写坐标。白天首次打开默认预览北京今晚 21:00，点击「现在」跟随时钟。拖动时间轴或播放，可看星空随时间变化。</span></p>
+  <h3><span data-en="02　Face north and look up">02　举起屏幕，面向北方</span></h3><p><span data-en="Hold the map overhead with north at the top and east on the left. The center is directly overhead. The outer edge is the horizon. Dashed rings show 30° and 60° altitude. Azimuth runs clockwise from north.">想象把图举到头顶，北在上，东在左。圆心是头顶，外圈是地平线，虚线圈分别代表 30° 和 60° 高度。方位角从正北顺时针计量。</span></p>
+  <h3><span data-en="03　Find an object">03　寻找天体</span></h3><p><span data-en="Tap a star or a target for its direction and altitude. Zoom in and drag to pan. Tap the crosshair to reset. The Moon is shown north up. Symbol sizes and Milky Way brightness are illustrative.">轻点星点或目标看方位和高度。放大后拖动画面，按准星复位。月相按北向上示意，图标大小和银河亮度仅作示意。</span></p>
+  <p><span data-en="The map shows geometric positions. Terrain, weather, light pollution and atmospheric refraction can affect visibility. Never look directly at the Sun or view it with an unfiltered telescope.">星图显示几何位置，未考虑地形、天气、光污染或大气折射。地平线上方的天体也可能看不见。切勿直视太阳或用普通望远镜观察太阳。</span></p>
+  <small>Astronomy Engine · XHIP · d3-celestial</small></dialog>
+<script src="vendor/astronomy.browser.min.js"></script>
+<script src="vendor/catalog.js"></script>
+<script src="i18n.js"></script>
+<script src="sky.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

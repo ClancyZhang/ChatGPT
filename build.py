@@ -1,0 +1,15 @@
+"""Create a standalone HTML distribution with no network dependencies."""
+from pathlib import Path
+import re
+import sys
+
+root = Path(__file__).resolve().parent
+html = (root / 'index.html').read_text(encoding='utf-8')
+html = html.replace('<link rel="stylesheet" href="style.css">',
+                    '<style>\n' + (root / 'style.css').read_text(encoding='utf-8') + '\n</style>')
+def inline(match):
+    source = (root / match[1]).read_text(encoding='utf-8')
+    assert '</script' not in source.lower()
+    return '<script>\n' + source + '\n</script>'
+html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
+Path(sys.argv[1] if len(sys.argv) > 1 else 'StarAtlas.html').write_text(html, encoding='utf-8')

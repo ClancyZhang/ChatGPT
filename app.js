@@ -1,0 +1,254 @@
+'use strict';
+const paths={
+ pin:'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
+ help:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.2',
+ down:'M6 9l6 6 6-6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+ target:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v5m0 12v5M1 12h5m12 0h5M12 12h.1',
+ layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ close:'M6 6l12 12M6 18L18 6',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ play:'M7 4v16l13-8Z',pause:'M8 5v14M16 5v14',clock:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6v6l4 2',
+ moon:'M20 15A9 9 0 0 1 9 3a9.5 9.5 0 1 0 11 12Z',
+ star:'M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3ZM19 2v6m-3-3h6',
+ sunrise:'M2 17h20M4 21h16M6 17a6 6 0 0 1 12 0M12 8V2m-3 3 3-3 3 3M3 9l2 2m16-2-2 2',
+ sunset:'M2 17h20M4 21h16M6 17a6 6 0 0 1 12 0M12 2v6m-3-3 3 3 3-3M3 9l2 2m16-2-2 2',
+ search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6'
+};
+function icon(name){
+  return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'" fill="'+(name==='play'?'currentColor':'none')+'"/></svg>';
+}
+document.querySelectorAll('dialog').forEach(d=>{
+  d.insertAdjacentHTML('beforeend','<button class="close" data-icon="close" aria-label="关闭" data-aria-en="Close"></button>');
+  d.querySelector('.close').onclick=()=>d.close();
+  d.onclick=e=>{if(e.target===d&&e.target.getBoundingClientRect().width<Math.abs(e.clientX-d.offsetLeft))d.close()};
+});
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
+const cities={
+  北京:[39.9042,116.4074,8],上海:[31.23,121.47,8],广州:[23.13,113.26,8],深圳:[22.54,114.06,8],
+  香港:[22.32,114.17,8],杭州:[30.27,120.16,8],南京:[32.06,118.8,8],成都:[30.57,104.07,8],
+  重庆:[29.56,106.55,8],武汉:[30.59,114.3,8],西安:[34.34,108.94,8],拉萨:[29.65,91.12,8],
+  台北:[25.03,121.56,8],东京:[35.68,139.69,9],首尔:[37.57,126.98,9],新加坡:[1.35,103.82,8]
+};
+const min=60000,hr=60*min;
+let site='北京',lat,lon,zone;
+[lat,lon,zone]=cities[site];
+let obs=new A.Observer(lat,lon,0),instant=Date.now(),follow=true,timer=null,tab='up',lastDay='';
+const local=(ms=instant)=>new Date(ms+zone*hr).toISOString().slice(0,16);
+const fromLocal=str=>Date.parse(str+'Z')-zone*hr;
+const day=()=>local().slice(0,10);
+const zoneName=()=>'UTC'+(zone>=0?'+':'')+zone;
+function setDate(ms,live=false){
+  const year=new Date(ms+zone*hr).getUTCFullYear();
+  if(year<1900||year>2100||!Number.isFinite(ms)){stopPlayback();return}
+  instant=ms;follow=live;render();
+}
+function stopPlayback(){
+  clearInterval(timer);timer=null;
+  $('play').innerHTML=icon('play');$('play').setAttribute('aria-label',tr('播放时间','Play'));
+}
+function change(ms,live=false){stopPlayback();setDate(ms,live)}
+function setPlace(name,coords){
+  site=name;[lat,lon,zone]=coords;
+  obs=new A.Observer(lat,lon,0);lastDay='';
+  $('placeDialog').close();stopPlayback();
+  const year=new Date(instant+zone*hr).getUTCFullYear();
+  if(year<1900||year>2100){instant=Date.now();follow=true}
+  render();
+}
+function solarTimes(){
+  if(day()===lastDay)return;
+  lastDay=day();
+  const start=fromLocal(day()+'T00:00');
+  for(const [el,dir] of [['rise',1],['set',-1]]){
+    const t=A.SearchRiseSet('Sun',obs,dir,new Date(start),1);
+    $(el).textContent=t&&t.date.getTime()<start+24*hr?local(t.date.getTime()).slice(11):'—';
+  }
+}
+function describe(o){
+  $('info').hidden=!o;
+  if(!o)return;
+  const type=o.vector?(names[o.id]?'HIP '+o.id:tr('恒星','Star')):
+    o.id==='Moon'?tr('天然卫星','Moon'):o.id==='Sun'?tr('恒星','Star'):tr('行星','Planet');
+  const mag=o.mag.toFixed(1);
+  const below=o.alt<0?tr(' · 地平线下',' · Below horizon'):'';
+  $('detail').innerHTML='<b>'+o.name+'</b><small>'+type+' · '+tr(mag+' 等','Mag '+mag)+'</small><div>'+
+    compass(o.az)+' '+o.az.toFixed(1)+'°'+tr('　高度 ',' · Alt ')+o.alt.toFixed(1)+'°'+below+'</div>';
+}
+function select(o){
+  selected=o?.id??null;
+  describe(o);
+  if(o){
+    panX=panY=0;zoom=1;
+    if($('field').getBoundingClientRect().top<0)$('field').scrollIntoView({block:'start'});
+  }
+  for(const b of $('list').children)b.classList.toggle('selected',b.dataset.id===String(selected));
+  draw();
+}
+function rows(node,objects){
+  const scroll=node.scrollTop;
+  node.replaceChildren();
+  for(const o of objects){
+    const b=document.createElement('button');
+    b.className='row'+(o.alt<0?' below':'')+(o.id===selected?' selected':'');
+    b.dataset.id=o.id;
+    b.innerHTML='<span><canvas width="80" height="80"></canvas>'+o.name+'</span><span>'+compass(o.az)+'</span><span>'+o.alt.toFixed(1)+'°</span>';
+    const canvas=b.querySelector('canvas');
+    if(o.id==='Moon')canvas.getContext('2d').drawImage($('phase'),12,12,56,56);
+    else sprite(canvas,o);
+    b.onclick=()=>{if($('searchDialog').open)$('searchDialog').close();select(o)};
+    node.append(b);
+  }
+  node.scrollTop=scroll;
+  if(!objects.length)node.textContent=tr('未找到匹配的天体','No matching objects');
+}
+function targets(){
+  const bright=catalog.filter(o=>names[o.id]);
+  const planets=sky.planets.filter(o=>!['Sun','Moon'].includes(o.id));
+  const up=[...planets,...bright].filter(o=>o.alt>=0).sort((a,b)=>a.mag-b.mag);
+  rows($('list'),tab==='up'?up:tab==='planet'?planets:bright.slice().sort((a,b)=>b.alt-a.alt));
+  $('hint').textContent=sky.planets.at(-1).alt>-6?tr('天色较亮，星图仅预示位置。请勿直视太阳。','Bright sky. Objects may be hard to see. Never look directly at the Sun.'):
+    tab==='up'?tr('按视星等排序。实际可见性受天气和光污染影响。','Sorted by apparent magnitude. Weather and light pollution affect visibility.'):tr('负高度表示天体在地平线下。','Negative altitude means the object is below the horizon.');
+}
+function render(){
+  sky=skyAt(new Date(instant),obs);
+  $('city').textContent=cityName(site);
+  $('time').textContent=local().slice(11);
+  $('date').textContent=day().replaceAll('-','.');
+  $('editTime').title=zoneName()+tr(' · 修改观测时间',' · Change date and time');
+  $('live').classList.toggle('active',follow);
+  $('live').setAttribute('aria-pressed',String(follow));
+  const slider=$('slider');
+  slider.value=new Date(instant+zone*hr).getUTCHours()*60+new Date(instant+zone*hr).getUTCMinutes();
+  slider.style.setProperty('--pos',slider.value/1439*100+'%');
+  slider.setAttribute('aria-valuetext',local().slice(11));
+  const sun=sky.planets.at(-1).alt;
+  $('status').textContent=skyCondition(sun)+' · '+(follow?tr('实时','Live'):tr('预览','Preview'));
+  $('status').style.setProperty('--state',sun>=0?'#ffce78':'#7ccecd');
+  moon($('phase'),sky.phase);
+  $('phaseName').textContent=phaseName(sky.phase);
+  const lit=(100*sky.lit).toFixed(1)+'%';
+  $('lit').textContent=tr('照亮比例 '+lit,lit+' illuminated');
+  const m=sky.planets[0];
+  $('moonAlt').textContent=(m.alt<0?tr('地平线下','Below horizon'):compass(m.az))+' · '+m.alt.toFixed(1)+'°';
+  solarTimes();targets();
+  describe(sky.planets.find(o=>o.id===selected)||catalog.find(o=>o.id===selected));
+  draw();
+}
+$('lunar').onclick=()=>select(sky.planets[0]);
+$('closeInfo').onclick=()=>select(null);
+$('layersBtn').onclick=()=>{
+  $('options').hidden=!$('options').hidden;
+  $('layersBtn').setAttribute('aria-expanded',String(!$('options').hidden));
+};
+document.addEventListener('click',e=>{if(!e.target.closest('.layers')&&!$('options').hidden)$('layersBtn').click()});
+$('options').onchange=draw;
+$('expand').onclick=()=>{document.body.classList.toggle('big');draw()};
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+  if(!$('options').hidden)$('layersBtn').click();
+  else if(selected!==null)select(null);
+  else if(document.body.classList.contains('big'))$('expand').click();
+});
+$('plus').onclick=()=>{zoom=Math.min(4,zoom*1.45);draw()};
+$('minus').onclick=()=>{zoom=Math.max(1,zoom/1.45);draw()};
+$('reset').onclick=()=>{zoom=1;panX=panY=0;draw()};
+let drag=null;
+$('sky').onpointerdown=e=>{
+  drag={x:e.clientX,y:e.clientY,px:panX,py:panY,moved:false};
+  $('sky').setPointerCapture(e.pointerId);
+};
+$('sky').onpointermove=e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.hypot(dx,dy)>5)drag.moved=true;
+  if(zoom>1&&drag.moved){panX=drag.px+dx;panY=drag.py+dy;draw()}
+};
+$('sky').onpointercancel=()=>drag=null;
+$('sky').onpointerup=e=>{
+  if(drag&&!drag.moved){
+    const rect=$('sky').getBoundingClientRect();
+    let best=15,found=null;
+    for(const h of hits){
+      const d=Math.hypot(e.clientX-rect.left-h.x,e.clientY-rect.top-h.y);
+      const score=d+(h.o.vector?Math.max(0,h.o.mag-1)*1.4:-3);
+      if(score<best){best=score;found=h.o}
+    }
+    const view=[panX,panY,zoom];select(found);[panX,panY,zoom]=view;draw();
+  }
+  drag=null;
+};
+$('slider').oninput=e=>change(fromLocal(day()+'T00:00')+Number(e.target.value)*min);
+$('prev').onclick=()=>change(instant-hr);
+$('next').onclick=()=>change(instant+hr);
+$('live').onclick=()=>change(Date.now(),true);
+$('play').onclick=()=>{
+  if(timer){stopPlayback();return}
+  $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label',tr('暂停','Pause'));
+  timer=setInterval(()=>setDate(instant+5*min),250);
+};
+function openDialog(id){stopPlayback();$(id).showModal()}
+$('editTime').onclick=()=>{
+  $('timeZone').textContent=cityName(site)+' · '+zoneName();
+  $('when').value=local();openDialog('timeDialog');
+};
+$('timeForm').onsubmit=e=>{e.preventDefault();$('timeDialog').close();change(fromLocal($('when').value))};
+function tonight(){change(fromLocal(local(Date.now()).slice(0,10)+'T21:00'))}
+$('tonight').onclick=()=>{$('timeDialog').close();tonight()};
+$('helpBtn').onclick=()=>openDialog('helpDialog');
+for(const [name,coords] of Object.entries(cities)){
+  const b=document.createElement('button');b.dataset.city=name;b.textContent=cityName(name);
+  b.onclick=()=>setPlace(name,coords);$('places').append(b);
+}
+const inputs=$('coords').elements;
+$('locationBtn').onclick=()=>{
+  inputs.lat.value=lat;inputs.lon.value=lon;inputs.zone.value=zone;
+  $('geoMsg').textContent=tr('坐标仅在本页计算。自定义时区请自行计入夏令时。','Coordinates stay on this page. Include daylight saving in the UTC offset if applicable.');
+  openDialog('placeDialog');
+};
+$('coords').onsubmit=e=>{
+  e.preventDefault();setPlace('自定义',[inputs.lat.valueAsNumber,inputs.lon.valueAsNumber,inputs.zone.valueAsNumber]);
+};
+$('geo').onclick=()=>{
+  const fail=()=>{$('geoMsg').textContent=tr('无法定位。请检查浏览器权限，或选择城市、手动输入坐标。','Location unavailable. Check browser permissions, select a city or enter coordinates.');$('geo').disabled=false};
+  if(!navigator.geolocation){fail();return}
+  $('geo').disabled=true;$('geoMsg').textContent=tr('正在获取坐标…','Getting location…');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    $('geo').disabled=false;
+    if(!$('placeDialog').open)return;
+    inputs.lat.value=pos.coords.latitude.toFixed(5);inputs.lon.value=pos.coords.longitude.toFixed(5);
+    inputs.zone.value=-new Date(instant).getTimezoneOffset()/60;
+    $('geoMsg').textContent=tr('已填入设备坐标和时区，确认后点击「应用坐标」。','Check the coordinates and time zone, then tap Apply coordinates.');
+  },fail,{timeout:10000});
+};
+const normalizeName=name=>String(name).trim().toLowerCase().replace(/\s+/g,'');
+function matchingObjects(query){
+  const q=normalizeName(query);
+  const objects=[...sky.planets,...catalog];
+  if(!q)return objects.filter(o=>!o.vector||names[o.id]);
+  const exact=[],partial=[];
+  for(const o of objects){
+    const aliases=o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id]]:[o.id,bodies[o.id][0]];
+    const keys=aliases.filter(Boolean).map(normalizeName);
+    if(keys.includes(q))exact.push(o);
+    else if(keys.some(key=>key.includes(q)))partial.push(o);
+  }
+  return [...exact,...partial];
+}
+function search(){
+  rows($('results'),matchingObjects($('query').value).slice(0,60));
+}
+$('searchBtn').onclick=()=>{$('query').value='';openDialog('searchDialog');search();$('query').focus()};
+$('query').oninput=search;
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  tab=b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('active',el===b));
+  $('list').scrollTop=0;targets();
+});
+$('language').onclick=()=>{
+  setLanguage(language==='zh'?'en':'zh');
+  render();
+};
+setLanguage(readLanguage(),false);
+const sunNow=A.Equator('Sun',new Date(instant),obs,true,true);
+if(A.Horizon(new Date(instant),obs,sunNow.ra,sunNow.dec).altitude>=0)tonight();else render();
+new ResizeObserver(draw).observe($('field'));
+setInterval(()=>{if(follow&&!timer&&!document.querySelector('dialog[open]'))setDate(Date.now(),true)},15000);
