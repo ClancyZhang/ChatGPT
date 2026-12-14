@@ -1,4 +1,4 @@
-"""Create a standalone HTML distribution with no network dependencies."""
+"""Create a standalone HTML distribution with an offline map and optional online photos."""
 from pathlib import Path
 import re
 import sys

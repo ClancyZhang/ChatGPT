@@ -1,5 +1,6 @@
 'use strict';
 const paths={
+ book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
  pin:'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
  help:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.2',
  down:'M6 9l6 6 6-6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
@@ -65,6 +66,7 @@ function solarTimes(){
 }
 function describe(o){
   $('info').hidden=!o;
+  $('entryBtn').hidden=!o||!notes[o.id];
   if(!o)return;
   const type=o.vector?(names[o.id]?'HIP '+o.id:tr('恒星','Star')):
     o.id==='Moon'?tr('天然卫星','Moon'):o.id==='Sun'?tr('恒星','Star'):tr('行星','Planet');
@@ -133,6 +135,8 @@ function render(){
   describe(sky.planets.find(o=>o.id===selected)||catalog.find(o=>o.id===selected));
   draw();
 }
+$('guideBtn').onclick=()=>openGuide(selected);
+$('entryBtn').onclick=()=>openGuide(selected);
 $('lunar').onclick=()=>select(sky.planets[0]);
 $('closeInfo').onclick=()=>select(null);
 $('layersBtn').onclick=()=>{

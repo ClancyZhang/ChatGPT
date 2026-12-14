@@ -144,3 +144,33 @@ html[lang=en] .row span:first-child{white-space:normal;line-height:1.2;font-size
   html[lang=en] .cols,html[lang=en] .row{padding:0 3px}
   html[lang=en] .tabs button{font-size:11px}
 }
+#entryBtn,#guideBtn,#guideLocate,#retryPhoto{color:var(--gold);font-size:13px;letter-spacing:0;gap:6px}
+#guideBtn{margin-left:auto;padding:0 7px}
+#entryBtn{margin:4px 0 -4px;min-height:32px}
+#guideBtn svg,#entryBtn svg{width:16px}
+.targets #searchBtn{margin-left:0}
+#guideDialog{width:min(450px,95vw);padding:21px 22px;max-height:92dvh}
+#guideDialog h2{margin-bottom:15px}
+.guideNav,.guideFooter{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.guideNav button{width:38px;height:40px;flex-shrink:0}
+#guideChoose{min-width:0;flex:1;color:var(--white);font:500 16px system-ui;background:#16253a;border:1px solid #35465b;border-radius:9px;padding:9px 10px;text-align:center}
+#guideType{margin:6px 0 12px;text-align:center;color:var(--soft);font-size:13px}
+#guideDialog figure{margin:0}
+.photoBox{height:clamp(150px,34dvh,330px);position:relative;background:#020509;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#photoFrame{position:absolute;inset:0}
+#photoFrame img{display:block;width:100%;height:100%;object-fit:contain;background:black}
+#photoStatus,#retryPhoto{position:relative;padding:5px 15px;color:var(--soft);text-align:center}
+#retryPhoto{color:var(--gold);border:1px solid #8f7e5e}
+#guideDialog figcaption{margin-top:8px;color:var(--soft);font-size:12px;line-height:1.55}
+#guideDialog a{color:#a9c9e8;text-decoration:underline;text-underline-offset:2px}
+#guideNote{margin:14px 0;color:#e1e9f4;line-height:1.75;font-size:15px}
+.guideFooter{border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap}
+#guidePosition{color:#c3d4e4;font-size:13px}
+#guideLocate{background:#efd09b17;padding:0 10px;margin-left:auto}
+@media(max-width:480px){
+ #guideDialog{padding:18px 15px}
+ .targets h2{font-size:16px;gap:6px}
+ html[lang=en] .targets h2{letter-spacing:0;font-size:15px}
+ #info{padding:9px 33px 8px 12px}
+}
+@media(max-width:355px){#guideBtn svg,.targets h2>i{display:none}}

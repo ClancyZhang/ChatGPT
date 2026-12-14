@@ -4,9 +4,9 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const ctx = vm.createContext({
   Astronomy: require('./vendor/astronomy.browser.min.js'),
-  assert, console, Date
+  assert, console, Date, URL
 });
-for (const file of ['vendor/catalog.js','i18n.js','sky.js']) {
+for (const file of ['vendor/catalog.js','i18n.js','sky.js','guide.js']) {
   vm.runInContext(fs.readFileSync(__dirname + '/' + file, 'utf8'), ctx);
 }
 vm.runInContext(`
@@ -18,6 +18,36 @@ assert.equal(compass(359.9),'北');
 const utc = new Date('2026-12-14T13:00:00Z');
 const beijing = new A.Observer(39.9042,116.4074,0);
 const s = skyAt(utc,beijing);
+sky=s;
+const entries=guideObjects();
+assert.equal(entries.length,65);
+assert.equal(new Set(entries.map(o=>o.id)).size,65);
+assert.equal(entries.filter(o=>archiveImages[o.id]).length,12);
+assert.equal(Object.keys(notes).length,65);
+for(const o of entries){
+  assert.match(notes[o.id][0],/[一-龥]/);
+  assert.ok(notes[o.id][1].length>40);
+  assert.ok(photosFor(o.id).length);
+  for(const photo of photosFor(o.id)){
+    assert.ok(photo.credit && photo.source.startsWith('https://'));
+    const url=new URL(photo.url);
+    assert.equal(url.protocol,'https:');
+    if(photo.survey){
+      const [id,ra,dec]=stars.find(row=>row[0]===o.id);
+      assert.equal(url.searchParams.get('hips'),'CDS/P/DSS2/color');
+      assert.equal(url.searchParams.get('format'),'jpg');
+      assert.ok(Math.abs(Number(url.searchParams.get('ra'))-((ra+360)%360))<1e-4);
+      assert.ok(Math.abs(Number(url.searchParams.get('dec'))-dec)<1e-4);
+    }
+    assert.ok(photoLabel(o.id,photo));
+  }
+  for(const lang of ['en','zh']){
+    language=lang;
+    assert.doesNotMatch(objectGroup(o),/undefined/);
+    assert.ok(tr(...notes[o.id]));
+  }
+}
+assert.ok(!notes[catalog.find(o=>!names[o.id]).id]);
 assert.ok(s.lit > .24 && s.lit < .26);
 assert.ok(s.planets[0].alt > 4 && s.planets[0].alt < 5);
 assert.ok(s.planets.at(-1).alt < -45);
@@ -43,5 +73,5 @@ assert.ok(Object.keys(names).every(id=>starsEn[id]));
 language='zh';
 assert.equal(phaseName(180),'满月');
 assert.equal(catalog.find(o=>o.id===11767).name,'北极星');
-console.log('Projection, positions, Moon phase, and polar daylight checks passed.');
+console.log('Projection, positions, Moon phase, and polar daylight checks passed. Verified 65 bilingual entries and photo routing.');
 `,ctx);

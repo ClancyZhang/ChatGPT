@@ -32,7 +32,7 @@
     </div>
     <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view" data-icon="target"></button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
     <button id="expand" data-icon="expand" aria-label="切换大图" data-aria-en="Toggle large map"></button>
-    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div></div>
+    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><button id="entryBtn" hidden data-icon="book"><span data-en="Photo &amp; overview">照片与简介</span></button></div>
   </div>
   <div class="timeline">
     <div class="control">
@@ -52,7 +52,7 @@
     <div id="sunTimes"><div><i data-icon="sunrise"></i><span data-en="Sunrise">日出</span><b id="rise"></b></div><div><i data-icon="sunset"></i><span data-en="Sunset">日落</span><b id="set"></b></div></div>
   </div>
   <div class="targets">
-    <h2><i data-icon="star"></i><span data-en="Observing targets">观测目标</span><button id="searchBtn" aria-label="搜索天体" data-aria-en="Search objects" data-icon="search"></button></h2>
+    <h2><i data-icon="star"></i><span data-en="Observing targets">观测目标</span><button id="guideBtn" data-icon="book"><span data-en="Atlas">图鉴</span></button><button id="searchBtn" aria-label="搜索天体" data-aria-en="Search objects" data-icon="search"></button></h2>
     <div class="tabs"><button data-tab="up" class="active"><span data-en="Above horizon">地平线上</span></button><button data-tab="planet"><span data-en="Planets">行星</span></button><button data-tab="star"><span data-en="Bright stars">亮星</span></button></div>
     <div class="cols"><span><span data-en="Object">天体</span></span><span><span data-en="Direction">方位</span></span><span><span data-en="Altitude">高度</span></span></div>
     <div id="list"></div>
@@ -76,6 +76,29 @@
   <button id="tonight"><span data-en="Tonight at 21:00 local time">当地今晚 21:00</span></button>
 </dialog>
 <dialog id="searchDialog"><h2><span data-en="Find an object">查找天体</span></h2><input type="search" id="query" placeholder="中文名、英文名或 HIP 编号" aria-label="查找天体" data-aria-en="Find an object"><div id="results"></div></dialog>
+<dialog id="guideDialog" aria-labelledby="guideTitle">
+  <h2 id="guideTitle"><i data-icon="book"></i><span data-en="Object atlas">天体图鉴</span></h2>
+  <div class="guideNav">
+    <button id="guidePrev" data-icon="left" aria-label="上一个天体" data-aria-en="Previous object"></button>
+    <select id="guideChoose" aria-label="选择天体" data-aria-en="Choose object"></select>
+    <button id="guideNext" data-icon="right" aria-label="下一个天体" data-aria-en="Next object"></button>
+  </div>
+  <div id="guideType"></div>
+  <figure>
+    <div class="photoBox">
+      <div id="photoFrame"></div>
+      <span role="status" id="photoStatus"></span>
+      <button id="retryPhoto" hidden><span data-en="Retry">重试</span></button>
+    </div>
+    <figcaption>
+      <div id="photoCaption"></div>
+      <a id="photoSource" target="_blank" rel="noopener noreferrer"></a>
+      <a id="moonLicense" target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>
+    </figcaption>
+  </figure>
+  <p id="guideNote"></p>
+  <div class="guideFooter"><span id="guidePosition"></span><button id="guideLocate"></button></div>
+</dialog>
 <dialog id="helpDialog"><h2><span data-en="Reading the sky map">如何对照星空</span></h2>
   <h3><span data-en="01　Choose a place and time">01　先选地点和时间</span></h3><p><span data-en="Choose a city or enter coordinates at the top right. During daylight in Beijing, the map opens at 21:00 there. Tap Now for the live sky. Drag the timeline or press Play to see the sky change.">点击右上角切换城市或填写坐标。白天首次打开默认预览北京今晚 21:00，点击「现在」跟随时钟。拖动时间轴或播放，可看星空随时间变化。</span></p>
   <h3><span data-en="02　Face north and look up">02　举起屏幕，面向北方</span></h3><p><span data-en="Hold the map overhead with north at the top and east on the left. The center is directly overhead. The outer edge is the horizon. Dashed rings show 30° and 60° altitude. Azimuth runs clockwise from north.">想象把图举到头顶，北在上，东在左。圆心是头顶，外圈是地平线，虚线圈分别代表 30° 和 60° 高度。方位角从正北顺时针计量。</span></p>
@@ -86,6 +109,7 @@
 <script src="vendor/catalog.js"></script>
 <script src="i18n.js"></script>
 <script src="sky.js"></script>
+<script src="guide.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
