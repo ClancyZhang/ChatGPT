@@ -174,3 +174,54 @@ html[lang=en] .row span:first-child{white-space:normal;line-height:1.2;font-size
  #info{padding:9px 33px 8px 12px}
 }
 @media(max-width:355px){#guideBtn svg,.targets h2>i{display:none}}
+/* Handheld controls and standalone display cutouts */
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.big .viewer{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#appBtn{color:var(--gold);position:relative}
+#appBtn.hasUpdate:after{content:'';position:absolute;top:2px;right:0;width:7px;height:7px;background:var(--gold);border-radius:100%}
+#appDialog p,#planDialog p{font-size:13px;margin:12px 0}
+#installApp,#updateApp{margin-bottom:8px}
+#offlineState{color:#b9cce1;font-size:14px}
+#offlineState:before{content:'';display:inline-block;width:8px;height:8px;margin:0 8px 1px 0;background:var(--gold);border-radius:50%}
+#offlineState[data-state=ready]:before{background:#73d5bc}
+#downloadFile{border:1px solid #42516a;border-radius:10px;color:var(--gold);display:flex;justify-content:center;align-items:center;gap:8px;min-height:45px;text-decoration:none}
+#redMode{border:1px solid #2a394c;background:#101c2cde;padding:0 12px;min-height:40px;position:absolute;right:calc(2.4vw + 49px);bottom:22px;color:#ccd8e9}
+#redMode[aria-pressed=true]{border-color:white;color:white;background:#263447}
+body.red{background:#080101}
+body.red header,body.red .viewer,body.red aside,body.red dialog{filter:url(#red-light)}
+body.red dialog::backdrop{background:#080000b0}
+#planBtn{margin-left:auto;color:var(--gold);font-size:13px;padding:0 7px}
+#planBtn svg{width:16px}
+#planDialog h2{margin-bottom:6px}
+#planDialog h3{margin:15px 0 5px}
+#planDate{font-size:13px;color:#d4dfed;text-align:center}
+.nightBar{display:flex;border-radius:6px;height:25px;overflow:hidden;margin:13px 0 6px}
+.legend{display:flex;justify-content:space-between;font-size:12px;color:#c0cde0;margin:12px 0 18px}
+.legend span:before{content:"";display:inline-block;margin-right:6px;border-radius:50%;height:8px;width:8px}
+.legend .litSky:before,.nightBar .litSky{background:#cd9e65}
+.legend .moonUp:before,.nightBar .moonUp{background:#7191bc}
+.legend .darkSky:before,.nightBar .darkSky{background:#59cabb}
+#darkIntervals,#moonless{color:var(--soft)}
+#planDialog button:not(.close){min-height:42px}
+#darkIntervals button,#moonless button{width:100%;padding:8px 11px;justify-content:space-between;font-size:15px;background:#1b2c42;color:var(--white);margin:3px 0}
+#moonless button{background:#123337;color:#a8eede}
+@media(max-width:1050px){nav{gap:9px}}
+@media(max-width:830px){
+ nav{gap:4px}
+ nav button{min-width:36px;min-height:40px}
+ #appBtn span{display:none}
+ #redMode{right:60px;bottom:9px;min-height:36px;padding:0 9px;gap:5px;font-size:13px}
+ .zoom button,#expand{width:36px;height:36px}
+ #expand{bottom:9px}
+ #sky{touch-action:pan-y}
+ .steps button,#play{width:38px;height:38px}
+ #slider{height:26px;margin:6px 0 2px}
+ #slider::-webkit-slider-thumb{width:16px;height:16px}
+}
+@media(max-width:435px){
+ html[lang=en] .brand span{display:none}
+ #planBtn{padding:0 3px}
+ .brand{flex-shrink:0}
+}
+@media(max-width:365px){nav{gap:0}#redMode span{display:none}#locationBtn{gap:3px}.brand b{display:none}.steps button,#play{width:32px}}
+@media(min-width:831px) and (max-height:800px){.summary{padding:12px 0}.targets{padding-top:6px}}

@@ -6,7 +6,7 @@ const ctx = vm.createContext({
   Astronomy: require('./vendor/astronomy.browser.min.js'),
   assert, console, Date, URL
 });
-for (const file of ['vendor/catalog.js','i18n.js','sky.js','guide.js']) {
+for (const file of ['vendor/catalog.js','i18n.js','sky.js','guide.js','planner.js']) {
   vm.runInContext(fs.readFileSync(__dirname + '/' + file, 'utf8'), ctx);
 }
 vm.runInContext(`
@@ -62,6 +62,23 @@ for(const o of catalog.filter((o,i)=>i%97===0)){
 skyAt(utc,new A.Observer(-33.87,151.21,0));
 assert.ok(catalog.find(o=>o.id===11767).alt<0);
 assert.equal(A.SearchRiseSet('Sun',new A.Observer(89,0,0),1,new Date('2026-06-21T00:00:00Z'),1),null);
+const noon=Date.parse('2026-12-15T04:00:00Z');
+const plan=nightPlan(noon,beijing);
+const night=intervals(plan,false),clear=intervals(plan,true);
+assert.equal(night.length,1);
+assert.equal(clear.length,1);
+assert.ok(night[0].start<clear[0].start&&clear[0].end===night[0].end);
+assert.ok(clear[0].start<noon+12*3600000&&clear[0].end>noon+12*3600000);
+for(const event of [night[0].start,night[0].end]){
+  const t=new Date(event),eq=A.Equator('Sun',t,beijing,true,true);
+  assert.ok(Math.abs(A.Horizon(t,beijing,eq.ra,eq.dec).altitude+18)<0.01);
+}
+const arctic=new A.Observer(89,0,0);
+assert.equal(intervals(nightPlan(Date.parse('2026-06-21T12:00Z'),arctic),false).length,0);
+const polar=intervals(nightPlan(Date.parse('2026-12-21T12:00Z'),arctic),false);
+assert.equal(polar[0].end-polar[0].start,86400000);
+assert.equal(intervals([{start:0,end:4,dark:true,down:true},{start:4,end:6,dark:true,down:false},{start:6,end:8,dark:true,down:true}],true).length,2);
+console.log('Night planner passed crossing, midnight and polar tests.');
 language='en';
 assert.equal(compass(90),'E');
 assert.equal(phaseName(180),'Full Moon');

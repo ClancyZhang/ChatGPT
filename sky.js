@@ -117,7 +117,7 @@ function draw(){
   panX=Math.min(margin,Math.max(-margin,panX));panY=Math.min(margin,Math.max(-margin,panY));
   const cx=w/2+panX,cy=h/2+panY+(mobile?6:0);
   c.setTransform(ratio,0,0,ratio,cx*ratio,cy*ratio);
-  canvas.style.touchAction=zoom>1?'none':'manipulation';
+  canvas.style.touchAction=zoom>1?'none':'pan-y';
   canvas.style.cursor=zoom>1?'grab':'crosshair';
   $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=4;
   hits=[];

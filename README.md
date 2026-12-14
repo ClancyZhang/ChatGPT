@@ -3,9 +3,18 @@ A repository specifically for testing GPT
 
 ## 星野 · Star Atlas
 
-[下载单文件版 / Download standalone HTML](https://github.com/ClancyZhang/ChatGPT/raw/refs/heads/main/dist/StarAtlas.html)
+[打开星野 / Open Star Atlas](https://clancyzhang.github.io/ChatGPT/) · [下载单文件版 / Download standalone HTML](https://github.com/ClancyZhang/ChatGPT/raw/refs/heads/main/dist/StarAtlas.html)
 
 默认中文。点击页顶 **EN** 切换至英文，点击 **中文** 切回。浏览器允许本地存储时会记住选择。两种界面均可搜索中文星名、英文星名和 HIP 编号，例如“北极星”、Polaris 或 HIP 11767。
+
+### 手机安装与观测
+
+- 在手机浏览器打开上方网址，点顶部的下载图标（安装与离线）。等待「星图与图鉴文字已可离线使用」。如果浏览器支持应用内安装，可直接点「安装星野」。
+- Android Chrome 可使用菜单中的「添加到主屏幕」，iPhone 可从 Safari 的分享菜单添加到主屏幕。首次从主屏幕启动时，建议联网确认缓存状态。浏览器清理站点数据会删除缓存。
+- 同一面板可下载独立的 HTML 文件作为备用。星图、计算、图鉴文字和观星时段可离线使用。照片按需联网获取，应用不会主动缓存第三方照片。
+- 星图上双指缩放，放大后单指拖动。点准星复位。点「红光」切换显示颜色，查看照片原色时请关闭。
+- 在「月相与日照」旁点「观星时段」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。结果不包含天气、环境光和地形。
+- 新版本准备就绪时，安装入口会显示小圆点。点「刷新并更新」将重载页面。也可关闭该站点所有窗口后重新打开。
 
 ### 天体图鉴
 
@@ -20,6 +29,12 @@ Download the standalone HTML, then open it in a modern browser. Alternatively, d
 Choose a city or enter coordinates and a UTC offset, including daylight saving if applicable. Tap **Now** for live positions, or set a date and time. The overhead map places east on the left. Tap a star for its direction and altitude. Search accepts Chinese names, English names and HIP numbers. The chart represents geometric positions. Actual visibility depends on terrain, weather and light pollution. Never look directly at the Sun.
 
 Tap **Atlas** next to Observing targets, or select a named object and choose **Photo & overview**. Use the arrows or the object menu to browse all 65 entries. Photos are archival. Survey images show a 1.5° field centered on the catalog position. Apparent star sizes in the photographs depend on exposure.
+
+### Mobile and offline access
+
+Open the live site and tap the download icon. Wait for the offline confirmation before going out. Use Install Star Atlas if offered, or Add to Home Screen from Chrome’s menu on Android or Safari’s Share menu on iPhone. Open the installed app online once and check the status there. Keep the HTML download as a backup if the browser clears its storage.
+
+Pinch the map to zoom, drag when zoomed in and tap the crosshair to reset. Red light also tints photographs. Choose **Plan a night** to explore a local noon-to-noon window. Tap any interval to preview its midpoint. The calculation uses the Sun’s center below −18° and lunar rise/set times. It does not forecast clear skies.
 
 ### 离线使用
 
@@ -39,6 +54,9 @@ Tap **Atlas** next to Observing targets, or select a named object and choose **P
 - `sky.js` 负责天文坐标、投影及 Canvas 绘制，`i18n.js` 管理语言、天体名称和翻译，`app.js` 处理时间、地点与交互。
 - `node test.cjs` 使用 Node.js 18 或更高版本验证投影、月相、南北半球方位、极昼、图鉴条目与照片坐标。
 - `python3 build.py` 使用 Python 3 标准库生成单文件离线版 `StarAtlas.html`。修改源码后，运行 `python3 build.py dist/StarAtlas.html` 同步更新下载版本。
+
+- `node test-pwa.cjs` 离线测试应用清单、图标、缓存、子路径及更新失败回退。
+- 修改静态文件后运行 `python3 build.py dist/StarAtlas.html`，一起提交生成的 HTML 和 `sw.js`。构建脚本根据应用文件和 worker 内容更新缓存版本。新增离线依赖时还需更新 `sw.js` 的 FILES。
 
 ### 开源许可 / License
 

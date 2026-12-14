@@ -2,17 +2,32 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080f1b">
+<!-- online -->
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/atlas-192.png">
+<link rel="apple-touch-icon" href="./icons/atlas-180.png">
+<meta name="apple-mobile-web-app-title" content="星野">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- /online -->
 <title>星野 · 全天星图</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+  <filter id="red-light" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values=".22 .53 .09 0 0  .014 .03 .005 0 0  .005 .006 .002 0 0  0 0 0 1 0"/>
+  </filter>
+</defs></svg>
 <header>
   <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span></div>
   <nav>
     <button id="language" aria-label="Switch to English">EN</button>
     <button id="locationBtn" data-icon="pin"><span id="city"></span><i data-icon="down"></i></button>
+    <!-- online -->
+    <button id="appBtn" data-icon="download" hidden aria-label="安装与离线" data-aria-en="Install and offline access"><span data-en="Install">安装与离线</span></button>
+    <!-- /online -->
     <button id="helpBtn" data-icon="help" aria-label="使用指南" data-aria-en="Guide"><span><span data-en="Guide">观星指南</span></span></button>
   </nav>
 </header>
@@ -31,6 +46,7 @@
       </div>
     </div>
     <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view" data-icon="target"></button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
+    <button id="redMode" data-icon="moon" aria-label="红光模式" data-aria-en="Red light mode" aria-pressed="false"><span data-en="Red light">红光</span></button>
     <button id="expand" data-icon="expand" aria-label="切换大图" data-aria-en="Toggle large map"></button>
     <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><button id="entryBtn" hidden data-icon="book"><span data-en="Photo &amp; overview">照片与简介</span></button></div>
   </div>
@@ -46,7 +62,7 @@
 </section>
 <aside>
   <div class="summary">
-    <h2><i data-icon="moon"></i><span data-en="Moon &amp; Sun">月相与日照</span></h2>
+    <h2><i data-icon="moon"></i><span data-en="Moon &amp; Sun">月相与日照</span><button id="planBtn" data-icon="clock"><span data-en="Plan a night">观星时段</span></button></h2>
     <button id="lunar"><canvas id="phase" width="260" height="260"></canvas>
       <div><strong id="phaseName"></strong><div id="lit"></div><small id="moonAlt"></small></div></button>
     <div id="sunTimes"><div><i data-icon="sunrise"></i><span data-en="Sunrise">日出</span><b id="rise"></b></div><div><i data-icon="sunset"></i><span data-en="Sunset">日落</span><b id="set"></b></div></div>
@@ -60,6 +76,29 @@
   </div>
 </aside>
 </main>
+<!-- online -->
+<dialog id="appDialog" aria-labelledby="appTitle">
+  <h2 id="appTitle"><i data-icon="download"></i><span data-en="Install &amp; offline access">安装与离线</span></h2>
+  <div id="offlineState" role="status"></div>
+  <p><span data-en="Photos need a connection. Browser storage can be cleared, so keep a downloaded copy for travel.">照片需联网。浏览器可能清理缓存，出行前可另存一份单文件版。</span></p>
+  <button id="updateApp" class="primary" hidden><span data-en="Refresh to update">刷新并更新</span></button>
+  <button id="installApp" class="primary" hidden><span data-en="Install Star Atlas">安装星野</span></button>
+  <p id="installHelp"></p>
+  <a id="downloadFile" href="./dist/StarAtlas.html" download="StarAtlas.html"><i data-icon="download"></i><span data-en="Download offline HTML">下载单文件离线版</span></a>
+</dialog>
+<!-- /online -->
+<dialog id="planDialog" aria-labelledby="planTitle">
+  <h2 id="planTitle"><i data-icon="clock"></i><span data-en="Plan a night">观星时段</span></h2>
+  <div class="guideNav"><button id="earlierNight" data-icon="left" aria-label="前一晚" data-aria-en="Previous night"></button><div id="planDate"></div><button id="laterNight" data-icon="right" aria-label="后一晚" data-aria-en="Next night"></button></div>
+  <div class="nightBar" id="nightBar" aria-hidden="true"></div>
+  <div class="ticks"><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span><span>12:00</span></div>
+  <div class="legend"><span class="litSky" data-en="Sun above −18°">日光与曙暮光</span><span class="moonUp" data-en="Moon up">有月</span><span class="darkSky" data-en="Moon down">无月</span></div>
+  <h3><span data-en="Astronomical night">天文黑夜</span></h3>
+  <div id="darkIntervals"></div>
+  <h3><span data-en="Moonless intervals">无月黑夜</span></h3>
+  <div id="moonless"></div>
+  <p><span data-en="Tap an interval to preview its midpoint. Night begins when the Sun is 18° below the horizon. Moonless intervals exclude times when the Moon is up. Clouds, terrain and light pollution are not modeled.">点选时段可预览中间时刻。天文黑夜指太阳低于地平线 18° 的时段，无月黑夜还要求月亮已落下或尚未升起。未计入云量、地形和光污染。</span></p>
+</dialog>
 <dialog id="placeDialog">
   <h2><span data-en="Location">观测地点</span></h2><div id="places"></div>
   <button id="geo" data-icon="target"><span data-en="Use my location">使用设备定位</span></button>
@@ -102,14 +141,20 @@
 <dialog id="helpDialog"><h2><span data-en="Reading the sky map">如何对照星空</span></h2>
   <h3><span data-en="01　Choose a place and time">01　先选地点和时间</span></h3><p><span data-en="Choose a city or enter coordinates at the top right. During daylight in Beijing, the map opens at 21:00 there. Tap Now for the live sky. Drag the timeline or press Play to see the sky change.">点击右上角切换城市或填写坐标。白天首次打开默认预览北京今晚 21:00，点击「现在」跟随时钟。拖动时间轴或播放，可看星空随时间变化。</span></p>
   <h3><span data-en="02　Face north and look up">02　举起屏幕，面向北方</span></h3><p><span data-en="Hold the map overhead with north at the top and east on the left. The center is directly overhead. The outer edge is the horizon. Dashed rings show 30° and 60° altitude. Azimuth runs clockwise from north.">想象把图举到头顶，北在上，东在左。圆心是头顶，外圈是地平线，虚线圈分别代表 30° 和 60° 高度。方位角从正北顺时针计量。</span></p>
-  <h3><span data-en="03　Find an object">03　寻找天体</span></h3><p><span data-en="Tap a star or a target for its direction and altitude. Zoom in and drag to pan. Tap the crosshair to reset. The Moon is shown north up. Symbol sizes and Milky Way brightness are illustrative.">轻点星点或目标看方位和高度。放大后拖动画面，按准星复位。月相按北向上示意，图标大小和银河亮度仅作示意。</span></p>
+  <h3><span data-en="03　Find an object">03　寻找天体</span></h3><p><span data-en="Tap a star or a target for its direction and altitude. Pinch to zoom, then drag to pan. Tap the crosshair to reset. The Moon is shown north up. Symbol sizes and Milky Way brightness are illustrative.">轻点星点或目标看方位和高度。双指缩放，放大后拖动画面，按准星复位。月相按北向上示意，图标大小和银河亮度仅作示意。</span></p>
   <p><span data-en="The map shows geometric positions. Terrain, weather, light pollution and atmospheric refraction can affect visibility. Never look directly at the Sun or view it with an unfiltered telescope.">星图显示几何位置，未考虑地形、天气、光污染或大气折射。地平线上方的天体也可能看不见。切勿直视太阳或用普通望远镜观察太阳。</span></p>
+  <h3><span data-en="04　Plan a night">04　安排观测</span></h3>
+  <p><span data-en="Under Moon &amp; Sun, choose Plan a night. Use Red light on the map for a dimmer display. Turn it off to see photo colors.">在「月相与日照」旁点「观星时段」可查看夜间时间表。户外可点星图下方的「红光」降低屏幕亮度，查看彩色照片前请切回普通模式。</span></p>
   <small>Astronomy Engine · XHIP · d3-celestial</small></dialog>
 <script src="vendor/astronomy.browser.min.js"></script>
 <script src="vendor/catalog.js"></script>
 <script src="i18n.js"></script>
 <script src="sky.js"></script>
 <script src="guide.js"></script>
+<script src="planner.js"></script>
 <script src="app.js"></script>
+<!-- online -->
+<script src="pwa.js"></script>
+<!-- /online -->
 </body>
 </html>

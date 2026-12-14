@@ -1,5 +1,6 @@
 'use strict';
 const paths={
+ download:'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5',
  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
  pin:'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
  help:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.2',
@@ -75,10 +76,10 @@ function describe(o){
   $('detail').innerHTML='<b>'+o.name+'</b><small>'+type+' · '+tr(mag+' 等','Mag '+mag)+'</small><div>'+
     compass(o.az)+' '+o.az.toFixed(1)+'°'+tr('　高度 ',' · Alt ')+o.alt.toFixed(1)+'°'+below+'</div>';
 }
-function select(o){
+function select(o,resetView=true){
   selected=o?.id??null;
   describe(o);
-  if(o){
+  if(o&&resetView){
     panX=panY=0;zoom=1;
     if($('field').getBoundingClientRect().top<0)$('field').scrollIntoView({block:'start'});
   }
@@ -152,34 +153,75 @@ document.addEventListener('keydown',e=>{
   else if(selected!==null)select(null);
   else if(document.body.classList.contains('big'))$('expand').click();
 });
-$('plus').onclick=()=>{zoom=Math.min(4,zoom*1.45);draw()};
-$('minus').onclick=()=>{zoom=Math.max(1,zoom/1.45);draw()};
+$('planBtn').onclick=()=>{
+  // Before sunrise, default to the night already in progress.
+  let noon=fromLocal(day()+'T12:00');
+  if(instant<noon&&sky.planets.at(-1).alt<0&&day()>'1900-01-01')noon-=24*hr;
+  showNight(noon);openDialog('planDialog');
+};
+$('earlierNight').onclick=()=>showNight(planStart-24*hr);
+$('laterNight').onclick=()=>showNight(planStart+24*hr);
+function setRedMode(red){
+  document.body.classList.toggle('red',red);
+  $('redMode').setAttribute('aria-pressed',String(red));
+  document.querySelector('meta[name="theme-color"]').content=red?'#100202':'#0a1220';
+}
+$('redMode').onclick=()=>setRedMode(!document.body.classList.contains('red'));
+const pointers=new Map();
+let gesture=null,frame=null;
+function queueDraw(){
+  if(frame===null)frame=requestAnimationFrame(()=>{frame=null;draw()});
+}
+function viewFromGesture(g,scale,x,y){
+  zoom=Math.max(1,Math.min(4,g.zoom*scale));
+  const factor=zoom/g.zoom;
+  panX=x-(g.x-g.panX)*factor;
+  panY=y-(g.y-g.panY)*factor;
+}
+function zoomBy(factor){
+  viewFromGesture({zoom,panX,panY,x:0,y:0},factor,0,0);draw();
+}
+$('plus').onclick=()=>zoomBy(1.45);
+$('minus').onclick=()=>zoomBy(1/1.45);
 $('reset').onclick=()=>{zoom=1;panX=panY=0;draw()};
-let drag=null;
+function centerOfTouches(){
+  const [a,b]=pointers.values();
+  const rect=$('sky').getBoundingClientRect();
+  const x=(b?(a.x+b.x)/2:a.x)-rect.left-rect.width/2;
+  const y=(b?(a.y+b.y)/2:a.y)-rect.top-rect.height/2-(rect.width<580?6:0);
+  return {x,y,distance:b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):0};
+}
 $('sky').onpointerdown=e=>{
-  drag={x:e.clientX,y:e.clientY,px:panX,py:panY,moved:false};
+  if(e.button!==0||pointers.size>=2)return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   $('sky').setPointerCapture(e.pointerId);
+  gesture={...centerOfTouches(),zoom,panX,panY,moved:pointers.size>1};
 };
 $('sky').onpointermove=e=>{
-  if(!drag)return;
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(Math.hypot(dx,dy)>5)drag.moved=true;
-  if(zoom>1&&drag.moved){panX=drag.px+dx;panY=drag.py+dy;draw()}
-};
-$('sky').onpointercancel=()=>drag=null;
-$('sky').onpointerup=e=>{
-  if(drag&&!drag.moved){
-    const rect=$('sky').getBoundingClientRect();
-    let best=15,found=null;
-    for(const h of hits){
-      const d=Math.hypot(e.clientX-rect.left-h.x,e.clientY-rect.top-h.y);
-      const score=d+(h.o.vector?Math.max(0,h.o.mag-1)*1.4:-3);
-      if(score<best){best=score;found=h.o}
-    }
-    const view=[panX,panY,zoom];select(found);[panX,panY,zoom]=view;draw();
+  if(!pointers.has(e.pointerId)||!gesture)return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const p=centerOfTouches();
+  if(Math.hypot(p.x-gesture.x,p.y-gesture.y)>5)gesture.moved=true;
+  if(pointers.size===2 || (zoom>1&&gesture.moved)){
+    viewFromGesture(gesture,p.distance?p.distance/gesture.distance:1,p.x,p.y);
+    queueDraw();
   }
-  drag=null;
 };
+function releasePointer(e){
+  if(!pointers.delete(e.pointerId))return;
+  const tap=gesture&&!gesture.moved&&e.type==='pointerup';
+  gesture=pointers.size?{...centerOfTouches(),zoom,panX,panY,moved:true}:null;
+  if(!tap)return;
+  const rect=$('sky').getBoundingClientRect();
+  let best=15,found=null;
+  for(const h of hits){
+    const d=Math.hypot(e.clientX-rect.left-h.x,e.clientY-rect.top-h.y);
+    const score=d+(h.o.vector?Math.max(0,h.o.mag-1)*1.4:-3);
+    if(score<best){best=score;found=h.o}
+  }
+  select(found,false);
+}
+$('sky').onpointerup=$('sky').onpointercancel=$('sky').onlostpointercapture=releasePointer;
 $('slider').oninput=e=>change(fromLocal(day()+'T00:00')+Number(e.target.value)*min);
 $('prev').onclick=()=>change(instant-hr);
 $('next').onclick=()=>change(instant+hr);

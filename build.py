@@ -1,10 +1,13 @@
 """Create a standalone HTML distribution with an offline map and optional online photos."""
 from pathlib import Path
+import hashlib
 import re
 import sys
 
 root = Path(__file__).resolve().parent
 html = (root / 'index.html').read_text(encoding='utf-8')
+# Installation controls and the worker registration belong only to the hosted app.
+html = re.sub(r'^[ \t]*<!-- online -->.*?<!-- /online -->\n', '', html, flags=re.S | re.M)
 # Keep the project notice with the downloadable file, alongside vendor notices.
 license_text = (root / 'LICENSE').read_text(encoding='utf-8').strip()
 notice = (
@@ -21,3 +24,15 @@ def inline(match):
     return '<script>\n' + source + '\n</script>'
 html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
 Path(sys.argv[1] if len(sys.argv) > 1 else 'StarAtlas.html').write_text(html, encoding='utf-8')
+
+# The site deploys prebuilt files from main. Refresh the worker only when
+# building the repository download, not when testing a copy elsewhere.
+if len(sys.argv)>1 and Path(sys.argv[1]).resolve() == root / 'dist/StarAtlas.html':
+    sw = root / 'sw.js'
+    template = re.sub(r"const REVISION = '[^']+';", "const REVISION = 'dev';", sw.read_text())
+    files = re.findall(r"'([^']+)'", template.split('const FILES = [')[1].split('];')[0])
+    digest = hashlib.sha256(template.encode())
+    for name in files:
+        digest.update(hashlib.sha256((root / name).read_bytes()).digest())
+    revision = digest.hexdigest()[:16]
+    sw.write_text(template.replace("const REVISION = 'dev';", f"const REVISION = '{revision}';"))
