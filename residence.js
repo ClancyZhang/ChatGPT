@@ -87,7 +87,7 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
     img.onerror=()=>{URL.revokeObjectURL(url);if(id===generation&&$('imageMsg'))$('imageMsg').textContent=L('无法读取图片。','Cannot read image.')};
     img.onload=()=>{
       if(id!==generation||!$('floorLayer')){URL.revokeObjectURL(url);return}
-      removeImage();plan.url=url;plan.aspect=img.naturalHeight/img.naturalWidth;
+      removeImage();plan.file=file;plan.url=url;plan.aspect=img.naturalHeight/img.naturalWidth;
       plan.c.y=plan.aspect/2;
       $('planTool').value=0;$('planNorth').value=0;$('imageMsg').textContent='';
       drawPlan();refresh();
@@ -131,7 +131,7 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
     }
     const b=D.birth($('mDate').value+'T'+$('mTime').value,+$('mZone').value,$('mLon').value);
     const female=!!+$('mSex').value;
-    members.push({name,b,female,p:T.pillars(b),z:T.ziwei(b.local,female?'F':'M',b.local.getYear(),1),space:+$('mRoom').value});
+    members.push({name,b,zone:+$('mZone').value,female,p:T.pillars(b),z:T.ziwei(b.local,female?'F':'M',b.local.getYear(),1),space:+$('mRoom').value});
     $('memberForm').reset();$('memberMsg').textContent=L('已加入，详见下方家庭合参。','Added. See household reading below.');
     refresh();
   }
@@ -452,5 +452,21 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
     return block(scene+' · '+L('详细解读','In depth'),out.join('')+'<div class="insight">'+next+'</div>')+
       (home?extras(home,chart):'');
   }
-  return {longitude,solarHint,correction,periods,flyingPanel,panel,extras,click,mount,reset,update,addMember,manualLand,detailed,cancel};
+  function snapshot(includePhoto){
+    const saved=members.map(m=>({name:m.name,date:T.stamp(m.b.wall),zone:m.zone,lon:m.b.solar?.lon,female:m.female,space:m.space}));
+    const {url,file,...geometry}=plan;
+    return {members:saved,geometry,plan:includePhoto&&file?file:null};
+  }
+  function restore(data){
+    reset();
+    if(!data)return;
+    members=data.members.map(m=>{
+      const b=D.birth(m.date,m.zone,m.lon);
+      return {...m,b,p:T.pillars(b),z:T.ziwei(b.local,m.female?'F':'M',b.local.getYear(),1)};
+    });
+    plan={...emptyPlan(),...data.geometry};
+    if(data.plan){plan.file=data.plan;plan.url=URL.createObjectURL(data.plan)}
+  }
+  const context=()=>({marks:positions(),members,plan});
+  return {context,snapshot,restore,spaces,themes,longitude,solarHint,correction,periods,flyingPanel,panel,extras,click,mount,reset,update,addMember,manualLand,detailed,cancel};
 }

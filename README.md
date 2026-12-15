@@ -24,20 +24,30 @@ A repository specifically for testing GPT
 4. 若方位有偏差，远离磁性配件，打开「校准」。将镜头水平对准正北，或先选中已知亮星，将真实亮星放在准星中心后点对应按钮。可微调方位修正及镜头视角。校准仅对当前会话有效。仅提供相对方向的手机需先校准。
 5. 标注按天文位置和手机姿态估算。磁偏角、传感器漂移和不同镜头视角都可能造成误差，不分析相机中的星点。请优先使用 HTTPS 网站或已安装的应用，单文件版的传感器和相机可用性取决于浏览器。
 
-### 观天知古 · 六个栏目
+### 观天知古 · 八个栏目
 
 - **星空** 保留全天图、实时定位、体感寻星、AR 和图鉴。点「图层 → 中国星官」切换连线，或从「星宿」选目标。两种图层使用同一套天球和设备姿态变换。
 - **星宿** 可选三垣、四象二十八宿、北斗，查看星形、导览星和文化寓意。三垣以左右垣表示，不绘历史疆界。完整图层含 312 组传统星官，缩放后可见更多名称。体感以导览星为目标，开启时回到实时时刻。星图上的部分宿星提供「星宿解读」。
 - **命盘** 输入公历出生日期、当地钟表时间、当时实际 UTC 时差和大限顺逆选项。出生地文字仅作备注，时差须自行考虑夏令时。支持 1901–2099 年。显示八字、紫微、七政四余和分主题合参。流年和流月填农历年、月。
 - **风水** 选择住宅所在城市、设备定位或手填坐标，输入宅向和可选的独立窗向，选择空间与日期。分析可独立使用，排盘后自动加入八宅命卦、日主与向方五行、紫微田宅宫，命盘与占卜的合参中也会显示住宅结果。
+- **布局** 选择参考人、房间和现场光线，在自动配色和个人偏好之间切换。可限制儿童或宠物活动范围、绿植与购置需求。打开「摆件图鉴」查看 14 种陈设和 5 种复用方案的原创线描图、传统意象和使用提示。
+- **我的** 按个人、家庭、住宅或办公室给当前资料分类并保存，可载入、覆盖或删除多套档案。在本页预览报告、下载 PDF 或打印。
 - **占卜** 三钱自下而上逐爻投掷或一次摇完，使用系统随机源。6、9 为动爻。梅花支持双数法和农历时间法，显示本卦、互卦、之卦、动爻和《象》文。每日星签用观测地当地正午月亮的地心入宿，同一天同一时区结果固定。先排盘或先起卦均可合参，可移除不想合并的卦、签。
 - **典籍** 收录六十四卦与 384 条爻辞、天文故事、黄历、手记与占问记录。回放采用当前地点和延伸格里历，示例日期为便于定位的选定时刻。客星金环为超新星遗迹的近似 J2000 方向，随天球旋转，限示例前后一天显示。可自行选择公元 1000–2100 年。早期年代误差较大，不模拟古代地景、历史亮度或逐星自行。
 - **记录与隐私** 排盘与问卦在本地完成，不调用外部模型。解读按主题和计算结果组合。自由问题只作备注。默认仅保留本次页面内的输入，手动保存的文本含当前报告中可见的个人内容，使用同源 localStorage 明文存储，可以在「典籍」逐条删除。「清除本次」不会删除已保存记录。不建议在公用设备保存。图鉴照片和外链仍需联网。
 - 各传统体系有不同版本。星象寓意、命盘、卦象和黄历宜忌用于文化阅读、娱乐和反思，没有科学预测效力。
 
+### 布局、八字深读与本机档案
+
+1. 在「命盘 → 八字」查看月令、旺衰倾向、格局线索、喜用与调候候选、原局关系及十步大运。月支先看藏干是否在年、月、时干透出，按藏干顺序取首个匹配，否则以本气作线索。原局只列天干五合、地支六合、完整三合、冲、刑、害的组合，不判断合化。大运用 lunar-javascript 的 getYun(gender, 2)，按出生瞬间与相邻节在 UTC+8 的时间差推起运，区别于紫微大限。
+2. 本站的扶抑规则是方便解释的简化取法。日干剔除，其他三干各 1，月支 2，其余地支各 1。藏干按一个全计、两个 7 比 3、三个 6 比 3 比 1 分摊。生扶日主及同类占比低于 45% 时参考印比，高于 55% 时参考食伤、官杀、财，其余不指定。冬月以暖色、夏月以冷色体现调候。权重和阈值为本站设计，不含特殊格局。参考[子平真诠·论用神](https://luckclub.cn/bazi/002/010/)与[调候相关评注](https://dao.time.actor/ziping-zhenquan-pingzhu/juan-2)。
+3. 先在「风水」分析住宅或办公室，按需标注户型、加入成员，再在「布局」挑选参考人。使用已测房间的日照或手填其他房间的光线。个人偏好、现场条件和动线优先。可对照八字、八宅、紫微、飞星及家庭差异。财位只作当令数字对应年星的收纳联想。方案按房间标记提示用途，无法自动测量墙体或判断家具能否放下。图鉴按示例材质配色归类，参考[故宫神兽](https://www.dpm.org.cn/journal_detail/254954.html)、[刘海戏蟾](https://www.dpm.org.cn/collection/sculpture/233278.html)和[文昌塔](https://dsfz.xuancheng.gov.cn/News/show/1690581.html)。
+4. 「我的」保存已提交的生辰、位置坐标、同住者资料、房间标记和布局选项。分类是标签，不裁剪内容。选择「一并保存户型图」才会保存原文件和可能的元数据。载入替换本次输入并还原星图地点，清除本次卦象。手记与档案相互独立。档案使用同源 IndexedDB，不加密、不同步，清除浏览器数据会删除档案。共享设备请勿保存私密资料，先取得同住者的许可。
+5. 「我的」可以先预览再导出。直接下载生成图片型 PDF，系统打印可另存文本版，具体功能取决于浏览器。报告可能含生辰、成员、住宅、卦象和问题，户型图片另行勾选。报告在本机生成。下载后请自行保管。单文件模式下档案存储可能受浏览器限制。
+
 ### 排盘口径
 
-- 八字以出生时刻转换到 UTC+8 对照立春与十二节，年柱以立春、月柱以节令切换。日时用当地民用时，零点换日，23 点用当日日干起子时。可填出生经度，改用真太阳时计算日时和紫微农历日期。五行分布只计八个明字，纳音、藏干、十神分列，未计算加权旺衰。
+- 八字以出生时刻转换到 UTC+8 对照立春与十二节，年柱以立春、月柱以节令切换。日时用当地民用时，零点换日，23 点用当日日干起子时。可填出生经度，改用真太阳时计算日时和紫微农历日期。基础分布只计八个明字，深读另列加权参考。
 - 紫微按当地公历日查中国农历，以农历年为界，闰月重复本月，子时跨日仍以零点为界。采用命宫纳音定局、十四主星、十四辅煞、十二宫、生年四化与大限虚岁。流年取太岁，斗君起流月，四化用南派表，月干用五虎遁。参考[安星诀](https://docs.iztro.com/learn/setup)。非所有派别的杂曜全集。
 - 七政以 Astronomy Engine 算地心黄经，入宿用当日赤经，按本项目 28 颗宿一参考星的赤经起界，使用现代 360 度制。与其他距星取法可能有差异。罗睺、计都取平升降交点，月孛取平远地点，平根参照 Meeus《Astronomical Algorithms》第 47 章。紫气属虚星，以[十一曜示例](https://profound.fate-craft.com/tools/qizheng) 2026-12-14 03:28 UTC 的 175.902° 为参考，每 28 个回归年匀速一周，用于演示，不作实测或唯一古法。黄历值日宿与天文月宿分开。
 - 时间起卦以年支序、月数、日数之和起上卦，加入时支序起下卦及动爻。双数分别起上下卦，和数起动爻。用先天八卦序，以 8、6 为模，整除取末位。互卦统一用二三四及三四五爻。
@@ -62,6 +72,8 @@ A repository specifically for testing GPT
 - **详细合参** 进入「命盘 → 综合解读」或「占卜」的结果页。按主题列出四柱月令、紫微本宫与对宫、大限和年月、星宿、住宅、家人、卦象变化与可复盘的观察建议。命盘流月用农历，飞星流月用节月。组合提示由本站编写，用于文化体验。手动保存会把当前报告可见文字（可含出生经度、成员代称和解读）明文留在当前浏览器中，图片和相机画面不会存入手记。
 
 ### Heritage guide
+
+**Layout** combines home readings with the selected household member, room, lighting and reuse preferences. **Me** saves named snapshots locally in unencrypted IndexedDB and exports a PDF. Images are opt-in separately for storage and export. Saved profiles include submitted birth data, home coordinates and members. Loading replaces the session. Print is the text-friendly alternative to raster PDF download.
 
 **Mansions** highlights Chinese asterisms in Sky and the motion/AR finder. **Charts** calculates BaZi, Zi Wei and the seven luminaries with four traditional points. Use local civil birth time and the historical UTC offset. **Feng Shui** uses the selected sky location, true bearing of the front and an optional separate window bearing. Calculate to include the result in chart and oracle readings. Change location and recalculate to update it. The ten-minute sunlight estimate assumes a clear horizon and a vertical window. Sensor headings may use magnetic north. **Oracle** offers three coins, time and number casts, and a daily lunar mansion. Select a theme to combine results. The optional question is a note, not parsed by a model. **Library** includes the almanac, original Chinese texts with brief bilingual reflections, historical sky replays and a private journal. Traditional readings are for cultural interest, without predictive validity. Inputs stay in memory until you reset or reload. Explicitly saved reports persist in browser storage as plain text until you remove them or clear site data.
 
@@ -109,6 +121,8 @@ Pinch the map to zoom, drag when zoomed in and tap the crosshair to reset. Red l
 本程序只在本页使用观测坐标，程序不向图片提供方发送设备位置、当地时间或自定义观测地点。加载巡天图时仅在请求参数中使用天体的公开星表坐标及图像设置。设备定位由浏览器和操作系统提供。星图不接入实时天气，不模拟建筑、地形、大气消光或光污染。地平坐标使用几何高度，不做折射修正，日出日落采用 Astronomy Engine 的标准升落算法。恒星方向以 J2000 星表为基准，包含地球姿态变化，未逐星计算自行。月相按北向上绘制，月面纹理、银河光带和天体大小为示意。切勿直视太阳或通过普通望远镜看太阳。
 
 ### 开发
+
+- `node test-studio.cjs` 验证四柱权重、十步大运、推荐限制、PDF 偏移量与单文件星表。单文件按固定宽度三十六进制封装星表，解码后逐条对比原始数据。
 
 - `ancient.js` 处理星官连线与客星标记。`traditions.js` 包含排盘和起卦算法，`readings.js` 收录原创双语文化提示，`heritage.js` 管理栏目与本机记录。
 - `node test-fengshui.cjs` 校验 `fengshui.js`、`dwelling.js` 的山向分界、命卦、五行、日照、真太阳时、216 种宅盘、平面旋转和地形。`residence.js` 管理实景罗盘、住宅工具和合参界面。

@@ -167,6 +167,39 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     act('pane:'+id);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
   }
   assert.match(els.culture.innerHTML,/坐子向午/);
+  act('pane:eight');
+  assert.match(els.culture.innerHTML,/八字大运/);
+  assert.match(els.culture.innerHTML,/喜用与调候/);
+  visit('layout');assert.match(els.culture.innerHTML,/我的方案/);
+  assert.match(els.culture.innerHTML,/如何取舍/);
+  assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
+  act('layoutTab:1');assert.match(els.culture.innerHTML,/文昌塔/);
+  for(let i=0;i<19;i++){
+    act('piece:'+i);
+    assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
+  }
+  let saved;
+  ctx.confirm=()=>true;
+  ctx.indexedDB={open(){
+    const request={result:{transaction(){
+      const tx={objectStore(){return {
+        add(item){saved=structuredClone({...item,id:1});return {result:1}},
+        get(){return {result:structuredClone(saved)}},
+        getAll(){return {result:saved?[structuredClone(saved)]:[]}},
+        delete(){saved=null;return {}}
+      }}};
+      setImmediate(()=>tx.oncomplete());return tx;
+    }}};
+    setImmediate(()=>request.onsuccess());return request;
+  }};
+  const settle=async()=>{for(let i=0;i<7;i++)await next()};
+  visit('mine');assert.match(els.culture.innerHTML,/下载 PDF/);
+  await settle();assert.equal(saved,undefined);
+  input({profileName:'<mock>',profileType:'3'});
+  submit('profileForm');await settle();
+  assert.equal(saved.kind,3);assert.equal(saved.family.plan,null);
+  assert.equal(saved.chart.date,'2000-08-16T04:00');assert.equal(saved.home.facing,180);
+  assert.match(els.savedProfiles.innerHTML,/&lt;mock&gt;/);
   visit('home');assert.match(els.culture.innerHTML,/紫微田宅宫/);
   assert.match(els.culture.innerHTML,/西四命/);
   assert.match(els.culture.innerHTML,/书房 · 官禄/);
@@ -181,12 +214,18 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   visit('library');assert.match(els.culture.innerHTML,/黄历/);
   act('replay:0');flush();assert.equal(els.date.textContent,'1054.07.10');
   run("setLanguage('en',false)");
-  for(const key of ['oracle','stars','chart','library','home']){
+  for(const key of ['oracle','stars','chart','library','mine','layout','home']){
     visit(key);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
   }
   assert.match(els.culture.innerHTML,/Personal Kua/);
   act('dropHome');visit('chart');assert.doesNotMatch(els.culture.innerHTML,/Back 子/);
   act('forget');visit('chart');assert.doesNotMatch(els.culture.innerHTML,/2000-08-16/);
+  visit('mine');act('loadProfile:1');await settle();
+  assert.match(els.culture.innerHTML,/My layout/i);
+  visit('chart');assert.match(els.culture.innerHTML,/2000-08-16/);
+  visit('home');assert.match(els.culture.innerHTML,/Back 子/);
+  visit('mine');act('eraseProfile:1');await settle();assert.equal(saved,null);
+  console.log('Passed opt-in profile save, clear, restore and delete.');
   console.log('Passed heritage panels, readings, escaping, locale changes and replay.');
   console.log('Passed map rotation, screen angles, alignment, target search, projection, denied access and stream cleanup.');
 })().catch(error=>{console.error(error);process.exitCode=1});
