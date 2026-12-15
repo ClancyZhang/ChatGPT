@@ -21,8 +21,8 @@ for sheet in ('style.css','finder.css','heritage.css'):
                         '<style>\n' + (root / sheet).read_text(encoding='utf-8') + '\n</style>')
 def inline(match):
     source = (root / match[1].split('?')[0]).read_text(encoding='utf-8')
-    if match[1] == 'vendor/lunar.js':
-        # This pinned UMD build has no template literals or line continuations.
+    if match[1] in ('vendor/lunar.js','residence.js','dwelling.js','fengshui.js','pointing.js','orientation.js','traditions.js'):
+        # Trim leading indentation only where there are no multiline strings.
         assert '`' not in source and not re.search(r'\\$', source, re.M)
         source = re.sub(r'^ +', '', source, flags=re.M)
     assert '</script' not in source.lower()

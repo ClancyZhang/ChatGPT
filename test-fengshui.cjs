@@ -1,7 +1,7 @@
 // Run with Node 18+. No location service, network or device needed.
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const ctx=vm.createContext({console,Date,Astronomy:require('./vendor/astronomy.browser.min.js')});
-for(const file of ['vendor/lunar','vendor/catalog','i18n','sky','pointing','traditions','fengshui']){
+for(const file of ['vendor/lunar','vendor/catalog','i18n','sky','pointing','traditions','fengshui','dwelling']){
   vm.runInContext(fs.readFileSync(__dirname+'/'+file+'.js','utf8'),ctx);
 }
 const F=vm.runInContext('FengShui',ctx),T=vm.runInContext('Tradition',ctx);
@@ -38,3 +38,43 @@ assert.equal(F.analyze({...hk,latitude:78}).sun.minutes,0);
 assert.ok(F.analyze({...hk,latitude:-34,longitude:151,offset:10,date:'2026-06-21',windowAz:0}).sun.minutes>500);
 assert.ok(F.analyze({...hk,latitude:78,date:'2026-06-21',longitude:15,offset:1,windowAz:0}).sun.windows.length===2);
 console.log('Passed compass boundaries, Li Chun, Kua, phases, split daylight and polar night.');
+const D=vm.runInContext('Dwelling',ctx);
+const solar=D.birth('2024-02-11T00:10',8,75);
+assert.equal(T.stamp(solar.solar.corrected).slice(0,10),'2024-02-10');
+assert.ok(solar.solar.equation< -13.8&&solar.solar.equation> -14.6);
+assert.equal(solar.epoch,D.birth('2024-02-11T00:10',8).epoch);
+assert.equal(T.pillars(solar)[2].pair,'甲辰');
+assert.equal(T.pillars(D.birth('2024-02-04T16:26',8,151))[0].pair,'癸卯');
+assert.ok(D.birth('2024-11-03T12:00',0,0).solar.equation>16);
+assert.equal(D.birth('2024-11-03T12:00',0,'').solar,undefined);
+assert.equal(D.birth('2024-11-03T12:00',8,115).solar.corrected,D.birth('2024-11-03T04:00',0,115).solar.corrected);
+const plate=D.flying(south,9);
+assert.equal(plate.year,2026);assert.equal(plate.month,11);
+assert.equal(plate.annual,1);assert.equal(plate.monthly,7);
+assert.equal(plate.cells[4].mountain,5);assert.equal(plate.cells[4].water,4);
+assert.equal(plate.cells[0].mountain,9);assert.equal(plate.cells[0].water,9);assert.equal(plate.cells[8].water,8);
+assert.equal(D.flying({...south,date:'2024-02-03'},9).current,8);
+assert.equal(D.flying({...south,date:'2024-02-05'},9).current,9);
+for(let n=1;n<=9;n++)for(let d=0;d<360;d+=15){
+  const f=D.flying({...south,seat:F.bearing((d+180)%360),face:F.bearing(d)},n);
+  for(const key of ['base','mountain','water','annual','monthly']){
+    assert.equal(f.cells.map(c=>c[key]).sort().join(''),'123456789');
+  }
+}
+const c={x:.5,y:.3};
+assert.equal(D.point(.5,.1,c,0).p,1);
+assert.equal(D.point(.7,.3,c,90).p,1);
+assert.equal(D.point(.5,.3,c,135).p,5);
+const grid=D.grid(hk);
+const items=D.features(hk,{elements:[
+  {tags:{waterway:'river'},geometry:[grid.points[0],grid.points[6]]},
+  {tags:{building:'yes'},geometry:[grid.points[23],grid.points[22]]},
+  {tags:{natural:'peak'},...grid.points[38]}]});
+assert.equal(items.length,3);
+assert.equal(items[0].kind,'building');
+assert.ok(Math.abs(items[0].dist-100)<1);
+assert.ok(Math.abs(items[2].dist-300)<1);
+const land=D.terrain(south,grid.points.map((p,i)=>i),items);
+assert.equal(land.centre,24);assert.ok(land.front>land.back);
+assert.equal(D.terrain(south,[],[]).front,null);
+console.log('Passed apparent solar rollover, 216 flying charts, plan rotation and local terrain.');

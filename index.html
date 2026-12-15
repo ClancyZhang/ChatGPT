@@ -94,6 +94,11 @@
  <button data-page="oracle"><i data-icon="changes"></i><span data-en="Oracle">占卜</span></button>
  <button data-page="library"><i data-icon="book"></i><span data-en="Library">典籍</span></button>
 </footer>
+<dialog id="roomAR" aria-label="实景罗盘" data-aria-en="AR compass">
+  <video id="roomVideo" autoplay playsinline muted></video>
+  <div id="arWorld"></div><div id="arRead"></div><div id="arBand"></div><div class="arCross">＋</div>
+  <div class="arControls"><p id="arCameraHint"></p><button id="arNorth"></button><button id="arTake"></button><button id="arExit"></button></div>
+</dialog>
 <dialog id="finder" aria-label="实时寻星" data-aria-en="Live sky finder">
   <video id="camera" muted autoplay playsinline aria-hidden="true"></video>
   <canvas id="view" aria-label="寻星视野，手动模式可拖动或使用方向键" data-aria-en="Finder view. Drag or use arrow keys in manual mode." tabindex="0"></canvas>
@@ -219,7 +224,9 @@
 <script src="traditions.js"></script>
 <script src="readings.js"></script>
 <script src="fengshui.js"></script>
-<script src="heritage.js?v=home1"></script>
+<script src="dwelling.js"></script>
+<script src="residence.js"></script>
+<script src="heritage.js?v=home2"></script>
 <!-- online -->
 <script src="pwa.js"></script>
 <!-- /online -->

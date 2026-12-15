@@ -27,12 +27,15 @@
     if(Array.isArray(data))journal=data.filter(r=>typeof r?.title==='string'&&typeof r.body==='string');
   }catch{storageError=true}
   const draft={};
+  const advanced=residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,
+    phaseName:i=>phaseName(i),relation:r=>relation(r),read:()=>({home,chart}),setFacing});
+  const transient=el=>el.type==='file'||el.closest?.('#homeTools');
   function remember(){
-    for(const el of root.querySelectorAll('input,select,textarea'))if(el.id)draft[el.id]=el.value;
+    for(const el of root.querySelectorAll('input,select,textarea'))if(el.id&&!transient(el))draft[el.id]=el.value;
   }
   function setPage(key){
     stopMeasurement();
-    if(page!=='sky')remember();
+    advanced.cancel();if(page!=='sky')remember();
     stopPlayback();page=key;
     for(const b of dock.querySelectorAll('[data-page]'))b.setAttribute('aria-current',key===b.dataset.page?'page':'false');
     $('atlasMain').hidden=key!=='sky';root.hidden=key==='sky';
@@ -48,7 +51,8 @@
     stopMeasurement();
     const top=`<div class="hIntro"><div><small>${L('星野  /  观天知古','STAR ATLAS  /  HERITAGE')}</small><h1>${heads()[page]}</h1></div><i aria-hidden="true">${{stars:'宿',home:'宅',chart:'命',oracle:'易',library:'藏'}[page]}</i></div>`;
     root.innerHTML=top+({stars:starPage,home:homePage,chart:chartPage,oracle:oraclePage,library:libraryPage}[page])()+'<div id="journalMsg" role="status"></div>';
-    for(const el of root.querySelectorAll('input,select,textarea'))if(Object.hasOwn(draft,el.id))el.value=draft[el.id];
+    for(const el of root.querySelectorAll('input,select,textarea'))if(!transient(el)&&Object.hasOwn(draft,el.id))el.value=draft[el.id];
+    if(page==='home'&&home)advanced.mount();
   }
   function showResult(){
     remember();paint();
@@ -136,12 +140,13 @@
     ${field(L('出生时 UTC 时差','UTC offset at birth'),`<input id="offsetBirth" type="number" step=".25" min="-12" max="14" required value="${zone}">`)}
     ${field(L('传统排盘 · 大限顺逆','Decade direction'),selectBox('sex',[L('男 · 阳顺阴逆','Male'),L('女 · 阴顺阳逆','Female')],0))}
     ${focusBox()}
+    ${advanced.longitude('birthLongitude')}
     ${field(L('流年 · 农历年份','Lunar reference year'),`<input id="flowYear" type="number" min="1901" max="2200" value="${now.getYear()}" required>`)}
     ${field(L('流月 · 农历月份','Lunar month'),selectBox('flowMonth',Array.from({length:12},(_,i)=>i+1+L(' 月','')),Math.abs(now.getMonth())-1))}
-    </div>${note(L('中国大陆通常填 +8。请按出生时当地夏令时核对。出生资料仅在本页计算，默认不保存。','Use the offset in effect at birth, including daylight saving. Inputs stay on this page.'))}
+    </div>${advanced.solarHint()}${note(L('中国大陆通常填 +8。请按出生时当地夏令时核对。出生资料仅在本页计算，默认不保存。','Use the offset in effect at birth, including daylight saving. Inputs stay on this page.'))}
     <p id="birthError" role="alert"></p><button class="gold" type="submit">${L('排盘与综合解读','Calculate & read')}</button>${chart?btn('forget',L('清除本次资料','Clear session')):''}</form>`;
     const result=chart?`<div id="readingStart"><div class="subtabs">${['summary','eight','purple','seven'].map((k,i)=>btn('pane:'+k,L(['综合解读','八字','紫微斗数','七政四余'][i],['Synthesis','BaZi','Zi Wei','Luminaries'][i]),pane===k?'on':'')).join('')}</div>${note(esc(chart.town)+' '+chart.date.replace('T',' ')+' · UTC'+(chart.offset>=0?'+':'')+chart.offset+' · '+chart.b.local.toString()+' '+chart.b.local.getTimeZhi()+'时')}
-    <div id="report">${({summary:synthesis,eight:eightPage,purple:ziPage,seven:sevenPage}[pane])()}</div>
+    <div id="report">${advanced.correction(chart.b)}${({summary:synthesis,eight:eightPage,purple:ziPage,seven:sevenPage}[pane])()}</div>
     ${btn('saveReport',L('保存本页解读到本机','Save reading locally'))}</div>`:'';
     return block(L('生辰 · 四柱与星盘','Birth details'),chart?fold(L('修改出生资料与流年','Edit birth & reference dates'),input):input,'hero')+result+disclaimer();
   }
@@ -156,7 +161,7 @@
     const prev=b.china.getPrevJie(false),next=b.china.getNextJie(false);
     return block(L('八字 · 四柱','BaZi · Four pillars'),`<div class="pillars">${cards}</div><p>${dayIdea()}。</p>`)+
       block(L('五行分布','Five phases'),bars+note(L('仅计四柱八个字各自的五行。数量不代表旺衰，也不据此判断喜忌。','Counts for eight visible characters only. Counts do not determine strength.')))+
-      block(L('十神 · 纳音 · 藏干','Relations · Na Yin · Hidden stems'),explain+note(L('年以立春、月以交节瞬间分界，节气时刻以北京时间列出。日、时取出生地钟表时间，零点换日，不校正真太阳时。','Year changes at Li Chun and months at solar boundaries. Boundaries below use UTC+8. Local civil day changes at midnight. No solar clock correction.'))+[prev,next].map(j=>row(j.getName(),j.getSolar().toYmdHms())).join(''));
+      block(L('十神 · 纳音 · 藏干','Relations · Na Yin · Hidden stems'),explain+note(L('年以立春、月以交节瞬间分界，节气时刻以北京时间列出。日时按所选钟表时或真太阳时，零点换日。','Year changes at Li Chun and months at solar boundaries. Boundaries below use UTC+8. Midnight rollover in the chosen civil or solar clock.'))+[prev,next].map(j=>row(j.getName(),j.getSolar().toYmdHms())).join(''));
   }
   function dayIdea(){
     const v=chart.p[2];
@@ -232,15 +237,18 @@
       <div class="choices">${F.sectors.map(g=>btn('turn:'+g.az,compass(g.az))).join('')}</div>
       ${note(L('从屋内面向住宅正面，正北为 0°，顺时针量。金色指向，青色指坐。','Face out from the front of the home. Measure clockwise from true north. Gold marks front, jade marks back.'))}
       <div class="fieldGrid">${field(L('住宅朝向 °','Facing °'),degree('homeAz',true))}${field(L('窗户朝向 ° · 选填','Window ° · optional'),degree('windowAz',false))}</div>
-      ${btn('measure',L('手机测宅向','Measure facing'))}<span id="sensorNote" role="status"></span>
+      ${btn('measure',L('手机测宅向','Measure facing'))}${btn('roomAR',L('AR 实景罗盘','AR compass'))}<span id="sensorNote" role="status"></span>
       ${note(L('平放手机，屏幕上沿朝外。磁偏角、金属和磁吸壳可能影响读数，请复核真北。','Hold flat with the top of the screen pointing out. Magnetic north and nearby metal may shift the result. Check true north.'))}
       </div></div>
       <div class="fieldGrid">${field(L('关注空间','Room'),selectBox('roomType',rooms(),0))}
-      ${field(L('日照日期','Sunlight date'),`<input id="sunDay" type="date" required min="1901-01-01" max="2099-12-31" value="${stampNow().slice(0,10)}">`)}
-      </div>
+      ${field(L('日照与飞星日期','Sun & star date'),`<input id="sunDay" type="date" required min="1901-01-01" max="2099-12-31" value="${stampNow().slice(0,10)}">`)}
+      </div>${advanced.periods()}
+      ${note(L('不确定宅运可留空。分析后可查看飞星、标注户型、添加家庭成员或查询地形。','Leave the period unknown if unsure. Calculate to open flying stars, floor plans, household and terrain tools.'))}
       <button class="gold" type="submit">${L(home?'更新风水合参':'分析坐向与日照',home?'Update reading':'Read home & sunlight')}</button>
-      ${home?btn('dropHome',L('移除住宅资料','Remove home')):''}</form>`;
-    const result=home?`<div id="readingStart">${note(L('以下为上次计算结果，修改输入后请点「更新风水合参」。','Last calculated reading. Update after editing inputs.'))}<div id="report">${homeReport()}</div>${btn('saveReport',L('保存本页解读到本机','Save reading locally'))}</div>`:'';
+      ${home?btn('dropHome',L('移除住宅与成员','Clear home & members')):''}</form>`;
+    const result=home?`<div id="readingStart">${note(L('以下为上次计算结果，修改输入后请点「更新风水合参」。','Last calculated reading. Update after editing inputs.'))}<div class="actions">${btn('jumpFlight',L('查看飞星','Flying stars'))}${btn('jumpTools',L('户型 · 家人 · 地形','Plan · People · Map'))}</div>
+      ${advanced.panel(home)}
+      <div id="report">${homeReport()}<div id="flying">${advanced.flyingPanel(home)}</div><div id="extras"></div></div>${btn('saveReport',L('保存本页解读到本机','Save reading locally'))}</div>`:'';
     return block(L('住宅罗盘 · 二十四山','Home compass · 24 mountains'),form,'hero')+result+
       (chart?btn('toChart',L('查看命盘合参','View chart synthesis')):btn('toChart',L('补充生辰合参','Add birth chart')))+
       fold(L('推算方式与限制','Method & limitations'),note(L('按坐山定宅卦，按立春年排命卦，五黄男寄坤、女寄艮。八字取日干与向方卦的五行关系，紫微取田宅宫及空间相关宫位。组合提示为本站编写，流派有别，不据此断吉凶。','House trigram uses the back. Personal trigram uses the solar year at Li Chun, with five assigned to Kun for men or Gen for women. Day stem and facing phases are compared alongside Zi Wei houses. Reflections are editorial, not forecasts.')))+disclaimer();
@@ -362,8 +370,8 @@
     const hint=L('合参根据当前主题与已生成的结果组合，不解析自由输入的问题。','Synthesis combines the selected theme and current readings. Question text is a private note, not analyzed.');
     return block(name+' · '+L('合参','Synthesis'),(cast?.question?`<p>${esc(cast.question)}</p>`:'')+elements.join('')+
       `<div class="insight">${joined}<p>${text(R.prompt[focus])}</p></div>`+note(hint)+
-      btn('toHome',L(home?'查看住宅合参':'加入风水合参',home?'View home':'Add Feng Shui'))+(home?btn('dropHome',L('移除住宅资料','Remove home')):'')+
-      (chart?'':btn('toChart',L('补充生辰合参','Add birth chart')))+(cast?btn('dropCast',L('移除本次卦象','Exclude cast')):btn('toOracle',L('起卦合参','Include a cast')))+(slip?btn('dropSlip',L('移除星签','Exclude slip')):''));
+      btn('toHome',L(home?'查看住宅合参':'加入风水合参',home?'View home':'Add Feng Shui'))+(home?btn('dropHome',L('移除住宅与成员','Clear home & members')):'')+
+      (chart?'':btn('toChart',L('补充生辰合参','Add birth chart')))+(cast?btn('dropCast',L('移除本次卦象','Exclude cast')):btn('toOracle',L('起卦合参','Include a cast')))+(slip?btn('dropSlip',L('移除星签','Exclude slip')):''))+advanced.detailed({chart,home,cast,slip,focus});
   }
 
 
@@ -454,7 +462,7 @@
       focus=+$('focus').value;
       const date=$('born').value+'T'+$('hour').value,offset=+$('offsetBirth').value;
       const year=+$('flowYear').value,month=+$('flowMonth').value+1;
-      const b=T.birth(date,offset);
+      const b=Dwelling.birth(date,offset,$('birthLongitude')?.value);
       if(year<b.local.getYear()){
         $('birthError').textContent=L('流年不可早于出生农历年。','Reference year precedes birth.');return;
       }
@@ -463,10 +471,13 @@
       house=z.soul;pane='summary';showResult();
     }else if(e.target.id==='homeForm'){
       const win=$('windowAz').value;
-      home=F.analyze({siteName:site,latitude:lat,longitude:lon,offset:zone,date:$('sunDay').value,
+      const previous=home;
+      home=F.analyze({period:+($('housePeriod')?.value||0),siteName:site,latitude:lat,longitude:lon,offset:zone,date:$('sunDay').value,
         room:+$('roomType').value,facing:+$('homeAz').value,windowAz:win===''?null:+win});
-      showResult();
-    }else if(e.target.id==='askForm'){
+      advanced.update(previous,home);showResult();
+    }else if(e.target.id==='memberForm')advanced.addMember();
+    else if(e.target.id==='manualLand')advanced.manualLand();
+    else if(e.target.id==='askForm'){
       if(style===1){
         const time=$('askTime').value;
         setCast(T.byTime(T.lunar(Date.parse(time+'Z'))),L('梅花 · 时间 ','Time ')+time.replace('T',' '));
@@ -492,6 +503,9 @@
     const rerender=()=>{remember();paint()};
     function saved(msg){button.textContent=msg}
     switch(action){
+      case 'roomAR':stopMeasurement();advanced.click(action,i);break;
+      case 'pal':case 'undoMark':case 'removeImage':case 'removeMember':case 'fetchLand':
+      case 'clearLand':case 'jumpTools':case 'jumpFlight':advanced.click(action,i);break;
       case 'toHome':setPage('home');break;
       case 'turn':setFacing(i);break;
       case 'homePlace':stopMeasurement();$('locationBtn').click();break;
@@ -501,8 +515,8 @@
         $('sensorNote').textContent=L('读取中，再点取消…','Reading, tap again to cancel…');
         orientationFeed.start(onHeading);break;
       case 'dropHome':
-        home=null;remember();
-        for(const id of ['homeAz','windowAz','sunDay','roomType'])delete draft[id];
+        advanced.reset();home=null;remember();
+        for(const id of ['homeAz','windowAz','sunDay','roomType','housePeriod'])delete draft[id];
         paint();if(page==='home')window.scrollTo(0,0);break;
       case 'choose':chosen=i;setPage('stars');break;
       case 'ancient':toggleSky(true,keys()[chosen]);break;
@@ -545,7 +559,7 @@
         break;
       }
       case 'forget':
-        home=chart=cast=slip=null;six=[];focus=house=style=0;pane='summary';
+        advanced.reset();home=chart=cast=slip=null;six=[];focus=house=style=0;pane='summary';
         for(const key of Object.keys(draft))delete draft[key];
         paint();window.scrollTo(0,0);break;
       case 'replay':{
