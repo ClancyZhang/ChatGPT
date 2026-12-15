@@ -145,13 +145,17 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   els.floorLayer.onclick({clientX:275,clientY:130});
   assert.match(els.extras.innerHTML,/大门.*东/);
   act('removeImage');assert.equal(released,1);
-  input({heightC:13,landDist:78,landAz:2,landKind:1,...Object.fromEntries(Array.from({length:8},(_,i)=>['height'+i*45,i+1]))});
+  input({mapHost:0,heightC:13,landDist:78,landAz:2,landKind:1,...Object.fromEntries(Array.from({length:8},(_,i)=>['height'+i*45,i+1]))});
   submit('manualLand');assert.match(els.extras.innerHTML,/宅心 13 m/);
   assert.match(els.extras.innerHTML,/78 m · 东/);
   ctx.AbortController=AbortController;let calls=[];
   ctx.fetch=async url=>{calls.push(url);return {ok:true,json:async()=>url.includes('meteo')?{elevation:Array(49).fill(5)}:{elements:[]}}};
   act('fetchLand');await next();assert.equal(calls.length,2);
   assert.match(els.extras.innerHTML,/宅心 5 m/);assert.doesNotMatch(calls.join(''),/test|1999/);
+  assert.match(calls[1],/overpass.private.coffee/);
+  const example={features:[{properties:{natural:'peak'},geometry:{type:'Point',coordinates:[116.408,39.904]}}]};
+  await els.landFile.onchange({target:{files:[{size:200,text:async()=>JSON.stringify(example)}]}});
+  assert.match(els.extras.innerHTML,/本地导入地物/);assert.equal(calls.length,2);
   visit('chart');
   input({birthLongitude:'114.06',born:'2000-08-16',hour:'04:00',offsetBirth:'8',flowYear:'2026',flowMonth:'1',sex:'1',focus:'0',town:'<input>',question:'<img>',num1:1,num2:1});
   submit('birthForm');assert.match(els.culture.innerHTML,/合参/);

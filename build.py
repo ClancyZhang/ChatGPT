@@ -21,7 +21,7 @@ for sheet in ('style.css','finder.css','heritage.css'):
                         '<style>\n' + (root / sheet).read_text(encoding='utf-8') + '\n</style>')
 def inline(match):
     source = (root / match[1].split('?')[0]).read_text(encoding='utf-8')
-    if match[1] in ('vendor/lunar.js','residence.js','dwelling.js','fengshui.js','pointing.js','orientation.js','traditions.js'):
+    if match[1] in ('vendor/lunar.js','finder.js','app.js','guide.js','sky.js','i18n.js','residence.js','dwelling.js','fengshui.js','pointing.js','orientation.js','traditions.js'):
         # Trim leading indentation only where there are no multiline strings.
         assert '`' not in source and not re.search(r'\\$', source, re.M)
         source = re.sub(r'^ +', '', source, flags=re.M)

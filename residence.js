@@ -162,8 +162,11 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
     const manual=F.sectors.map(g=>field(compass(g.az)+' m',num('height'+g.az,-500,9000))).join('');
     return note(esc(cityName(h.siteName))+' · '+L('使用上次宅向分析地点。选城市代表市中心，精细分析请先定位或填写住宅坐标后重新计算。','Last submitted site. A city is only a centre point. Set coordinates and update for a specific home.'))+
       note(L('点联网按钮会把该处及附近坐标发往 Open-Meteo 和 OpenStreetMap 的 Overpass 服务。不会发送生辰或户型图。','Online lookup sends site and nearby coordinates to Open-Meteo and OSM Overpass. Charts and floor plans stay here.'))+
+      field(L('地物服务 · 无响应可切换','Map provider · switch if unavailable'),selectBox('mapHost',['overpass.private.coffee','overpass-api.de'],0))+
       btn('fetchLand',L('同意并联网查地形','Share location & fetch terrain'))+btn('clearLand',L('清除地形','Clear terrain'))+
       '<p role="status" id="landStatus"></p>'+
+      field(L('离线导入地物 · OSM GeoJSON 或 Overpass JSON','Local OSM GeoJSON or Overpass JSON'),'<input type="file" id="landFile" accept=".geojson,.json">')+
+      note(L('限 5 MB，需包含住宅周边经纬度和 OSM 标签。导入替换地物，保留海拔。','Up to 5 MB. Use nearby lon/lat features with OSM tags. Import replaces map features and keeps elevations.'))+
       fold(L('离线手填 · 海拔与周边','Offline · heights & surroundings'),'<form id="manualLand">'+
         note(L('输入宅心与周边约 300 米处已知海拔，未知留空。也可记录一个地物的方向和距离。','Enter known elevations about 300 m away. Leave unknowns blank. Optionally add a nearby feature.'))+
         field(L('宅心海拔 m','Site elevation m'),num('heightC',-500,9000))+
@@ -187,6 +190,23 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
     if(Math.abs(h.latitude)>89.9){$('landStatus').textContent=L('极点附近不支持平面图。','Unavailable near the poles.');return}
     cancel();terrain={z,items,manual:true};$('landStatus').textContent='';refresh();
   }
+  async function importLand(file){
+    if(!file)return;
+    const h=read().home,msg=$('landStatus');
+    $('landFile').value='';cancel();
+    const ctrl=new AbortController();request=ctrl;
+    try{
+      if(file.size>5242880)throw Error();
+      const geo=D.geoFile(JSON.parse(await file.text()));
+      if(request!==ctrl)return;
+      const items=D.features(h,geo);
+      if(!items.length)throw Error();
+      terrain={z:terrain?.z||[],items,imported:true};
+      msg.textContent=L('已导入地物。','Map imported.');refresh();
+    }catch{
+      if(request===ctrl)msg.textContent=L('未读到附近地物，请检查大小、格式、位置和标签。','Check file size, format, location and tags.');
+    }finally{if(request===ctrl)request=null}
+  }
   async function fetchLand(){
     const h=read().home,msg=$('landStatus');
     if(request)return;
@@ -199,11 +219,14 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
       if(!res.ok)throw Error('offline');
       return res.json();
     }
-    const around='(around:350,'+h.latitude.toFixed(6)+','+h.longitude.toFixed(6)+')';
-    const query='[out:json][timeout:15];('+['way[building]','way[waterway]','way[natural=water]','way[natural=ridge]','node[natural=peak]'].map(q=>q+around+';').join('')+');out geom 1200;';
+    const host=+$('mapHost').value?'overpass-api.de':'overpass.private.coffee';
+    const dy=360/111320,dx=dy/Math.cos(h.latitude*rad);
+    const around=Math.abs(h.longitude)+dx>180?'(around:350,'+h.latitude.toFixed(6)+','+h.longitude.toFixed(6)+')':
+      '('+[h.latitude-dy,h.longitude-dx,h.latitude+dy,h.longitude+dx].map(v=>v.toFixed(6)).join(',')+')';
+    const query='[out:json][timeout:15];('+['way[building]','way[waterway]','way[natural=water]','way[natural=ridge]','node[natural=peak]'].map(q=>q+around+';').join('')+');out 1200 geom;';
     const [a,b]=await Promise.allSettled([
       json('https://api.open-meteo.com/v1/elevation?latitude='+points.map(p=>p.lat).join(',')+'&longitude='+points.map(p=>p.lon).join(',')),
-      json('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query))
+      json('https://'+host+'/api/interpreter?data='+encodeURIComponent(query))
     ]);
     clearTimeout(timer);
     if(request!==ctrl)return;
@@ -212,7 +235,7 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
     const heights=Array.isArray(z)&&z.length===49&&z.some(Number.isFinite),osm=Array.isArray(geo?.elements)&&!geo.remark;
     if(!heights&&!osm){msg.textContent=L('查询失败，保留已有结果。可改用离线手填。','Lookup failed. Previous data retained. Use manual entry.');return}
     terrain={z:heights?z:[],items:osm?D.features(h,geo):[],heights,osm,limited:osm&&geo.elements.length>=1200};
-    msg.textContent=L('已更新，见下方地形图。','Updated. See map below.');refresh();
+    msg.textContent=osm?L('已更新，见下方地形图。','Updated. See map below.'):L('仅获取到海拔。请切换地物服务或导入地图。','Elevation only. Switch provider or import a map.');refresh();
   }
   function landText(h){
     if(!terrain)return '';
@@ -244,7 +267,7 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
       if(o)desc+=row(name,group.length+L(' 项，最近约 ',' mapped, nearest about ')+Math.round(o.dist)+' m · '+compass(o.az)+' · '+
         L(Math.abs(P.delta(o.az,h.windowAz))<45?'接近窗向，可现场核对视线。':'偏离窗户正前方。',Math.abs(P.delta(o.az,h.windowAz))<45?'Near window direction. Check the view.':'Off the window axis.'));
     }
-    const status=manual?L('手填数据','Manual entries'):[
+    const status=terrain.imported?L('本地导入地物','Imported features')+' · '+ref('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors · ODbL')+(z.length?' · Open-Meteo / Copernicus DEM '+L('或手填海拔','or manual heights'):''):manual?L('手填数据','Manual entries'):[
       heights?'':L('海拔获取失败。','Elevation unavailable.'),
       osm?(items.length?'':L('未返回相关地物。','No mapped features returned.')):L('地物获取失败。','Map features unavailable.'),
       limited?L('仅显示部分地物。','Partial results.'):'',
@@ -350,6 +373,7 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
   function mount(){
     if(!$('homeTools'))return;
     drawPlan();
+    $('landFile').onchange=e=>importLand(e.target.files[0]);
     $('floorFile').onchange=e=>loadImage(e.target.files[0]);
     $('floorLayer').onclick=mark;
     $('planNorth').oninput=e=>{

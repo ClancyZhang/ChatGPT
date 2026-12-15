@@ -57,6 +57,27 @@ const Dwelling=(()=>{
     const xy=p=>[Pointing.delta(p.lon,lon)*scale,(lat-p.lat)*111320];
     return {points,xy};
   }
+  function geoFile(data){
+    if(Array.isArray(data.elements))return data;
+    const elements=[];
+    for(const f of data.features){
+      const tags=f.properties||{},g=f.geometry;
+      if(!g)continue;
+      const c=g.coordinates;
+      let paths;
+      switch(g.type){
+        case 'Point':paths=[[c]];break;
+        case 'LineString':paths=[c];break;
+        case 'Polygon':paths=[c[0]];break;
+        case 'MultiPoint':paths=c.map(v=>[v]);break;
+        case 'MultiLineString':paths=c;break;
+        case 'MultiPolygon':paths=c.map(v=>v[0]);break;
+        default:continue;
+      }
+      for(const path of paths)elements.push({tags,geometry:path.map(([lon,lat])=>({lat,lon}))});
+    }
+    return {elements};
+  }
   function features(home,data){
     const {xy}=grid(home),items=[];
     for(const e of data.elements||[]){
@@ -92,5 +113,5 @@ const Dwelling=(()=>{
     return {heights,items,centre:heights.find(h=>h.i===24)?.z,high:sorted[0],low:sorted.at(-1),
       front:mean(home.face.az),back:mean(home.seat.az)};
   }
-  return {birth,flying,point,grid,features,terrain};
+  return {birth,flying,point,grid,geoFile,features,terrain};
 })();
