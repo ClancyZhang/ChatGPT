@@ -1,5 +1,6 @@
 'use strict';
 const paths={
+ home:'M12 2l10 6v9l-10 5-10-5V8zM7 16l5-10 5 10-5-2z',
  asterism:'M5 6a2 2 0 1 0 0 .1M14 11a2 2 0 1 0 0 .1M22 4a2 2 0 1 0 0 .1M20 20a2 2 0 1 0 0 .1M5 6l5 4m4 0 5-5m-6 8 4 5',
  wheel:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v5m0 10v5M2 12h5m10 0h5M12 7l5 5-5 5-5-5z',
  changes:'M3 4h18M3 8h7m4 0h7M3 12h18M3 16h7m4 0h7M3 20h18',

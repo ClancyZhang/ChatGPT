@@ -112,6 +112,17 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   for(let i=0;i<32;i++){act('choose:'+i);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/)}
   act('ancient');flush();assert.equal(run('eastern'),true);
   assert.equal(run("matchingObjects('角宿一')[0].id"),65474);
+  visit('home');
+  input({homeAz:'',windowAz:'270',sunDay:'2026-12-15',roomType:'2',sensorNote:'',luopan:''});
+  act('measure');await next();signal(270,0,false);timeout(650);
+  assert.match(els.sensorNote.textContent,/无绝对方向/);
+  act('measure');await next();signal(270,80);
+  assert.match(els.sensorNote.textContent,/平放/);
+  act('measure');await next();signal(180,0);
+  assert.equal(els.homeAz.value,180);
+  assert.match(els.luopan.innerHTML,/坐子向午/);
+  submit('homeForm');assert.match(els.culture.innerHTML,/书房窗向 西 270°/);
+  assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
   visit('chart');
   input({born:'2000-08-16',hour:'04:00',offsetBirth:'8',flowYear:'2026',flowMonth:'1',sex:'1',focus:'0',town:'<input>',question:'<img>',num1:1,num2:1});
   submit('birthForm');assert.match(els.culture.innerHTML,/合参/);
@@ -119,16 +130,26 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   for(const id of ['purple','seven','eight','summary']){
     act('pane:'+id);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
   }
+  assert.match(els.culture.innerHTML,/坐子向午/);
+  visit('home');assert.match(els.culture.innerHTML,/紫微田宅宫/);
+  assert.match(els.culture.innerHTML,/西四命/);
+  assert.match(els.culture.innerHTML,/书房 · 官禄/);
+  run("setPlace('深圳',cities['深圳'])");
+  assert.match(els.culture.innerHTML,/地点已切换/);
+  submit('homeForm');assert.match(els.culture.innerHTML,/深圳 · UTC/);
   visit('oracle');act('style:2');submit('askForm');
   assert.match(els.culture.innerHTML,/乾为天/);
   assert.ok(els.culture.innerHTML.includes('&lt;img&gt;'));
+  assert.match(els.culture.innerHTML,/坐子向午/);
   act('slip');assert.match(els.culture.innerHTML,/星签/);
   visit('library');assert.match(els.culture.innerHTML,/黄历/);
   act('replay:0');flush();assert.equal(els.date.textContent,'1054.07.10');
   run("setLanguage('en',false)");
-  for(const key of ['oracle','stars','chart','library']){
+  for(const key of ['oracle','stars','chart','library','home']){
     visit(key);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
   }
+  assert.match(els.culture.innerHTML,/Personal Kua/);
+  act('dropHome');visit('chart');assert.doesNotMatch(els.culture.innerHTML,/Back 子/);
   act('forget');visit('chart');assert.doesNotMatch(els.culture.innerHTML,/2000-08-16/);
   console.log('Passed heritage panels, readings, escaping, locale changes and replay.');
   console.log('Passed map rotation, screen angles, alignment, target search, projection, denied access and stream cleanup.');

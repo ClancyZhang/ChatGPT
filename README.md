@@ -24,11 +24,12 @@ A repository specifically for testing GPT
 4. 若方位有偏差，远离磁性配件，打开「校准」。将镜头水平对准正北，或先选中已知亮星，将真实亮星放在准星中心后点对应按钮。可微调方位修正及镜头视角。校准仅对当前会话有效。仅提供相对方向的手机需先校准。
 5. 标注按天文位置和手机姿态估算。磁偏角、传感器漂移和不同镜头视角都可能造成误差，不分析相机中的星点。请优先使用 HTTPS 网站或已安装的应用，单文件版的传感器和相机可用性取决于浏览器。
 
-### 观天知古 · 五个栏目
+### 观天知古 · 六个栏目
 
 - **星空** 保留全天图、实时定位、体感寻星、AR 和图鉴。点「图层 → 中国星官」切换连线，或从「星宿」选目标。两种图层使用同一套天球和设备姿态变换。
 - **星宿** 可选三垣、四象二十八宿、北斗，查看星形、导览星和文化寓意。三垣以左右垣表示，不绘历史疆界。完整图层含 312 组传统星官，缩放后可见更多名称。体感以导览星为目标，开启时回到实时时刻。星图上的部分宿星提供「星宿解读」。
 - **命盘** 输入公历出生日期、当地钟表时间、当时实际 UTC 时差和大限顺逆选项。出生地文字仅作备注，时差须自行考虑夏令时。支持 1901–2099 年。显示八字、紫微、七政四余和分主题合参。流年和流月填农历年、月。
+- **风水** 选择住宅所在城市、设备定位或手填坐标，输入宅向和可选的独立窗向，选择空间与日期。分析可独立使用，排盘后自动加入八宅命卦、日主与向方五行、紫微田宅宫，命盘与占卜的合参中也会显示住宅结果。
 - **占卜** 三钱自下而上逐爻投掷或一次摇完，使用系统随机源。6、9 为动爻。梅花支持双数法和农历时间法，显示本卦、互卦、之卦、动爻和《象》文。每日星签用观测地当地正午月亮的地心入宿，同一天同一时区结果固定。先排盘或先起卦均可合参，可移除不想合并的卦、签。
 - **典籍** 收录六十四卦与 384 条爻辞、天文故事、黄历、手记与占问记录。回放采用当前地点和延伸格里历，示例日期为便于定位的选定时刻。客星金环为超新星遗迹的近似 J2000 方向，随天球旋转，限示例前后一天显示。可自行选择公元 1000–2100 年。早期年代误差较大，不模拟古代地景、历史亮度或逐星自行。
 - **记录与隐私** 排盘与问卦在本地完成，不调用外部模型。解读按主题和计算结果组合。自由问题只作备注。默认仅保留本次页面内的输入，手动保存的文本含当前报告中可见的个人内容，使用同源 localStorage 明文存储，可以在「典籍」逐条删除。「清除本次」不会删除已保存记录。不建议在公用设备保存。图鉴照片和外链仍需联网。
@@ -42,9 +43,17 @@ A repository specifically for testing GPT
 - 时间起卦以年支序、月数、日数之和起上卦，加入时支序起下卦及动爻。双数分别起上下卦，和数起动爻。用先天八卦序，以 8、6 为模，整除取末位。互卦统一用二三四及三四五爻。
 - 文化资料参考[香港太空馆星官表](https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-chinese-star-regions-asterisms-and-star-names.html)、[中国星空神话](https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/chinese-starlore.html)、NASA [蟹状星云](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-1/)及[开普勒超新星](https://www.nasa.gov/history/420-years-ago-astronomer-johannes-kepler-observes-a-supernova/)。
 
+### 住宅罗盘与日照
+
+1. 先检查地点。地点选择器与星图共用，设备定位需主动授权，填写对应日期的 UTC 时差。已生成的住宅报告保留计算时的地点和输入，重新按「更新风水合参」才会改变。住宅地点不改变已排命盘的出生时间。
+2. 从屋内面向住宅正面，按真北顺时针填写朝向。可选八方、输入度数或屏幕朝上平放，点「手机测宅向」取一次设备绝对方向。设备可能使用磁北，本程序不自动校正磁偏角。手动核准优先。无绝对方向或倾斜过大时，保留已有输入。
+3. 罗盘用二十四山，每山 15°，边界归顺时针下一山。向的反方为坐，以坐定宅卦。命卦取八字立春年，男用 2 减年份，女用年份加 4，模 9，零作九，五寄男坤女艮。参考[二十四山](https://zishuju.com/zh/guide/fengshui/teach/fs-ershisi-shan)、[八宅](https://zhunqi.online/static/pages/articles/bazhai-youniang-baxing.html)、[命卦](https://puptools.app/zh-tw/bazhai/)。日主与向方卦五行、田宅宫及客厅对应交友、卧室对应福德、书房对应官禄、玄关对应迁移的组合提示为本站的文化联想，不判吉凶。
+4. 窗向从屋内垂直窗面向外量，留空沿用宅向。日照独立按经纬度、日期和时差计算，每 10 分钟在区间中点取太阳中心高度大于零且方位与窗向夹角小于 90° 的时段。未计折射、天气、楼宇遮挡、窗台或室内布局，无法据此判定实测照度。
+5. 「移除住宅资料」单独移除本次住宅分析和表单，不重置星图地点和已保存的记录。手动保存报告时包含地点名称与朝向，不含精确坐标。
+
 ### Heritage guide
 
-**Mansions** highlights Chinese asterisms in Sky and the motion/AR finder. **Charts** calculates BaZi, Zi Wei and the seven luminaries with four traditional points. Use local civil birth time and the historical UTC offset. **Oracle** offers three coins, time and number casts, and a daily lunar mansion. Select a theme to combine results. The optional question is a note, not parsed by a model. **Library** includes the almanac, original Chinese texts with brief bilingual reflections, historical sky replays and a private journal. Traditional readings are for cultural interest, without predictive validity. Inputs stay in memory until you reset or reload. Explicitly saved reports persist in browser storage as plain text until you remove them or clear site data.
+**Mansions** highlights Chinese asterisms in Sky and the motion/AR finder. **Charts** calculates BaZi, Zi Wei and the seven luminaries with four traditional points. Use local civil birth time and the historical UTC offset. **Feng Shui** uses the selected sky location, true bearing of the front and an optional separate window bearing. Calculate to include the result in chart and oracle readings. Change location and recalculate to update it. The ten-minute sunlight estimate assumes a clear horizon and a vertical window. Sensor headings may use magnetic north. **Oracle** offers three coins, time and number casts, and a daily lunar mansion. Select a theme to combine results. The optional question is a note, not parsed by a model. **Library** includes the almanac, original Chinese texts with brief bilingual reflections, historical sky replays and a private journal. Traditional readings are for cultural interest, without predictive validity. Inputs stay in memory until you reset or reload. Explicitly saved reports persist in browser storage as plain text until you remove them or clear site data.
 
 ### 天体图鉴
 
@@ -90,6 +99,7 @@ Pinch the map to zoom, drag when zoomed in and tap the crosshair to reset. Red l
 ### 开发
 
 - `ancient.js` 处理星官连线与客星标记。`traditions.js` 包含排盘和起卦算法，`readings.js` 收录原创双语文化提示，`heritage.js` 管理栏目与本机记录。
+- `node test-fengshui.cjs` 校验 `fengshui.js` 中的山向分界、命卦、五行关系与南北半球、极区日照。
 - `node test-traditions.cjs` 校验星官数据、立春边界、换日、闰月、排盘、天体位置、历史回放和 384 种单爻变。构建后 `node test-finder.cjs` 另测单文件中的文化界面。
 
 - `sky.js` 负责天文坐标、投影及 Canvas 绘制，`i18n.js` 管理语言、天体名称和翻译，`app.js` 处理时间、地点与交互。

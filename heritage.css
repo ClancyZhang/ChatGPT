@@ -94,3 +94,17 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 #info{max-width:min(420px,100% - 126px)}
 @media(max-width:830px){#info{max-width:95%}}
 @media(min-width:831px){#atlasMain{min-height:610px}}
+
+/* Residential compass and 24-hour daylight strip */
+.homeGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:18px;margin-bottom:16px}
+#luopan{text-align:center;color:#ffdf9e;font-size:17px}
+#luopan svg{display:block;width:100%;max-width:340px;margin:auto;font-family:Georgia,"Songti SC",serif}
+#sensorNote{color:var(--jade);font-size:13px}
+.sunBar{display:flex;border-radius:6px;height:17px;overflow:hidden;margin-top:14px}
+.sunBar i{flex:1;background:#233349}
+.sunBar .bin1{background:#5388aa}
+.sunBar .bin2{background:#efc477}
+.sunScale{display:flex;justify-content:space-between;color:#aec3dd;font-size:12px}
+@media(max-width:690px){.homeGrid{grid-template-columns:1fr;gap:12px}}
+@media(max-width:410px){#dock button{font-size:11px;white-space:nowrap}}
+@media(max-width:354px){#dock button{font-size:10px}}
