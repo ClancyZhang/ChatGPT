@@ -24,6 +24,28 @@ A repository specifically for testing GPT
 4. 若方位有偏差，远离磁性配件，打开「校准」。将镜头水平对准正北，或先选中已知亮星，将真实亮星放在准星中心后点对应按钮。可微调方位修正及镜头视角。校准仅对当前会话有效。仅提供相对方向的手机需先校准。
 5. 标注按天文位置和手机姿态估算。磁偏角、传感器漂移和不同镜头视角都可能造成误差，不分析相机中的星点。请优先使用 HTTPS 网站或已安装的应用，单文件版的传感器和相机可用性取决于浏览器。
 
+### 观天知古 · 五个栏目
+
+- **星空** 保留全天图、实时定位、体感寻星、AR 和图鉴。点「图层 → 中国星官」切换连线，或从「星宿」选目标。两种图层使用同一套天球和设备姿态变换。
+- **星宿** 可选三垣、四象二十八宿、北斗，查看星形、导览星和文化寓意。三垣以左右垣表示，不绘历史疆界。完整图层含 312 组传统星官，缩放后可见更多名称。体感以导览星为目标，开启时回到实时时刻。星图上的部分宿星提供「星宿解读」。
+- **命盘** 输入公历出生日期、当地钟表时间、当时实际 UTC 时差和大限顺逆选项。出生地文字仅作备注，时差须自行考虑夏令时。支持 1901–2099 年。显示八字、紫微、七政四余和分主题合参。流年和流月填农历年、月。
+- **占卜** 三钱自下而上逐爻投掷或一次摇完，使用系统随机源。6、9 为动爻。梅花支持双数法和农历时间法，显示本卦、互卦、之卦、动爻和《象》文。每日星签用观测地当地正午月亮的地心入宿，同一天同一时区结果固定。先排盘或先起卦均可合参，可移除不想合并的卦、签。
+- **典籍** 收录六十四卦与 384 条爻辞、天文故事、黄历、手记与占问记录。回放采用当前地点和延伸格里历，示例日期为便于定位的选定时刻。客星金环为超新星遗迹的近似 J2000 方向，随天球旋转，限示例前后一天显示。可自行选择公元 1000–2100 年。早期年代误差较大，不模拟古代地景、历史亮度或逐星自行。
+- **记录与隐私** 排盘与问卦在本地完成，不调用外部模型。解读按主题和计算结果组合。自由问题只作备注。默认仅保留本次页面内的输入，手动保存的文本含当前报告中可见的个人内容，使用同源 localStorage 明文存储，可以在「典籍」逐条删除。「清除本次」不会删除已保存记录。不建议在公用设备保存。图鉴照片和外链仍需联网。
+- 各传统体系有不同版本。星象寓意、命盘、卦象和黄历宜忌用于文化阅读、娱乐和反思，没有科学预测效力。
+
+### 排盘口径
+
+- 八字以出生时刻转换到 UTC+8 对照立春与十二节，年柱以立春、月柱以节令切换。日时用当地民用时，零点换日，23 点用当日日干起子时。无真太阳时修正。五行分布只计八个明字，纳音、藏干、十神分列，未计算加权旺衰。
+- 紫微按当地公历日查中国农历，以农历年为界，闰月重复本月，子时跨日仍以零点为界。采用命宫纳音定局、十四主星、十四辅煞、十二宫、生年四化与大限虚岁。流年取太岁，斗君起流月，四化用南派表，月干用五虎遁。参考[安星诀](https://docs.iztro.com/learn/setup)。非所有派别的杂曜全集。
+- 七政以 Astronomy Engine 算地心黄经，入宿用当日赤经，按本项目 28 颗宿一参考星的赤经起界，使用现代 360 度制。与其他距星取法可能有差异。罗睺、计都取平升降交点，月孛取平远地点，平根参照 Meeus《Astronomical Algorithms》第 47 章。紫气属虚星，以[十一曜示例](https://profound.fate-craft.com/tools/qizheng) 2026-12-14 03:28 UTC 的 175.902° 为参考，每 28 个回归年匀速一周，用于演示，不作实测或唯一古法。黄历值日宿与天文月宿分开。
+- 时间起卦以年支序、月数、日数之和起上卦，加入时支序起下卦及动爻。双数分别起上下卦，和数起动爻。用先天八卦序，以 8、6 为模，整除取末位。互卦统一用二三四及三四五爻。
+- 文化资料参考[香港太空馆星官表](https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-chinese-star-regions-asterisms-and-star-names.html)、[中国星空神话](https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/chinese-starlore.html)、NASA [蟹状星云](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-1/)及[开普勒超新星](https://www.nasa.gov/history/420-years-ago-astronomer-johannes-kepler-observes-a-supernova/)。
+
+### Heritage guide
+
+**Mansions** highlights Chinese asterisms in Sky and the motion/AR finder. **Charts** calculates BaZi, Zi Wei and the seven luminaries with four traditional points. Use local civil birth time and the historical UTC offset. **Oracle** offers three coins, time and number casts, and a daily lunar mansion. Select a theme to combine results. The optional question is a note, not parsed by a model. **Library** includes the almanac, original Chinese texts with brief bilingual reflections, historical sky replays and a private journal. Traditional readings are for cultural interest, without predictive validity. Inputs stay in memory until you reset or reload. Explicitly saved reports persist in browser storage as plain text until you remove them or clear site data.
+
 ### 天体图鉴
 
 点击「观测目标」旁的「图鉴」，从下拉框选择天体，或用左右箭头翻阅。也可点选星图上的目标，再点「照片与简介」。图鉴涵盖太阳、月球、七颗地外行星和 56 颗有常用名称的亮星。普通星点保留原来的观测数据。
@@ -59,13 +81,16 @@ Pinch the map to zoom, drag when zoomed in and tap the crosshair to reset. Red l
 ### 观测方法
 
 1. 点击右上角的城市选择地点。北纬和东经填正数。预设城市采用固定 UTC 偏移，跨夏令时需手动调整。换地点会保持同一瞬间，显示当地时间。
-2. 北京白天首次打开时预览当晚 21:00。点击「现在」回到实时。点击日期选择 1900 至 2100 年间的时间，或拖动时间轴。播放时每步推进 5 分钟。
+2. 北京白天首次打开时预览当晚 21:00。点击「现在」回到实时。点击日期选择 1000 至 2100 年间的时间，或拖动时间轴。播放时每步推进 5 分钟。
 3. 默认北在上、东在左。外圈是地平线，中心是天顶。点击星点、月相或列表看方位角和高度角。放大后拖动，点准星复位。
 4. 搜索页支持常见中文星名、太阳、月球、七颗地外行星和 HIP 编号。列表提供部分具名亮星，非全部星表。「地平线上」按视星等排序，负高度代表位于地平线下。
 
 本程序只在本页使用观测坐标，程序不向图片提供方发送设备位置、当地时间或自定义观测地点。加载巡天图时仅在请求参数中使用天体的公开星表坐标及图像设置。设备定位由浏览器和操作系统提供。星图不接入实时天气，不模拟建筑、地形、大气消光或光污染。地平坐标使用几何高度，不做折射修正，日出日落采用 Astronomy Engine 的标准升落算法。恒星方向以 J2000 星表为基准，包含地球姿态变化，未逐星计算自行。月相按北向上绘制，月面纹理、银河光带和天体大小为示意。切勿直视太阳或通过普通望远镜看太阳。
 
 ### 开发
+
+- `ancient.js` 处理星官连线与客星标记。`traditions.js` 包含排盘和起卦算法，`readings.js` 收录原创双语文化提示，`heritage.js` 管理栏目与本机记录。
+- `node test-traditions.cjs` 校验星官数据、立春边界、换日、闰月、排盘、天体位置、历史回放和 384 种单爻变。构建后 `node test-finder.cjs` 另测单文件中的文化界面。
 
 - `sky.js` 负责天文坐标、投影及 Canvas 绘制，`i18n.js` 管理语言、天体名称和翻译，`app.js` 处理时间、地点与交互。
 - `node test.cjs` 使用 Node.js 18 或更高版本验证投影、月相、南北半球方位、极昼、图鉴条目与照片坐标。
@@ -86,6 +111,10 @@ Copyright (c) 2026 ClancyZhang
 The original Star Atlas code and accompanying documentation are licensed under the [MIT License](LICENSE). Retain the copyright and permission notices in all copies or substantial portions of the software. Third-party code, catalog data and external photographs remain subject to their respective terms. See the credits below and the source links in the atlas.
 
 ### 第三方来源与许可 / Third-party credits
+
+- `vendor/lunar.js` 为 [6tail/lunar-javascript](https://github.com/6tail/lunar-javascript) v1.7.9。MIT 许可全文及版权声明保留在文件头。单文件版仅移除行首缩进。
+- `vendor/asterisms.js` 从 d3-celestial 的 constellations.cn、constellations.lines.cn 与 starnames.cn 整理。星名按现有 HIP 星表筛选，保留 1,271 项非增星名称，Olaf Frohn 的 BSD 声明见 `vendor/catalog.js`。
+- `vendor/changes.js` 使用[维基文库《周易》](https://zh.wikisource.org/zh-hans/周易)的公版经文及《象》，经 [toastedqu/meihua](https://github.com/toastedqu/meihua/blob/main/app/data/classics.json) 整理的版本抽取，每卦保留来源链接。未引入现代译注或第三方解读。
 
 - [Astronomy Engine](https://github.com/cosinekitty/astronomy/tree/master/source/js) 由 Don Cross 开发。使用浏览器压缩版，MIT 许可全文位于 `vendor/astronomy.browser.min.js` 文件开头。
 - [d3-celestial](https://github.com/ofrohn/d3-celestial) 的 `data/stars.6.json` 与 `data/constellations.lines.json` 经字段精简和排序后存入 `vendor/catalog.js`，保留 Olaf Frohn 的 BSD 许可。原始数据来自 [XHIP 星表](https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D)（Anderson 与 Francis，2012）与 IAU 星座图。中文星名参考其 `data/starnames.cn.json` 和常用中文名。英文星名参考 `data/starnames.json`。

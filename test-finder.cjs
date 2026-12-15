@@ -20,7 +20,7 @@ function element(){
   return {...target(),children:[],dataset:{},style:{setProperty(){}},checked:true,
     clientWidth:390,clientHeight:750,width:80,height:80,
     classList:{toggle(){},contains(){return false}},
-    getContext:()=>canvas,setAttribute(k,v){this[k]=v},append(b){this.children.push(b)},
+    getContext:()=>canvas,scrollIntoView(){},setAttribute(k,v){this[k]=v},append(b){this.children.push(b)},
     replaceChildren(){this.children=[]},querySelector:()=>element(),click(){this.onclick?.()},
     showModal(){this.open=true},close(){this.open=false;this.onclose?.();this.emit('close')},
     getBoundingClientRect:()=>({top:0,left:0,width:390,height:750}),focus(){},async play(){}
@@ -101,5 +101,35 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   els.finderBtn.click();ctx.navigator.mediaDevices.getUserMedia=async()=>{throw Error('denied')};
   els.arMode.click();await next();signal(0);await next();flush();assert.equal(els.motionMode['aria-pressed'],'true');
   run("finderTarget('Sun')");flush();assert.match(els.directions.textContent,/请勿/);els.finder.close();
+  // Exercise the offline interface in both locales without saving private data.
+  ctx.scrollTo=()=>{};
+  els.culture.querySelectorAll=els.dock.querySelectorAll=()=>[];
+  const visit=page=>els.dock.onclick({target:{closest:()=>({dataset:{page}})}});
+  const act=act=>els.culture.onclick({target:{closest:()=>({dataset:{act}})}});
+  const submit=id=>els.culture.onsubmit({preventDefault(){},target:{id}});
+  const input=values=>{for(const [id,value] of Object.entries(values))els[id]={value}};
+  visit('stars');assert.match(els.culture.innerHTML,/心宿/);
+  for(let i=0;i<32;i++){act('choose:'+i);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/)}
+  act('ancient');flush();assert.equal(run('eastern'),true);
+  assert.equal(run("matchingObjects('角宿一')[0].id"),65474);
+  visit('chart');
+  input({born:'2000-08-16',hour:'04:00',offsetBirth:'8',flowYear:'2026',flowMonth:'1',sex:'1',focus:'0',town:'<input>',question:'<img>',num1:1,num2:1});
+  submit('birthForm');assert.match(els.culture.innerHTML,/合参/);
+  assert.ok(els.culture.innerHTML.includes('&lt;input&gt;'));
+  for(const id of ['purple','seven','eight','summary']){
+    act('pane:'+id);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
+  }
+  visit('oracle');act('style:2');submit('askForm');
+  assert.match(els.culture.innerHTML,/乾为天/);
+  assert.ok(els.culture.innerHTML.includes('&lt;img&gt;'));
+  act('slip');assert.match(els.culture.innerHTML,/星签/);
+  visit('library');assert.match(els.culture.innerHTML,/黄历/);
+  act('replay:0');flush();assert.equal(els.date.textContent,'1054.07.10');
+  run("setLanguage('en',false)");
+  for(const key of ['oracle','stars','chart','library']){
+    visit(key);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
+  }
+  act('forget');visit('chart');assert.doesNotMatch(els.culture.innerHTML,/2000-08-16/);
+  console.log('Passed heritage panels, readings, escaping, locale changes and replay.');
   console.log('Passed map rotation, screen angles, alignment, target search, projection, denied access and stream cleanup.');
 })().catch(error=>{console.error(error);process.exitCode=1});

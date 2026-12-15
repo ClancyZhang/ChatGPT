@@ -55,7 +55,7 @@ function showNight(start){
   const plan=nightPlan(start,obs);
   const stamp=ms=>local(ms).slice(5,10).replace('-','/');
   $('planDate').textContent=cityName(site)+' · '+stamp(start)+' – '+stamp(start+24*hr)+' · '+zoneName();
-  $('earlierNight').disabled=local(start-24*hr).slice(0,4)<'1900';
+  $('earlierNight').disabled=local(start-24*hr).slice(0,4)<'1000';
   $('laterNight').disabled=local(start+24*hr).slice(0,4)>'2100';
   const bar=$('nightBar');
   bar.replaceChildren();

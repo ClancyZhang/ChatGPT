@@ -1,9 +1,11 @@
 // build.py refreshes the revision whenever a bundled file or the worker changes.
-const REVISION = '323975a11f52b85e';
+const REVISION = '33558d5fe158b839';
 const SCOPE = self.registration.scope;
 const PREFIX = 'star-atlas:' + SCOPE + ':';
 const CACHE = PREFIX + REVISION;
 const FILES = [
+  'ancient.js', 'traditions.js', 'readings.js', 'heritage.js', 'heritage.css',
+  'vendor/asterisms.js', 'vendor/lunar.js', 'vendor/changes.js',
   'index.html', 'style.css', 'i18n.js', 'sky.js', 'guide.js', 'planner.js', 'pointing.js', 'orientation.js', 'finder.js', 'finder.css', 'app.js', 'pwa.js',
   'vendor/astronomy.browser.min.js', 'vendor/catalog.js', 'manifest.webmanifest',
   'icons/atlas-180.png', 'icons/atlas-192.png', 'icons/atlas-512.png', 'dist/StarAtlas.html'

@@ -1,5 +1,8 @@
 'use strict';
 const paths={
+ asterism:'M5 6a2 2 0 1 0 0 .1M14 11a2 2 0 1 0 0 .1M22 4a2 2 0 1 0 0 .1M20 20a2 2 0 1 0 0 .1M5 6l5 4m4 0 5-5m-6 8 4 5',
+ wheel:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v5m0 10v5M2 12h5m10 0h5M12 7l5 5-5 5-5-5z',
+ changes:'M3 4h18M3 8h7m4 0h7M3 12h18M3 16h7m4 0h7M3 20h18',
  download:'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5',
  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
  pin:'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
@@ -40,7 +43,7 @@ const day=()=>local().slice(0,10);
 const zoneName=()=>'UTC'+(zone>=0?'+':'')+zone;
 function setDate(ms,live=false){
   const year=new Date(ms+zone*hr).getUTCFullYear();
-  if(year<1900||year>2100||!Number.isFinite(ms)){stopPlayback();return}
+  if(year<1000||year>2100||!Number.isFinite(ms)){stopPlayback();return}
   instant=ms;follow=live;render();
 }
 function stopPlayback(){
@@ -53,7 +56,7 @@ function setPlace(name,coords){
   obs=new A.Observer(lat,lon,0);lastDay='';
   $('placeDialog').close();stopPlayback();
   const year=new Date(instant+zone*hr).getUTCFullYear();
-  if(year<1900||year>2100){instant=Date.now();follow=true}
+  if(year<1000||year>2100){instant=Date.now();follow=true}
   render();
 }
 function solarTimes(){
@@ -67,6 +70,10 @@ function solarTimes(){
 }
 function describe(o){
   $('info').hidden=!o;
+  const key=traditionalNames[o?.id]||'';
+  const mansion=key[1]==='宿'?'角亢氐房心尾箕斗牛女虚危室壁奎娄胃昴毕觜参井鬼柳星张翼轸'.indexOf(key[0]):-1;
+  $('storyBtn').hidden=mansion<0;
+  $('storyBtn').dataset.mansion=mansion;
   $('entryBtn').hidden=!o||!notes[o.id];
   if(!o)return;
   const type=o.vector?(names[o.id]?'HIP '+o.id:tr('恒星','Star')):
@@ -118,6 +125,7 @@ function targets(){
 function render(){
   sky=skyAt(new Date(instant),obs);
   $('city').textContent=cityName(site);
+  $('mapTitle').textContent=eastern?tr('中国星图','Chinese sky'):tr('全天星图','Sky map');
   $('time').textContent=local().slice(11);
   $('date').textContent=day().replaceAll('-','.');
   $('editTime').title=zoneName()+tr(' · 修改观测时间',' · Change date and time');
@@ -160,7 +168,7 @@ document.addEventListener('keydown',e=>{
 $('planBtn').onclick=()=>{
   // Before sunrise, default to the night already in progress.
   let noon=fromLocal(day()+'T12:00');
-  if(instant<noon&&sky.planets.at(-1).alt<0&&day()>'1900-01-01')noon-=24*hr;
+  if(instant<noon&&sky.planets.at(-1).alt<0&&day()>'1000-01-01')noon-=24*hr;
   showNight(noon);openDialog('planDialog');
 };
 $('earlierNight').onclick=()=>showNight(planStart-24*hr);
@@ -276,7 +284,7 @@ function matchingObjects(query){
   if(!q)return objects.filter(o=>!o.vector||names[o.id]);
   const exact=[],partial=[];
   for(const o of objects){
-    const aliases=o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id]]:[o.id,bodies[o.id][0]];
+    const aliases=o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id],traditionalNames[o.id]]:[o.id,bodies[o.id][0]];
     const keys=aliases.filter(Boolean).map(normalizeName);
     if(keys.includes(q))exact.push(o);
     else if(keys.some(key=>key.includes(q)))partial.push(o);
@@ -301,4 +309,4 @@ setLanguage(readLanguage(),false);
 const sunNow=A.Equator('Sun',new Date(instant),obs,true,true);
 if(A.Horizon(new Date(instant),obs,sunNow.ra,sunNow.dec).altitude>=0)tonight();else render();
 new ResizeObserver(draw).observe($('field'));
-setInterval(()=>{if(follow&&!timer&&!document.querySelector('dialog[open]'))setDate(Date.now(),true)},15000);
+setInterval(()=>{if(follow&&!timer&&!$('atlasMain').hidden&&!document.querySelector('dialog[open]'))setDate(Date.now(),true)},15000);

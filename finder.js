@@ -3,7 +3,7 @@
 const finderTarget=(()=>{
   const P=Pointing,feed=orientationFeed,dlg=$('finder'),view=$('view'),video=$('camera');
   const ctx=view.getContext('2d');
-  let az=0,alt=30,offset=0,fov=68,target=null,near=null,points=[],scene,objects,segments;
+  let az=0,alt=30,offset=0,fov=68,target=null,near=null,points=[],scene,objects,segments,labelsCN;
   let mode='manual',aligned=false,relative=false,tracking=false,stream=null,token=0;
   let clock,frame,drag,notice='',noticeTimer,scheduled=0;
   const lookup=id=>sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id);
@@ -22,16 +22,23 @@ const finderTarget=(()=>{
   function rebuild(){
     scene=sky;
     objects=[...sky.planets,...catalog].filter(valid).map(o=>({o,v:P.direction(o.az,o.alt)}));
-    segments=[];
-    for(const pattern of patterns){
+    segments=[];labelsCN=[];
+    for(const pattern of charts()){
+      const centre=[0,0,0];
+      let count=0;
       for(const path of pattern.paths){
         let last;
         for(const vec of path){
           const [n,w,u]=rotate(sky.matrix,vec),v=[-w,n,u];
+          if(u>=0){
+            count++;
+            for(let k=0;k<3;k++)centre[k]+=v[k];
+          }
           if(last&&last[2]>=0&&u>=0)segments.push([last,v]);
           last=v;
         }
       }
+      if(eastern&&count&&(pattern.rank<=2||isFocus(pattern)))labelsCN.push({name:groupTitle(pattern),v:centre.map(k=>k/count)});
     }
   }
   function paint(){
@@ -62,7 +69,7 @@ const finderTarget=(()=>{
           const p=project(a),q=project(b);
           if(p&&q){c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}
         }
-        c.lineWidth=1;c.strokeStyle=stream?'#89cdff99':'#77b4ef70';c.stroke();
+        c.lineWidth=1;c.strokeStyle=eastern?'#edc98dbb':stream?'#89cdff99':'#77b4ef70';c.stroke();
       }
       for(let i=0;i<360;i+=3){
         const a=project(P.direction(i,0)),b=project(P.direction(i+3,0));
@@ -85,6 +92,10 @@ const finderTarget=(()=>{
         else dot(c,x,y,r,o.color+(o.mag>4?'bc':'ff'));
         if(o.id===target)ring(c,x,y,13,'#ffe198',2);
         if(o.id===target||($('labels').checked&&(!o.vector||names[o.id])))labels.push({o,x,y:y+21});
+      }
+      if($('labels').checked)for(const {name,v} of labelsCN){
+        const p=project(v);
+        if(p&&Math.abs(p.x)<X&&Math.abs(p.y)<Y)labels.push({o:{name,id:'cn:'+name,mag:9},x:p.x,y:p.y-16});
       }
       c.font='500 14px system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle';
       c.lineWidth=3;c.strokeStyle='#020814ec';

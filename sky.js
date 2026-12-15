@@ -34,7 +34,7 @@ function horizontal(m,xyz){
   return {alt:Math.asin(Math.max(-1,Math.min(1,u)))/rad, az:(360+Math.atan2(-w,n)/rad)%360};
 }
 const catalog=stars.map(([id,ra,dec,mag,bv])=>({
-  id,mag,get name(){return tr(names[id],starsEn[id])||'HIP '+id},vector:unit(ra,dec),
+  id,mag,get name(){return (typeof eastern!=='undefined'&&eastern&&traditionalNames[id])||tr(names[id],starsEn[id])||'HIP '+id},vector:unit(ra,dec),
   color:bv>1.3?'#ffbb89':bv>0.7?'#ffe3bc':bv<0?'#b7d6ff':'#f0f6ff'
 }));
 const patterns=figures.map(([id,rank,paths])=>({get name(){return tr(cn[id],constellationsEn[id])},rank:+rank,paths:paths.map(path=>path.map(p=>unit(...p)))}));
@@ -149,7 +149,7 @@ function draw(){
   }
   const constLabels=[];
   if($('lines').checked||$('labels').checked){
-    for(const f of patterns){
+    for(const f of charts()){
       let x=0,y=0,n=0;
       for(const path of f.paths){
         let last;
@@ -157,11 +157,11 @@ function draw(){
           const p=project(v);
           if(Math.hypot(p.x,p.y)<r){x+=p.x;y+=p.y;n++}
           if(last&&$('lines').checked&&Math.hypot(last.x-p.x,last.y-p.y)<r*.67)
-            line(c,last.x,last.y,p.x,p.y,f.rank===1?'#84bfff98':'#87b9f362',f.rank===1?1:.8);
+            line(c,last.x,last.y,p.x,p.y,isFocus(f)?'#ffe093':eastern?(f.rank===1?'#eebe79bb':'#b7af9960'):f.rank===1?'#84bfff98':'#87b9f362',isFocus(f)?2.6:f.rank===1?1:.8);
           last=p;
         }
       }
-      if(n>=3)constLabels.push({x:x/n,y:y/n,name:f.name,rank:f.rank});
+      if(n>=(eastern?1:3))constLabels.push({x:x/n,y:y/n,name:groupTitle(f),rank:isFocus(f)?0:f.rank});
     }
   }
   const visible=catalog.filter(o=>o.alt>=0);
@@ -202,9 +202,10 @@ function draw(){
       const p=xy(o,r);label(o.name,p.x,p.y,mobile?10:12,'#edf5ff',14);
     }
     for(const p of constLabels.sort((a,b)=>a.rank-b.rank)){
-      if(p.rank<=zoom+(mobile?0:1))label(p.name,p.x,p.y,mobile?10:12,'#91afd4',-19);
+      if(p.rank<=zoom+(mobile?0:1))label(p.name,p.x,p.y,mobile?10:12,eastern?'#f0ce91':'#91afd4',-19);
     }
   }
+  guestMark(c,r);
   c.restore();
   ring(c,0,0,r,'#7697b7aa');ring(c,0,0,r+11,'#6a85a75c',.8);
   for(let i=0;i<180;i++){

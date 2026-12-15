@@ -14,6 +14,7 @@
 <title>星野 · 全天星图</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="finder.css">
+<link rel="stylesheet" href="heritage.css">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -32,15 +33,16 @@
     <button id="helpBtn" data-icon="help" aria-label="使用指南" data-aria-en="Guide"><span><span data-en="Guide">观星指南</span></span></button>
   </nav>
 </header>
-<main>
+<main id="atlasMain">
 <section class="viewer" aria-label="交互式星图" data-aria-en="Interactive sky map">
   <div class="field" id="field">
     <canvas id="sky" aria-label="仰视星图，默认北上东左，点击星点查看详情" data-aria-en="Sky looking up, north at top and east at left by default. Tap an object for details."></canvas>
-    <div class="title"><h1><span data-en="Sky map">全天星图</span></h1><small id="status"></small></div>
+    <div class="title"><h1><span id="mapTitle" data-en="Sky map">全天星图</span></h1><small id="status"></small></div>
     <div class="layers">
       <button id="finderBtn" data-icon="target"><span data-en="Finder">体感寻星</span></button>
       <button id="layersBtn" data-icon="layers" aria-expanded="false"><span data-en="Layers">图层</span></button>
       <div id="options" hidden>
+        <label><input type="checkbox" id="oriental"><span data-en="Chinese sky">中国星官</span></label>
         <label><input type="checkbox" id="lines" checked><span data-en="Constellation lines">星座连线</span></label>
         <label><input type="checkbox" id="labels" checked><span data-en="Labels">名称标注</span></label>
         <label><input type="checkbox" id="grid" checked><span data-en="Horizon grid">地平网格</span></label>
@@ -55,7 +57,7 @@
     <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view" data-icon="target"></button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
     <button id="redMode" data-icon="moon" aria-label="红光模式" data-aria-en="Red light mode" aria-pressed="false"><span data-en="Red light">红光</span></button>
     <button id="expand" data-icon="expand" aria-label="切换大图" data-aria-en="Toggle large map"></button>
-    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Photo &amp; overview">照片与简介</span></button></div>
+    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Photo &amp; overview">照片与简介</span></button></div>
   </div>
   <div class="timeline">
     <div class="control">
@@ -83,6 +85,14 @@
   </div>
 </aside>
 </main>
+<section id="culture" hidden></section>
+<footer id="dock">
+ <button data-page="sky" aria-current="page"><i data-icon="star"></i><span data-en="Sky">星空</span></button>
+ <button data-page="stars"><i data-icon="asterism"></i><span data-en="Mansions">星宿</span></button>
+ <button data-page="chart"><i data-icon="wheel"></i><span data-en="Charts">命盘</span></button>
+ <button data-page="oracle"><i data-icon="changes"></i><span data-en="Oracle">占卜</span></button>
+ <button data-page="library"><i data-icon="book"></i><span data-en="Library">典籍</span></button>
+</footer>
 <dialog id="finder" aria-label="实时寻星" data-aria-en="Live sky finder">
   <video id="camera" muted autoplay playsinline aria-hidden="true"></video>
   <canvas id="view" aria-label="寻星视野，手动模式可拖动或使用方向键" data-aria-en="Finder view. Drag or use arrow keys in manual mode." tabindex="0"></canvas>
@@ -150,7 +160,7 @@
   </form>
 </dialog>
 <dialog id="timeDialog"><h2><span data-en="Date &amp; time">观测时间</span></h2>
-  <form id="timeForm"><label id="timeZone" for="when"></label><input type="datetime-local" id="when" min="1900-01-01T00:00" max="2100-12-31T23:59" required>
+  <form id="timeForm"><label id="timeZone" for="when"></label><input type="datetime-local" id="when" min="1000-01-01T00:00" max="2100-12-31T23:59" required>
   <button class="primary"><span data-en="Show sky">查看星空</span></button></form>
   <button id="tonight"><span data-en="Tonight at 21:00 local time">当地今晚 21:00</span></button>
 </dialog>
@@ -188,17 +198,26 @@
   <p><span data-en="Under Moon &amp; Sun, choose Plan a night. Use Red light on the map for a dimmer display. Turn it off to see photo colors.">在「月相与日照」旁点「观星时段」可查看夜间时间表。户外可点星图下方的「红光」降低屏幕亮度，查看彩色照片前请切回普通模式。</span></p>
   <h3><span data-en="05　Point your phone">05　体感与 AR 寻星</span></h3>
   <p><span data-en="Check your observing location. Finder uses the current time. Select a target, turn on Motion, then follow the arrow. AR camera overlays calculated positions on rear video, processed locally. To correct drift, center a known bright object and tap Calibrate. Never point at the Sun.">先确认观测地。寻星自动回到当前时间。选目标、开体感，跟随箭头移动手机。AR 实景在本机后置相机画面叠加计算位置。若有偏差，把已知亮星对准准星后点校准。请勿对准太阳。</span></p>
+  <h3><span data-en="06　Chinese sky and readings">06　星宿、命盘与占卜</span></h3>
+  <p><span data-en="Choose Mansions for the Chinese sky in both map and finder. Charts and Oracle include separate and combined readings. Library holds sky replays, classics and saved notes. Readings are cultural prompts only.">在「星宿」启用中国星官，全天图与寻星同步切换。「命盘」与「占卜」可单独使用或合参。「典籍」可回溯客星、查古文及管理本机记录。象征解读仅供文化体验。</span></p>
   <small>Astronomy Engine · XHIP · d3-celestial</small></dialog>
 <script src="vendor/astronomy.browser.min.js"></script>
 <script src="vendor/catalog.js"></script>
 <script src="i18n.js"></script>
-<script src="sky.js?v=finder1"></script>
+<script src="sky.js?v=heritage1"></script>
+<script src="vendor/asterisms.js"></script>
+<script src="ancient.js"></script>
 <script src="guide.js"></script>
 <script src="planner.js"></script>
-<script src="app.js?v=finder1"></script>
+<script src="app.js?v=heritage1"></script>
 <script src="pointing.js"></script>
 <script src="orientation.js"></script>
-<script src="finder.js"></script>
+<script src="finder.js?v=heritage1"></script>
+<script src="vendor/lunar.js"></script>
+<script src="vendor/changes.js"></script>
+<script src="traditions.js"></script>
+<script src="readings.js"></script>
+<script src="heritage.js"></script>
 <!-- online -->
 <script src="pwa.js"></script>
 <!-- /online -->

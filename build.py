@@ -16,11 +16,15 @@ notice = (
     + license_text + '\n-->'
 )
 html = html.replace('<!doctype html>', '<!doctype html>\n' + notice, 1)
-for sheet in ('style.css','finder.css'):
+for sheet in ('style.css','finder.css','heritage.css'):
     html = html.replace(f'<link rel="stylesheet" href="{sheet}">',
                         '<style>\n' + (root / sheet).read_text(encoding='utf-8') + '\n</style>')
 def inline(match):
     source = (root / match[1].split('?')[0]).read_text(encoding='utf-8')
+    if match[1] == 'vendor/lunar.js':
+        # This pinned UMD build has no template literals or line continuations.
+        assert '`' not in source and not re.search(r'\\$', source, re.M)
+        source = re.sub(r'^ +', '', source, flags=re.M)
     assert '</script' not in source.lower()
     return '<script>\n' + source + '\n</script>'
 html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
