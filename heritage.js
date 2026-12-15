@@ -17,7 +17,9 @@
   const group=i=>gNames()[Math.floor(i/7)];
   const sign=i=>xName(i)+L('',' · '+oldFigures.find(f=>f.zh===xName(i)).name);
   const stampNow=()=>local(Date.now());
-  const heads=()=>({layout:L('智能布局','Layout studio'),mine:L('我的','My profiles'),stars:L('星宿','Mansions'),home:L('风水','Feng Shui'),chart:L('命盘','Birth charts'),oracle:L('占卜','Oracle'),library:L('典籍','Library')});
+  const sections={sky:['sky','stars'],chart:['chart','hours','pairs'],home:['home','layout'],oracle:['oracle','timing'],mine:['mine','daily','library','assistant']};
+  const groupKey=key=>Object.keys(sections).find(k=>sections[k].includes(key));
+  const heads=()=>({sky:L('星图','Sky'),hours:L('时辰对比','Hours'),pairs:L('双人合盘','Pairs'),daily:L('日历','Calendar'),timing:L('奇门与六壬','Time charts'),assistant:L('解读助手','Assistant'),layout:L('智能布局','Layout studio'),mine:L('我的','My profiles'),stars:L('星宿','Mansions'),home:L('风水','Feng Shui'),chart:L('命盘','Birth charts'),oracle:L('占卜','Oracle'),library:L('典籍','Library')});
   const disclaimer=()=>note(L('传统文化与自我反思体验。象征解读没有科学预测效力，不作为医疗、投资或重大决定的依据。','Cultural reflection only. These readings have no proven predictive power. Do not use them for medical, financial or major decisions.'));
   const bookKey='star-atlas.journal.v1';
   let page='sky',pane='summary',chosen=4,chart=null,cast=null,slip=null,six=[],focus=0,house=0,book=0,style=0;
@@ -31,7 +33,8 @@
     phaseName:i=>phaseName(i),relation:r=>relation(r),read:()=>({home,chart}),setFacing});
   const studio=createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read:()=>({chart,home,focus}),
     advanced,restore:restoreProfile,go:setPage,relation:r=>relation(r),roleIdea,report:allReadings});
-  const transient=el=>el.type==='file'||el.id?.startsWith('opt_')||el.closest?.('#homeTools,#profileForm,#paper')||page==='mine';
+  const plus=companion({L,btn,field,selectBox,block,fold,row,note,esc,read:()=>({chart,home}),advanced,almanac,dateField,save,studio});
+  const transient=el=>['assistant','daily','timing','pairs'].includes(page)||el.closest?.('#modelBox,#camBox')||['sceneItem','sceneVersion','viewAngle','artSize'].includes(el.id)||el.id==='carryHome'||el.type==='password'||el.type==='file'||el.id?.startsWith('opt_')||el.closest?.('#homeTools,#profileForm,#paper')||page==='mine';
   function restoreProfile(d){
     const c=d.chart,h=d.home;
     let natal=null;
@@ -58,10 +61,10 @@
     for(const el of root.querySelectorAll('input,select,textarea'))if(el.id&&!transient(el))draft[el.id]=el.value;
   }
   function setPage(key){
-    stopMeasurement();
+    Spatial.close();stopMeasurement();
     advanced.cancel();if(page!=='sky')remember();
     stopPlayback();page=key;
-    for(const b of dock.querySelectorAll('[data-page]'))b.setAttribute('aria-current',key===b.dataset.page?'page':'false');
+    for(const b of dock.querySelectorAll('[data-page]'))b.setAttribute('aria-current',groupKey(key)===b.dataset.page?'page':'false');
     $('atlasMain').hidden=key!=='sky';root.hidden=key==='sky';
     if(key!=='sky'&&follow)change(Date.now(),true);
     if(key==='sky'){
@@ -72,12 +75,15 @@
     window.scrollTo(0,0);
   }
   function paint(){
-    stopMeasurement();
-    const top=`<div class="hIntro"><div><small>${L('星野  /  观天知古','STAR ATLAS  /  HERITAGE')}</small><h1>${heads()[page]}</h1></div><i aria-hidden="true">${{layout:'居',mine:'录',stars:'宿',home:'宅',chart:'命',oracle:'易',library:'藏'}[page]}</i></div>`;
-    root.innerHTML=top+({layout:studio.layout,mine:studio.mine,stars:starPage,home:homePage,chart:chartPage,oracle:oraclePage,library:libraryPage}[page])()+'<div id="journalMsg" role="status"></div>';
+    Spatial.close();stopMeasurement();
+    const top=`<div class="hIntro"><div><small>${L('星野  /  观天知古','STAR ATLAS  /  HERITAGE')}</small><h1>${heads()[page]}</h1></div><i aria-hidden="true">${{daily:'历',hours:'时',timing:'局',pairs:'合',assistant:'问',layout:'居',mine:'录',stars:'宿',home:'宅',chart:'命',oracle:'易',library:'藏'}[page]}</i></div>`;
+    const stale=home&&(home.latitude!==lat||home.longitude!==lon||home.offset!==zone);
+    const menu='<nav class="pathBar">'+sections[groupKey(page)].map(k=>btn('route:'+k,k==='mine'?L('档案','Profiles'):heads()[k],k===page?'on':'')).join('')+'</nav>';
+    root.innerHTML=menu+top+(['layout','mine','chart'].includes(page)&&stale?'<div class="insight">'+L('观测地点已变，住宅结果仍使用 ','Observation site changed. Home still uses ')+esc(cityName(home.siteName))+btn('toHome',L('重新分析','Recalculate'))+'</div>':'')+({hours:plus.hours,pairs:plus.pairs,assistant:plus.askPage,timing:plus.timing,daily:plus.datesPage,layout:studio.layout,mine:studio.mine,stars:starPage,home:homePage,chart:chartPage,oracle:oraclePage,library:libraryPage}[page])()+'<div id="journalMsg" role="status"></div>';
     for(const el of root.querySelectorAll('input,select,textarea'))if(!transient(el)&&Object.hasOwn(draft,el.id))el.value=draft[el.id];
     if(page==='home'&&home)advanced.mount();
     if(page==='mine')studio.list();
+    if(page==='layout')studio.mount();
   }
   function showResult(){
     remember();paint();
@@ -215,6 +221,12 @@
     const fy=z.palaces[z.annual],fm=z.palaces[z.monthly];
     return block(L('紫微斗数 · 十二宫','Zi Wei · Twelve houses'),`<div class="palaces">${centre}${squares}</div>`+note(L('点选宫格查看主辅星和解读。底部数字为大限虚岁。','Select a house. Numbers show ten-year age ranges.'))+
       `<div class="insight"><b>${p.name} · ${p.pair}</b><p>${placement(p)}</p>${roleIdea(p)}${helpers(p)}</div>`)+
+      block(L('三方四正与宫干飞化','Linked palaces & flying changes'),
+        [0,4,8,6].map((k,i)=>{const q=z.palaces[(house+k)%12];return row(L(['本宫','三合','三合','对宫'][i],['Here','Trine','Trine','Opposite'][i])+' · '+q.name,placement(q))}).join('')+
+        T.transformations[T.gan.indexOf(p.pair[0])].map((name,i)=>{
+          const dest=z.palaces.find(v=>v.main.includes(name)||v.minor.includes(name));
+          return row(p.name+' · '+p.pair[0],name+'化'+'禄权科忌'[i]+' → '+(dest?.name||'—'));
+        }).join('')+note(L('从当前宫位读同一地支三合组及对宫。飞化使用本宫天干与本站四化表。','Read the trine and opposite. Flying changes use the selected palace stem.')))+
       block(L('行限 · 四化','Cycles & transformations'),row(L('生年','Natal'),changes(z.changes))+row(L('大限','Decade'),z.decade?z.decade.name+' '+z.decade.start+'–'+(z.decade.start+9):L('盘外','Outside ranges'))+
       row(year+L(' 流年',' Year'),fy.pair[1]+' · '+fy.name+'<br>'+changes(z.annualChanges))+
       row(month+L(' 月',' Month'),fm.pair[1]+' · '+fm.name+'<br>'+changes(z.monthlyChanges))+
@@ -256,6 +268,7 @@
   function homePage(){
     const degree=(id,required)=>`<input id="${id}" type="number" inputmode="decimal" min="0" max="360" step="0.1" placeholder="${required?'0–360':L('同宅向','Same')}" ${required?'required':''}>`;
     const form=`<form id="homeForm" autocomplete="off">
+      ${home&&(home.latitude!==lat||home.longitude!==lon)?'<label class="consent"><input id="carryHome" type="checkbox">'+L('同一住宅 · 沿用原户型、成员和布局','Same home · reuse plan, people and layout')+'</label>':''}
       <div class="actions"><b>${esc(cityName(site))} · ${zoneName()}</b>${btn('homePlace',L('定位 / 换城市','Location'))}</div>
       ${note(L('确认住宅所在城市。这里与星图共用地点，生辰时区另填。','Choose the home location shared with Sky. Birth offset is independent.'))}
       <div class="homeGrid"><div id="luopan">${dial(draft.homeAz??'')}</div><div>
@@ -287,7 +300,7 @@
   function onHeading(sample){
     if(!measuring)return;
     const frame=orientationFeed.frame();
-    stopMeasurement();
+    Spatial.close();stopMeasurement();
     if(!sample||sample.source==='relative'||!frame){
       $('sensorNote').textContent=L('无绝对方向，请手填。','No absolute heading. Enter manually.');return;
     }
@@ -298,7 +311,7 @@
     $('sensorNote').textContent=L('已填入设备读数，请核对。','Device reading added. Please check.');
   }
   function setFacing(value){
-    stopMeasurement();$('homeAz').value=value;
+    Spatial.close();stopMeasurement();$('homeAz').value=value;
     $('luopan').innerHTML=dial(value);
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMeasurement()});
@@ -429,7 +442,7 @@
       (moving||note(L('六爻皆静，读本卦。','No changing lines. Read the initial figure.')))+extras+
       (moves.length?row(L('之卦','Change'),after[1]+' · '+text(R.hex[changed])):'')+
       row(L('互卦','Inner'),classicChanges[inner][1]+' · '+text(R.hex[inner]))+
-      btn('read:'+original,L('查本卦原文','Original text'))+(changed!==original?btn('read:'+changed,L('查之卦原文','Changed text')):''),'hero');
+      btn('read:'+original,L('查本卦原文','Original text'))+(changed!==original?btn('read:'+changed,L('查之卦原文','Changed text')):''),'hero')+plus.six(cast);
   }
   function dateField(id,label,datetime=stampNow()){
     return field(label,`<input id="${id}" type="datetime-local" min="1901-01-01T00:00" max="2099-12-31T23:59" required value="${datetime}">`);
@@ -478,11 +491,12 @@
 
   function setCast(result,method){
     const question=$('question').value.trim();
-    cast={...result,method,question,when:stampNow().replace('T',' ')};
+    cast={...result,clock:style===1?$('askTime').value:stampNow(),method,question,when:stampNow().replace('T',' ')};
     six=[];showResult();
   }
   root.onsubmit=e=>{
     e.preventDefault();
+    if(e.target.id==='boardForm'){$('boardResult').innerHTML=plus.boards($('boardAt').value);return}
     if(e.target.id==='profileForm'){studio.click('saveProfile');return}
     if(e.target.id==='birthForm'){
       focus=+$('focus').value;
@@ -498,9 +512,12 @@
     }else if(e.target.id==='homeForm'){
       const win=$('windowAz').value;
       const previous=home;
+      const moved=previous&&(previous.latitude!==lat||previous.longitude!==lon);
+      const retain=moved&&$('carryHome')?.type==='checkbox'&&$('carryHome').checked;
+      if(moved&&!retain&&typeof confirm==='function'&&!confirm(L('新地点将重新建档，清除未保存的户型、成员和布局。取消可先存档或选择沿用。','Start a new home and clear unsaved plan, people and settings? Cancel to save or choose reuse.')))return;
       home=F.analyze({period:+($('housePeriod')?.value||0),siteName:site,latitude:lat,longitude:lon,offset:zone,date:$('sunDay').value,
         room:+$('roomType').value,facing:+$('homeAz').value,windowAz:win===''?null:+win});
-      advanced.update(previous,home);showResult();
+      if(moved&&!retain)studio.reset();advanced.update(previous,home,retain);showResult();
     }else if(e.target.id==='memberForm')advanced.addMember();
     else if(e.target.id==='manualLand')advanced.manualLand();
     else if(e.target.id==='askForm'){
@@ -518,6 +535,8 @@
   };
   root.onchange=e=>{
     const el=e.target;
+    if(el.id==='dailyDate'&&el.validity.valid&&el.value){$('dayBody').innerHTML=plus.calendar(el.value);$('dateMatches').innerHTML=''}
+    if(el.id==='pair0'||el.id==='pair1')$('pairOut').innerHTML=plus.pairResult(+$('pair0').value,+$('pair1').value);
     if(page==='layout'||page==='mine')studio.change(el);
     if(el.id==='focus'&&page==='oracle'){focus=+el.value;remember();paint()}
     if(el.id==='hexBook'){book=+el.value;$('classicText').innerHTML=classic(book)}
@@ -530,9 +549,11 @@
     const rerender=()=>{remember();paint()};
     function saved(msg){button.textContent=msg}
     switch(action){
-      case 'mine':case 'layout':case 'layoutTab':case 'filter':case 'piece':case 'usePhase':
+      case 'route':setPage(arg);break;
+      case 'logTrial':case 'scanDays':case 'remind':case 'answer':case 'copyAsk':case 'chat':plus.click(action);break;
+      case 'mine':case 'layout':case 'tryItem':case 'layoutTab':case 'filter':case 'piece':case 'usePhase':
       case 'previewReport':case 'printReport':case 'downloadReport':
-      case 'eraseProfile':case 'loadProfile':case 'replaceProfile':studio.click(action,i,rerender);break;
+      case 'backupStored':case 'backupVault':case 'importVault':case 'eraseProfile':case 'loadProfile':case 'replaceProfile':studio.click(action,i,rerender);break;
       case 'roomAR':stopMeasurement();advanced.click(action,i);break;
       case 'pal':case 'undoMark':case 'removeImage':case 'removeMember':case 'fetchLand':
       case 'clearLand':case 'jumpTools':case 'jumpFlight':advanced.click(action,i);if(action==='removeMember')studio.reset();break;
@@ -607,6 +628,7 @@
     const b=e.target.closest('button[data-page]');
     if(b)setPage(b.dataset.page);
   };
+  $('mansionsBtn').onclick=()=>setPage('stars');
   $('storyBtn').onclick=()=>{
     chosen=Number($('storyBtn').dataset.mansion);
     if(document.body.classList.contains('big'))$('expand').click();

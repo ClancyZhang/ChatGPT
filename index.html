@@ -77,7 +77,7 @@
     <div id="sunTimes"><div><i data-icon="sunrise"></i><span data-en="Sunrise">日出</span><b id="rise"></b></div><div><i data-icon="sunset"></i><span data-en="Sunset">日落</span><b id="set"></b></div></div>
   </div>
   <div class="targets">
-    <h2><i data-icon="star"></i><span data-en="Observing targets">观测目标</span><button id="guideBtn" data-icon="book"><span data-en="Atlas">图鉴</span></button><button id="searchBtn" aria-label="搜索天体" data-aria-en="Search objects" data-icon="search"></button></h2>
+    <h2><i data-icon="star"></i><span data-en="Targets">目标</span><button id="mansionsBtn"><span data-en="Mansions">星宿</span></button><button id="guideBtn" data-icon="book"><span data-en="Atlas">图鉴</span></button><button id="searchBtn" aria-label="搜索天体" data-aria-en="Search objects" data-icon="search"></button></h2>
     <div class="tabs"><button data-tab="up" class="active"><span data-en="Above horizon">地平线上</span></button><button data-tab="planet"><span data-en="Planets">行星</span></button><button data-tab="star"><span data-en="Bright stars">亮星</span></button></div>
     <div class="cols"><span><span data-en="Object">天体</span></span><span><span data-en="Direction">方位</span></span><span><span data-en="Altitude">高度</span></span></div>
     <div id="list"></div>
@@ -87,13 +87,10 @@
 </main>
 <section id="culture" hidden></section>
 <footer id="dock">
- <button data-page="sky" aria-current="page"><i data-icon="star"></i><span data-en="Sky">星空</span></button>
- <button data-page="stars"><i data-icon="asterism"></i><span data-en="Stars">星宿</span></button>
- <button data-page="chart"><i data-icon="wheel"></i><span data-en="Charts">命盘</span></button>
- <button data-page="home"><i data-icon="home"></i><span data-en="Feng">风水</span></button>
- <button data-page="layout"><i data-icon="layers"></i><span data-en="Layout">布局</span></button>
- <button data-page="oracle"><i data-icon="changes"></i><span data-en="Oracle">占卜</span></button>
- <button data-page="library"><i data-icon="book"></i><span data-en="Texts">典籍</span></button>
+ <button data-page="sky" aria-current="page"><i data-icon="star"></i><span data-en="Sky">观星</span></button>
+ <button data-page="chart"><i data-icon="wheel"></i><span data-en="Charts">命理</span></button>
+ <button data-page="home"><i data-icon="home"></i><span data-en="Home">堪舆</span></button>
+ <button data-page="oracle"><i data-icon="changes"></i><span data-en="Oracle">问卜</span></button>
  <button data-page="mine"><i data-icon="user"></i><span data-en="Me">我的</span></button>
 </footer>
 <dialog id="roomAR" aria-label="实景罗盘" data-aria-en="AR compass">
@@ -223,18 +220,22 @@
 <script src="finder.js?v=heritage1"></script>
 <script src="vendor/lunar.js"></script>
 <script src="vendor/changes.js"></script>
-<script src="traditions.js"></script>
+<script src="traditions.js?v=home2"></script>
 <script src="readings.js"></script>
 <script src="fengshui.js"></script>
 <script src="dwelling.js"></script>
-<script src="residence.js?v=studio1"></script>
-<script src="decor.js"></script>
-<script src="harmonies.js"></script>
-<script src="report.js"></script>
-<script src="studio.js"></script>
-<script src="heritage.js?v=studio1"></script>
+<script src="residence.js?v=home2"></script>
+<script src="decor.js?v=home2"></script>
+<script src="harmonies.js?v=home2"></script>
+<script src="report.js?v=home2"></script>
+<script src="vault.js"></script>
+<script src="cycles.js"></script>
+<script src="companion.js"></script>
+<script src="spatial.js"></script>
+<script src="studio.js?v=home2"></script>
+<script src="heritage.js?v=home2"></script>
 <!-- online -->
-<script src="pwa.js"></script>
+<script src="pwa.js?v=home2"></script>
 <!-- /online -->
 </body>
 </html>

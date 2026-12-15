@@ -55,16 +55,21 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
     return plan.marks.map(m=>({...m,...D.point(m.x,m.y,plan.c,plan.north)}));
   }
   function planPanel(){
-    return '<input type="file" accept="image/jpeg,image/png,image/webp" id="floorFile" aria-label="'+L('选择户型图','Choose floor plan')+'">'+
+    return '<div id="linkPlan" hidden>'+field(L('重新关联同一原图 · 保留标记','Reattach same image · retain pins'),'<input type="file" accept="image/jpeg,image/png,image/webp" id="relinkFile">')+'</div><div id="pinList" class="fieldGrid"></div>'+
+      '<b>'+L('换用新图 · 重新标记','New image · start over')+'</b><input type="file" accept="image/jpeg,image/png,image/webp" id="floorFile"  aria-label="'+L('选择户型图','Choose floor plan')+'">'+
       note(L('JPEG、PNG 或 WebP，仅本页显示。先点宅心，再点图上正北方向的一点，然后选房间并点其中心。默认图上方为北。','JPEG, PNG or WebP. Stays on this page. Set the home centre and a point due north of it. Then choose a room and tap its centre. North defaults to up.'))+
       '<p id="imageMsg" role="status"></p><div id="planEdit" '+(plan.url?'':'hidden')+'><div class="fieldGrid">'+
       field(L('点击图片设置','Tap to place'),selectBox('planTool',[L('宅心','Centre'),L('正北参考点','Point north'),...spaces()],0))+
       field(L('图上正北角 ° · 顺时针','North clockwise from up °'),num('planNorth',0,360,plan.north))+'</div>'+
-      '<div id="floorLayer"></div>'+btn('undoMark',L('撤销标记','Undo marker'))+btn('removeImage',L('清除图片与标记','Clear image and marks'))+'</div>';
+      '<label class="consent"><input type="checkbox" id="snapRoom">'+L('辅助识别 · 点房间空白处，按深色墙线估算中心','Assist · tap empty space to estimate centre within dark walls')+'</label>'+
+      '<label class="consent"><input type="checkbox" id="sectorGrid">'+L('叠加九宫、二十四山 · 按图幅估算','9 cells and 24 directions · based on image bounds')+'</label><div id="floorLayer"></div>'+btn('undoMark',L('撤销标记','Undo marker'))+btn('removeImage',L('清除图片与标记','Clear image and marks'))+'</div>';
   }
   function drawPlan(){
     const layer=$('floorLayer');
     if(!layer)return;
+    $('pinList').innerHTML=plan.marks.map((m,i)=>field((i+1)+' · '+spaces()[m.type],
+      '<input data-pin="'+i+'" maxlength="24" placeholder="'+L('房间别名','Room name')+'" value="'+esc(m.label)+'">')).join('');
+    $('linkPlan').hidden=!plan.marks.length;
     $('planEdit').hidden=!plan.url;
     if(!plan.url){layer.innerHTML='';return}
     const h=1000*plan.aspect,ox=plan.c.x*1000,oy=plan.c.y*1000;
@@ -74,9 +79,13 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
       return '<path transform="rotate('+(g.az+plan.north+22.5)+')" d="M0 0V-'+(1000+h)+'" stroke="#ebbd62" stroke-width="4" stroke-dasharray="9 6"/><text x="'+r*Math.sin(a)+'" y="'+(-r*Math.cos(a))+'">'+compass(g.az)+'</text>';
     }).join('');
     const pins=plan.marks.map((m,i)=>'<g transform="translate('+m.x*1000+' '+m.y*1000+')"><circle r="'+size*.75+'" fill="#123746" stroke="#a2f5e7" stroke-width="3"/><text dy=".34em">'+(i+1)+'</text></g>').join('');
-    layer.innerHTML='<img alt="'+L('本地户型图','Local plan')+'" src="'+esc(plan.url)+'"><svg viewBox="0 0 1000 '+h+'" font-size="'+size+'" aria-hidden="true"><g transform="translate('+ox+' '+oy+')">'+rays+'<path d="M0 0V-'+size*3+'l-12 28h24l-12 -28" stroke="#e45532" stroke-width="7" transform="rotate('+plan.north+')"/><circle r="13" fill="#f7c961" stroke="#1b2638" stroke-width="5"/></g>'+pins+'</svg>';
+    const span=Math.min(1000,h),grid=$('sectorGrid')?.checked?
+      '<g transform="translate('+ox+' '+oy+') rotate('+plan.north+')" fill="#ffeac0" stroke="#174156" paint-order="stroke" stroke-width="3">'+
+      [1,-1].map(n=>'<path stroke="#117e78" d="M'+n*span/6+' -2000v4000M-2000 '+n*span/6+'h4000"/>').join('')+
+      [...F.mountains].map((ch,i)=>'<text transform="rotate('+i*15+')" y="'+(-span*.41)+'">'+ch+'</text>').join('')+'</g>':'';
+    layer.innerHTML='<img alt="'+L('本地户型图','Local plan')+'" src="'+esc(plan.url)+'"><svg viewBox="0 0 1000 '+h+'" font-size="'+size+'" aria-hidden="true"><g transform="translate('+ox+' '+oy+')">'+rays+'<path d="M0 0V-'+size*3+'l-12 28h24l-12 -28" stroke="#e45532" stroke-width="7" transform="rotate('+plan.north+')"/><circle r="13" fill="#f7c961" stroke="#1b2638" stroke-width="5"/></g>'+grid+pins+'</svg>';
   }
-  function loadImage(file){
+  function loadImage(file,keep=false){
     if(!file)return;
     $('floorFile').value='';
     const id=++generation;
@@ -87,7 +96,15 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
     img.onerror=()=>{URL.revokeObjectURL(url);if(id===generation&&$('imageMsg'))$('imageMsg').textContent=L('无法读取图片。','Cannot read image.')};
     img.onload=()=>{
       if(id!==generation||!$('floorLayer')){URL.revokeObjectURL(url);return}
-      removeImage();plan.file=file;plan.url=url;plan.aspect=img.naturalHeight/img.naturalWidth;
+      const aspect=img.naturalHeight/img.naturalWidth;
+      if(keep&&Math.abs(aspect-plan.aspect)>0.003*plan.aspect){
+        $('imageMsg').textContent=L('宽高比不符，原标记仍保留。','Aspect ratio mismatch. Pins retained.');URL.revokeObjectURL(url);return;
+      }
+      if(!keep&&plan.marks.length&&!confirm(L('换图将清除标记。需要保留请取消并重新关联。','Start over? Cancel and reattach to retain pins.'))){URL.revokeObjectURL(url);return}
+      if(keep){if(plan.url)URL.revokeObjectURL(plan.url)}
+      else removeImage();
+      plan.file=file;plan.url=url;plan.aspect=aspect;
+      if(keep){$('imageMsg').textContent=L('已关联，请复核标记。','Reattached. Check pin positions.');drawPlan();refresh();return}
       plan.c.y=plan.aspect/2;
       $('planTool').value=0;$('planNorth').value=0;$('imageMsg').textContent='';
       drawPlan();refresh();
@@ -101,7 +118,14 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
       if(Math.hypot(x-plan.c.x,y-plan.c.y)<.02)return;
       plan.north=Math.round(P.wrap(Math.atan2(x-plan.c.x,plan.c.y-y)/rad)*10)/10%360;
       $('planNorth').value=plan.north;$('planTool').value=2;
-    }else plan.marks.push({x,y,type:k-2});
+    }else{
+      let centre=null;
+      if($('snapRoom')?.type==='checkbox'&&$('snapRoom').checked){
+        centre=Spatial.snap($('floorLayer').querySelector('img'),x,y,plan.aspect);
+        $('imageMsg').textContent=centre?L('已估算，请核对。','Check the estimated centre.'):L('边界不清，沿用点击位置。','Unclear boundary. Kept the tap.');
+      }
+      plan.marks.push({x,y,...centre,type:k-2,uid:Date.now()+'-'+plan.marks.length});
+    }
     drawPlan();refresh();
   }
   function planText(h){
@@ -122,7 +146,7 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
       field(L('传统排盘','Chart convention'),selectBox('mSex',[L('男','Male'),L('女','Female')],0))+
       longitude('mLon')+field(L('常用空间','Usual room'),selectBox('mRoom',spaces(),2))+'</div>'+solarHint()+
       '<button type="submit">'+L('加入家庭合参','Add household member')+'</button><p role="status" id="memberMsg"></p></form>'+
-      '<div id="memberList"></div>'+note(L('本次主命盘自动参与。请先征得同住者同意。成员仅在本页保留，手动保存报告会包含代称和推算结果。','The current chart joins automatically. Ask others first. Members stay in this session. Saved reports include aliases and readings.'));
+      '<div id="memberList"></div>'+note(L('本次主命盘自动参与。请先征得同住者同意。保存档案会包含成员资料，保存报告会包含代称和推算结果。','The current chart joins automatically. Ask others first. Members stay in this session. Saved reports include aliases and readings.'));
   }
   function addMember(){
     const name=$('mName').value.trim();
@@ -374,6 +398,11 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
     if(!$('homeTools'))return;
     drawPlan();
     $('landFile').onchange=e=>importLand(e.target.files[0]);
+    $('pinList').oninput=e=>{
+      const m=plan.marks[+e.target.dataset.pin];if(m){m.label=e.target.value.trim();refresh()}
+    };
+    $('sectorGrid').onchange=drawPlan;
+    $('relinkFile').onchange=e=>{loadImage(e.target.files[0],true);e.target.value=''};
     $('floorFile').onchange=e=>loadImage(e.target.files[0]);
     $('floorLayer').onclick=mark;
     $('planNorth').oninput=e=>{
@@ -399,10 +428,11 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
   function reset(){
     closeAR();cancel();removeImage();terrain=null;members=[];picked=null;
   }
-  function update(previous,next){
+  function update(previous,next,retain=false){
     picked=null;cancel();
     if(previous&&(previous.latitude!==next.latitude||previous.longitude!==next.longitude)){
       terrain=null;
+      if(!retain){removeImage();members=[]}
     }
   }
   function detailed({chart,home,focus,cast,slip}){
@@ -465,6 +495,7 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
       return {...m,b,p:T.pillars(b),z:T.ziwei(b.local,m.female?'F':'M',b.local.getYear(),1)};
     });
     plan={...emptyPlan(),...data.geometry};
+    plan.marks.forEach((m,i)=>{m.uid??='legacy-'+i});
     if(data.plan){plan.file=data.plan;plan.url=URL.createObjectURL(data.plan)}
   }
   const context=()=>({marks:positions(),members,plan});

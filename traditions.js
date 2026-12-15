@@ -112,5 +112,5 @@ const Tradition=(()=>{
     const coins=crypto.getRandomValues(new Uint8Array(3));
     return 6+coins.reduce((n,v)=>n+(v&1),0);
   }
-  return {gan,zhi,mod,mansions,anchors,reference,halls,major,stamp,lunar,birth,pillars,ziwei,mansionFor,luminaries,readLines,plum,byTime,toss};
+  return {transformations,gan,zhi,mod,mansions,anchors,reference,halls,major,stamp,lunar,birth,pillars,ziwei,mansionFor,luminaries,readLines,plum,byTime,toss};
 })();

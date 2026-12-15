@@ -59,17 +59,22 @@ const Harmony=(()=>{
     const gua=chart?F.person(chart.b,chart.female).gua:null;
     const sun=home?.sun,dim=light===2,glare=light===1||(light===0&&!!sun?.minutes);
     const eligible=Decor.filter(d=>d.rooms.includes(room)&&!(d.id===7&&(glare||light!==3))&&!(safe&&d.fragile)&&!(d.plant&&(noPlant||safe||light!==3))&&!(free&&d.object));
-    const score=d=>(d.phase===target?10:0)+(d.rooms[0]===room?3:0)+(d.object?2:0)+(d.phase===model?.climate&&!model.conflict?1:0);
-    const pool=eligible.sort((a,b)=>score(b)-score(a));
-    const picks=pool.filter(d=>d.phase===target&&d.object).slice(0,2).concat(pool.filter(d=>d.phase===target&&!d.object));
     const spot=marks.find(m=>m.type===room);
     const preferred=F.sectors.filter(g=>g.element===phases[target]);
     const shared=members.some(m=>F.person(m.b,m.female).gua.east!==(gua||home?.seat.gua)?.east);
     const pos=spot?.p??preferred[0].number;
     const sector=F.sectors.find(g=>g.number===pos);
-    const flight=home?Dwelling.flying(home,home.period).cells[pos-1]:null;
+    const flight=home&&spot?Dwelling.flying(home,home.period).cells[pos-1]:null;
     const clash=!!(gua&&home&&gua.east!==home.seat.gua.east);
-    return {model,target,room,glare,dim,gua,clash,shared,preferred,spot,pos,sector,flight,picks};
+    // Symbolic preferences only break ties within the requested colour and room.
+    const house=chart?.z?.palaces.find(v=>v.role===[6,7,10,8,9,9,6,9][room]);
+    const calm=house?.main.some(n=>['太阴','天同','天梁','天府'].includes(n));
+    const simple=shared||clash||[flight?.annual,flight?.monthly].some(n=>n===2||n===5);
+    const reasons=d=>[d.rooms[0]===room,!!(simple&&!d.fragile),!!(calm&&[0,4,5].includes(d.form)),!!(dim&&d.id===13),!!(d.plant&&light===3)];
+    const score=d=>reasons(d).reduce((sum,on,i)=>sum+(on?[3,4,2,7,4][i]:0),0);
+    const pool=eligible.filter(d=>d.phase===target).sort((a,b)=>score(b)-score(a));
+    const picks=pool.filter(d=>d.object).slice(0,2).concat(pool.filter(d=>!d.object));
+    return {reasons,model,target,room,glare,dim,gua,clash,shared,preferred,spot,pos,sector,flight,picks};
   }
   return {phases,pattern,links,cycles,design,roomIndex};
 })();

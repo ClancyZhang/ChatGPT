@@ -78,13 +78,34 @@ const AtlasPDF=(()=>{
     }
     start();
     for(const section of el.children){
+      if(section.classList.contains('printHead')){
+        c.fillStyle='#12534c';c.fillRect(90,280,12,255);y=580;
+        await paragraph(section.querySelector('h1').innerText,54,true);
+        for(const p of section.querySelectorAll('p'))await paragraph(p.innerText,31);
+        c.fillStyle='#bc985d';c.fillRect(90,1400,width,3);
+        await finish();start();continue;
+      }
       if(section.tagName==='H1'){await paragraph(section.innerText,47,true);continue}
       if(section.tagName!=='ARTICLE'){await paragraph(section.innerText);continue}
       for(const node of section.children){
-        if(node.classList.contains('planGuide'))await image(node);
-        else if(node.classList.contains('nineStars')){
-          for(const b of node.children)await paragraph(b.innerText.replace(/\n/g,'   '));
-        }else if(node.tagName==='H2')await paragraph(node.innerText,33,true);
+        if(node.classList.contains('planGuide')||node.classList.contains('graphics'))await image(node);
+        else if(node.classList.contains('palaces')||node.classList.contains('nineStars')){
+          const zi=node.classList.contains('palaces'),cols=zi?4:3,step=width/cols,dy=202;
+          const items=[...node.children],centre=zi?items.shift():null;
+          await space(dy*cols+25);
+          if(centre)await paragraph(centre.innerText.replace(/\n/g,' · '));
+          await space(dy*cols+25);
+          items.forEach((b,i)=>{
+            const k=zi?[0,1,2,3,4,7,8,11,12,13,14,15][i]:i;
+            const x=pad+k%cols*step,top=y+Math.floor(k/cols)*dy;
+            c.fillStyle='#e6f0ec';c.fillRect(x,top,step-4,dy-4);
+            c.fillStyle='#16514e';font(23);
+            const lines=Array.from(b.children).map(t=>t.innerText).filter(Boolean);
+            (lines.length?lines:b.innerText.split('\n')).slice(0,6).forEach((t,j)=>c.fillText(t,x+12,top+34+j*29,step-25));
+          });
+          y+=dy*cols+15;
+        }
+        else if(node.tagName==='H2')await paragraph(node.innerText,33,true);
         else if(node.classList.contains('hRow')||node.classList.contains('bar'))
           await paragraph(Array.from(node.children).map(v=>v.innerText).join('   ')+(node.classList.contains('bar')?node.lastChild.textContent:''));
         else await paragraph(node.innerText);

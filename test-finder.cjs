@@ -144,7 +144,9 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   els.floorLayer.onclick({clientX:195,clientY:40});
   els.floorLayer.onclick({clientX:275,clientY:130});
   assert.match(els.extras.innerHTML,/大门.*东/);
-  act('removeImage');assert.equal(released,1);
+  els.relinkFile.onchange({target:{files:[{type:'image/png',size:12}]}});
+  assert.match(els.extras.innerHTML,/大门.*东/);
+  act('removeImage');assert.equal(released,2);
   input({mapHost:0,heightC:13,landDist:78,landAz:2,landKind:1,...Object.fromEntries(Array.from({length:8},(_,i)=>['height'+i*45,i+1]))});
   submit('manualLand');assert.match(els.extras.innerHTML,/宅心 13 m/);
   assert.match(els.extras.innerHTML,/78 m · 东/);
@@ -173,8 +175,12 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   visit('layout');assert.match(els.culture.innerHTML,/我的方案/);
   assert.match(els.culture.innerHTML,/如何取舍/);
   assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
+  const opt=(id,value)=>els.culture.onchange({target:{id:'opt_'+id,value,closest:()=>({})}});
+  opt('room','2');opt('light','3');opt('room','3');
+  visit('layout');assert.match(els.culture.innerHTML,/id="opt_light"><option value="0" selected/);
+  opt('room','2');visit('layout');assert.match(els.culture.innerHTML,/value="3" selected>明亮散射光/);
   act('layoutTab:1');assert.match(els.culture.innerHTML,/文昌塔/);
-  for(let i=0;i<19;i++){
+  for(let i=0;i<55;i++){
     act('piece:'+i);
     assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
   }
@@ -193,6 +199,11 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     setImmediate(()=>request.onsuccess());return request;
   }};
   const settle=async()=>{for(let i=0;i<7;i++)await next()};
+  for(const key of ['daily','pairs','hours','timing','assistant']){
+    visit(key);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
+  }
+  visit('layout');act('layoutTab:2');assert.match(els.culture.innerHTML,/三维试摆/);
+  act('layoutTab:0');
   visit('mine');assert.match(els.culture.innerHTML,/下载 PDF/);
   await settle();assert.equal(saved,undefined);
   input({profileName:'<mock>',profileType:'3'});
@@ -205,7 +216,8 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   assert.match(els.culture.innerHTML,/书房 · 官禄/);
   run("setPlace('深圳',cities['深圳'])");
   assert.match(els.culture.innerHTML,/地点已切换/);
-  submit('homeForm');assert.match(els.culture.innerHTML,/深圳 · UTC/);
+  visit('layout');assert.match(els.culture.innerHTML,/住宅结果仍使用/);visit('home');
+  submit('homeForm');assert.doesNotMatch(els.extras.innerHTML,/&lt;test&gt;/);assert.match(els.culture.innerHTML,/深圳 · UTC/);
   visit('oracle');act('style:2');submit('askForm');
   assert.match(els.culture.innerHTML,/乾为天/);
   assert.ok(els.culture.innerHTML.includes('&lt;img&gt;'));
@@ -214,7 +226,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   visit('library');assert.match(els.culture.innerHTML,/黄历/);
   act('replay:0');flush();assert.equal(els.date.textContent,'1054.07.10');
   run("setLanguage('en',false)");
-  for(const key of ['oracle','stars','chart','library','mine','layout','home']){
+  for(const key of ['oracle','stars','chart','library','mine','layout','daily','timing','assistant','pairs','hours','home']){
     visit(key);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
   }
   assert.match(els.culture.innerHTML,/Personal Kua/);

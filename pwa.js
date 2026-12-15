@@ -55,6 +55,7 @@
   if(!('serviceWorker' in navigator)||!window.isSecureContext){state='unsupported';paint();return}
   $('updateApp').onclick=()=>{
     if(!registration?.waiting)return;
+    if(!document.getElementById('culture').hidden&&!confirm(tr('刷新会清除未保存的本次输入，确认更新？','Unsaved inputs will be lost. Update now?')))return;
     refreshing=true;
     registration.waiting.postMessage('activate');
   };

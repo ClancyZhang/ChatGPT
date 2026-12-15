@@ -1,0 +1,163 @@
+function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,almanac,dateField,save,studio}){
+  const T=Tradition,H=Harmony;
+  const dayNow=()=>local(Date.now()).slice(0,10);
+  const civil=t=>T.lunar(Date.parse(t+'Z'));
+  function six(c){
+    const l=civil(c.clock),x=Cycles.six(c,l);
+    return block(L('六爻纳甲 · 京房八宫','Na Jia · eight palaces'),note(c.clock.replace('T',' ')+' · '+l.getMonthInGanZhiExact()+'月 · '+x.day+'日 · '+x.palace+' · '+['本宫','一世','二世','三世','四世','五世','游魂','归魂'][x.step]+' · '+L('旬空 ','Void ')+x.voids)+
+      x.lines.map((v,i)=>row((i+1)+' · '+v.spirit+' '+v.role,(c.rows[i]%2?'⚊ ':'⚋ ')+v.kin+' '+v.text+
+        (c.moves.includes(i)?' → '+v.change.kin+' '+v.change.text:'')+
+        (v.hidden?'<br>'+L('伏神 ','Hidden ')+v.hidden.kin+v.hidden.text:''))).reverse().join('')+
+      note(L('从下往上读，世为自身，应为对方。按起卦钟表日期取日柱，零点换日，月柱按同名北京时间近似。','Read upwards. 世 self, 应 counterpart. Civil day starts at midnight, month approximated in China time.'))+
+      (c.moves.length===1?row(L('梅花 · 体用','Plum blossom'),L('体 ','Body ')+x.body+' · '+L('用 ','Use ')+x.use+' · '+['比和','体生用','体克用','用克体','用生体'][x.interaction])+note(L('动爻所在卦为用。对照互卦与之卦，分别记录过程和可能的改变。','The moving trigram is use. Compare inner and changed figures for process and change.')):''));
+  }
+  function boards(time){
+    const x=Cycles.board(civil(time));
+    return block(L('奇门遁甲 · 时家转盘','Qi Men · rotating board'),'<p class="insight">'+x.term+' · '+x.day+'日 '+x.hour+'时 · '+(x.dir>0?'阳遁':'阴遁')+x.start+'局 · '+'上中下'[x.yuan]+'元 · 旬首遁'+x.head+'</p>'+
+      row(L('值符 / 值使','Chief / envoy'),x.chief+' / '+x.gate)+
+      '<div class="qBoard">'+[4,9,2,3,5,7,8,1,6].map(p=>{
+        const v=x.cells.find(c=>c.p===p);
+        return '<div><b>'+p+' · '+(v?v.god:'中宫')+'</b><br>'+(v?v.star+' '+v.gate+'<br>'+v.sky+' / '+v.ground:x.centre)+'</div>';
+      }).join('')+'</div>'+note(L('拆补法按交节与五日符头定三元。上南下北，中五寄坤，末行天盘 / 地盘。','Solar terms and five-day cycles. South up, centre lodged in Kun. Sky / Earth stems.')))+
+      block(L('大六壬 · 天地盘与四课','Da Liu Ren · four lessons'),row(L('月将','Monthly general'),x.jiang)+row(L('地盘','Earth'),T.zhi)+row(L('天盘','Sky'),x.sky)+row(L('四课','Lessons'),x.lessons.join('　'))+
+        note(L('中气换将，月将加时，从日干寄宫与日支取课。未推三传及天将。','Monthly general changes at principal terms. Four lessons only, without the transmissions or generals.')));
+  }
+  function timing(){
+    const t=local(Date.now()+hr*(8-zone));
+    return block(L('时家奇门与六壬','Time charts'),'<form id="boardForm">'+dateField('boardAt',L('北京时间 · UTC+8','China time · UTC+8'),t)+'<button type="submit">'+L('按此时间起局','Calculate')+'</button></form>')+
+      '<div id="boardResult">'+boards(t)+'</div>'+
+      fold(L('铁板神数 · 如何读条文','Iron Plate · reading notes'),note(L('这类术数以生辰起数，部分传本用亲属经历核对出生刻分，再按编号查条文。比较传本时，记录哪些线索在提问之前就已知，哪些是在回答之后才选出的。本站不收集亲属经历来校时。','Some lineages match birth data with numbered texts and refine time using family stories. Separate prior facts from details chosen afterwards. No family history is requested here.')));
+  }
+  function calendar(date){
+    const {chart}=read(),at=fromLocal(date+'T12:00'),t=new Date(at),l=civil(date+'T12:00');
+    function event(dir){
+      const r=A.SearchRiseSet('Sun',obs,dir,new Date(at-12*hr),1);
+      return r&&local(+r.date).startsWith(date)?local(+r.date).slice(11):'—';
+    }
+    const windows=intervals(nightPlan(at,obs),false),best=windows.sort((a,b)=>b.end-b.start-(a.end-a.start))[0];
+    let targets='';
+    if(best){
+      const mid=new Date((best.start+best.end)/2),mat=A.Rotation_EQJ_HOR(mid,obs).rot;
+      const points=catalog.filter(o=>names[o.id]&&o.mag<2).map(o=>({...horizontal(mat,o.vector),name:o.name,mag:o.mag}));
+      for(const id of ['Venus','Mars','Jupiter','Saturn','Mercury']){
+        const eq=A.Equator(id,mid,obs,true,true),h=A.Horizon(mid,obs,eq.ra,eq.dec);
+        points.push({alt:h.altitude,az:h.azimuth,name:L(bodies[id][0],id),mag:A.Illumination(id,mid).mag});
+      }
+      targets=row(local(+mid).slice(5).replace('T',' '),points.filter(o=>o.alt>15).sort((a,b)=>a.mag-b.mag).slice(0,4).map(o=>o.name+' · '+compass(o.az)+' '+Math.round(o.alt)+'°').join('<br>')||'—');
+    }
+    const b=T.birth(date+'T12:00',zone),p=T.pillars(b),fest=[...l.getFestivals(),...l.getSolar().getFestivals(),l.getJieQi()].filter(Boolean);
+    const flow=chart?H.cycles(chart).list.find(v=>v.from<=+date.slice(0,4)&&v.to>=+date.slice(0,4)):null;
+    const personal=chart?row(L('大运概览','Decade'),flow?.pair||'—')+
+      [0,1,2].map((i)=>row(L(['流年','流月','流日'][i],['Year','Month','Day'][i]),p[i].pair+' · '+p[i].wx+' · '+LunarUtil.SHI_SHEN[chart.p[2].pair[0]+p[i].pair[0]])).join('')+
+      row(L('今日配色','Colour note'),H.phases[H.pattern(chart.p).primary]+' · '+L('试用已有同色物品，检查窗边反光。','Try a matching item and check glare.')):'';
+    return block(esc(cityName(site))+' · '+zoneName(),'<strong>'+date+'　'+fest.join(' · ')+'</strong>'+row(L('日出 / 日落','Sunrise / set'),event(1)+' / '+event(-1))+
+      row(L('正午月相','Noon Moon'),phaseName(A.MoonPhase(t))+' · '+Math.round(A.Illumination('Moon',t).phase_fraction*100)+'%')+targets+
+      note(best?L('观测目标取最长天文黑夜的中点，未考虑云层与遮挡。','Targets at mid-darkness. Clouds and obstructions excluded.'):L('当晚没有天文黑夜。','No astronomical night.'))+
+      btn('remind',L('导出日历提醒','Export reminder')),'hero')+
+      block(L('个人日历 · 当地正午','Daily chart · local noon'),personal||btn('toChart',L('排盘后查看流日','Add chart for daily links')))+
+      block(L('节气与黄历','Solar terms & almanac'),almanac(date));
+  }
+  function datesPage(){
+    const d=dayNow();
+    return block(L('选择日期','Pick date'),'<input type="date" id="dailyDate" min="1901-01-01" max="2099-12-31" value="'+d+'">')+
+      '<div id="dayBody">'+calendar(d)+'</div>'+block(L('择日 · 未来 14 天','Compare 14 days'),
+        field(L('按黄历宜项筛选','Traditional activity'),selectBox('eventType',['出行','入宅','移徙','嫁娶','会亲友','开市'],0))+btn('scanDays',L('从所选日查找','Search from date'))+'<div id="dateMatches"></div>'+
+        note(L('仅检索黄历，具体安排请以现实条件为准。','Calendar lookup only. Check real conditions before planning.')));
+  }
+  function eventFile(date){
+    const start=fromLocal(date+'T12:00'),best=intervals(nightPlan(start,obs),false).sort((a,b)=>(b.end-b.start)-(a.end-a.start))[0];
+    const ms=best?(best.start+best.end)/2:start;
+    const utc=x=>new Date(x).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+    const l=civil(date+'T12:00');
+    const info=[...l.getFestivals(),l.getJieQi(),L('星野','Star Atlas'),best?L('观星','Stargazing'):L('日历','Calendar')].filter(Boolean).join(' ');
+    const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Star Atlas//Calendar//EN','BEGIN:VEVENT','UID:'+Date.now()+'@star-atlas.local','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(ms),'DTEND:'+utc(ms+1800000),'SUMMARY:'+info,'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Star Atlas','END:VALARM','END:VEVENT','END:VCALENDAR',''];
+    const a=document.createElement('a');a.download=date+'.ics';a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  }
+  function scan(date){
+    const item=$('eventType').selectedOptions[0].textContent,out=[];
+    for(let i=0;i<14;i++){
+      const day=T.stamp(Date.parse(date+'T12:00Z')+i*86400000).slice(0,10);
+      if(day>='2100')break;
+      const l=civil(day+'T12:00');
+      if(l.getDayYi().includes(item)&&!l.getDayJi().includes(item))out.push(row(day,l.getDayInGanZhi()+' · '+l.getZhiXing()+'日'));
+    }
+    $('dateMatches').innerHTML=out.join('')||note(L('没有匹配日期。','No dates found.'));
+  }
+  function pairs(){
+    const {chart}=read(),list=[chart&&{...chart,name:L('主命盘','Main')},...advanced.context().members].filter(Boolean);
+    return block(L('双人合盘 · 家庭与伴侣','Pair comparison'),list.length<2?
+      note(L('先在命理排盘，再到堪舆分析住宅并添加成员。也可直接比较两位已添加成员。','Add a birth chart and household member in Home, or compare two household members.'))+btn('toHome',L('去添加成员','Add members')):
+      '<div class="fieldGrid">'+[0,1].map(i=>field(L('成员 ','Person ')+(i+1),selectBox('pair'+i,list.map(v=>v.name),i))).join('')+'</div>'+
+      '<div id="pairOut">'+pairResult(0,1)+'</div>');
+  }
+  function pairResult(i,j){
+    if(i===j)return note(L('请选不同成员。','Choose different people.'));
+    const {chart}=read(),list=[chart&&{...chart,name:L('主命盘','Main')},...advanced.context().members].filter(Boolean);
+    const people=[list[i],list[j]],targets=people.map(v=>H.pattern(v.p).primary);
+    const [a,b]=people.map(v=>v.p[2]);
+    const ties=H.links([a,b,a,b]).filter(t=>t.i===0&&t.j===1);
+    const common=people.map(v=>FengShui.person(v.b,v.female).gua.east);
+    const same=targets[0]===targets[1];
+    return people.map((v,k)=>row(esc(v.name),v.p.map(w=>w.pair).join(' ')+' · '+H.phases[targets[k]]+
+      '<br>'+[0,2,9].map(role=>{const p=v.z.palaces.find(q=>q.role===role);return p.name+' '+(p.main.join(' ')||'—')}).join(' / '))).join('')+
+      row(L('日柱对照','Day links'),ties.map(t=>L(t.zh,t.en)+' '+t.key).join(' · ')||'—')+
+      row(L('共用空间','Shared space'),same?L('配色接近，可一起选主色，再各选一件小物。','Choose a shared base and separate accents.'):L('配色取向不同。共用区用中性色，卧室与书桌分别试色。','Use neutral shared surfaces and separate accents at bed and desk.'))+
+      row(L('方位偏好','Direction'),common[0]===common[1]?FengShui.sectors.filter(g=>g.east===common[0]).map(v=>compass(v.az)).join(' · '):L('分组不同，优先满足双方采光、安静和通行需求。','Different groups. Prioritise light, quiet and access.'))+
+      note(L('按日柱、命宫、夫妻宫和田宅宫并列阅读。不评判感情结局。','Compare themes, not relationship outcomes.'));
+  }
+  function hours(){
+    const {chart:c}=read();
+    if(!c)return block(L('时辰对比','Compare hours'),btn('toChart',L('先排一个参考盘','Add chart first')));
+    const z=c.female?'F':'M';
+    return block(L('出生时辰对比 · 当地钟表','Birth hour comparison'),
+      note(c.date.slice(0,10)+L(' · 每个时辰取中点，沿用原时区及经度。子时取当日 00:00，另列 23:00。',' · Midpoints with original offset and longitude. Includes 23:00 separately.'))+
+      Array.from({length:13},(_,i)=>{
+        const hour=String(Math.min(i*2,23)).padStart(2,'0')+':00',b=Dwelling.birth(c.date.slice(0,11)+hour,c.offset,c.lon),p=T.pillars(b),q=T.ziwei(b.local,z,c.year,c.month);
+        return row(hour,p.map(v=>v.pair).join(' ')+' · '+L('候选 ','Palette ')+H.phases[H.pattern(p).primary]+'<br>'+L('命宫 ','Life ')+T.zhi[q.soul]+' · '+(q.palaces[q.soul].main.join(' ')||'—'));
+      }).join(''));
+  }
+  function askPage(){
+    const s=studio.state();
+    const brief=advanced.spaces()[s.room]+' · '+H.phases[s.target]+' · '+s.picks.map(d=>L(d.zh,d.en)).join(' / ');
+    return block(L('解读助手','Reading assistant'),note(L('本机回答按关键词查找本次方案，支持配色、光线、摆件和分歧。','Local keyword lookup covers palette, light, objects and differences.'))+
+      '<p class="insight">'+brief+'</p><textarea id="askLocal" maxlength="500" placeholder="'+L('为什么推荐这件摆件？','Why this item?')+'"></textarea>'+
+      btn('answer',L('本机解答','Local answer'),'gold')+'<p class="verse" id="answerOut" role="status"></p>')+
+      block(L('可选 · 在线 AI','Optional online AI'),note(L('需要自备支持跨域的 HTTPS 对话服务，不填写密钥。仅发送下面预览的内容。不要输入姓名、生辰、住址等隐私。','Requires your own HTTPS chat gateway with CORS. No keys here. Review the prompt and omit all personal data.'))+
+      field(L('完整服务网址','Full endpoint'),'<input type="url" id="chatURL" placeholder="https://…">')+
+      field(L('模型名','Model'),'<input id="modelName" maxlength="80">')+
+      field(L('将发送的提示，可编辑','Editable prompt to send'),'<textarea id="promptBody" maxlength="1600">'+L('请从文化和家居实用性解读以下方案，说明局限，不预测吉凶。','Discuss cultural context and practical limitations, no predictions. ')+brief+'</textarea>')+
+      btn('copyAsk',L('将上方问题加入预览','Append question'))+btn('chat',L('确认并请求 AI','Review & send'))+'<p class="verse" id="aiOut" role="status"></p>');
+  }
+  async function chat(){
+    const out=$('aiOut');
+    try{
+      const u=new URL($('chatURL').value),content=$('promptBody').value,model=$('modelName').value.trim();
+      if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!model||!content.trim())throw Error();
+      if(!confirm(L('将模型名和以下内容发送至 ','Send model and text to ')+u.href+'\n'+model+'\n'+content))return;
+      out.textContent=L('正在请求…','Requesting…');
+      const res=await fetch(u.href,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'user',content}]}),signal:AbortSignal.timeout(45000)});
+      if(!res.ok)throw Error();
+      const text=(await res.json()).choices[0].message.content;
+      if(typeof text!=='string')throw Error();
+      out.textContent=text.slice(0,16000);
+    }catch{out.textContent=L('请检查 HTTPS 网址、模型名和跨域权限。本机解答仍可用。','Check HTTPS endpoint, model and CORS. Local answers remain available.')}
+  }
+  function click(action){
+    if(action==='chat'){chat();return}
+    if(action==='copyAsk'){$('promptBody').value+=('\n'+$('askLocal').value);return}
+    if(action==='answer'){
+      const q=$('askLocal').value,s=studio.state(),d=s.picks[0];
+      const msg=/光|light|window/i.test(q)?s.glare?L('可能有直射，先检查屏幕反光。','Check screen glare.'):L('早晚各检查一次实际光线，按现场情况修改设置。','Check actual light early and late.'):
+        /不同|冲突|分歧|differ|conflict/i.test(q)?L('八字用于候选配色，紫微提供空间主题，方位和飞星用于补充比较。先看通道和光线，再试小件。','BaZi informs colour and Zi Wei the room theme. Prioritise access and light.'):
+        /不用|不买|不购|reuse|free/i.test(q)?L(s.picks.at(-1).tip,s.picks.at(-1).placement):
+        H.phases[s.target]+' · '+L(d.zh,d.en)+'\n'+L(d.tip,d.placement)+'\n'+L('依据所选空间与配色筛选。请到布局查看全部取舍。','Matched to room and palette. See Layout for details.');
+      $('answerOut').textContent=msg;return;
+    }
+    if(action==='logTrial'){
+      const v=$('trialText').value.trim();if(v)$('trialMsg').textContent=save(L('居住体验','Home trial'),v);return;
+    }
+    if($('dailyDate').validity.valid&&$('dailyDate').value)(action==='scanDays'?scan:eventFile)($('dailyDate').value);
+  }
+  return {click,boards,six,timing,datesPage,calendar,pairs,pairResult,hours,askPage};
+}

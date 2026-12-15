@@ -1,9 +1,10 @@
 // build.py refreshes the revision whenever a bundled file or the worker changes.
-const REVISION = '1a205be332c817f9';
+const REVISION = '395e01ce273399ae';
 const SCOPE = self.registration.scope;
 const PREFIX = 'star-atlas:' + SCOPE + ':';
 const CACHE = PREFIX + REVISION;
 const FILES = [
+  'vault.js','cycles.js','companion.js','spatial.js',
   'decor.js','harmonies.js','report.js','studio.js',
   'ancient.js', 'fengshui.js', 'dwelling.js', 'residence.js', 'traditions.js', 'readings.js', 'heritage.js', 'heritage.css',
   'vendor/asterisms.js', 'vendor/lunar.js', 'vendor/changes.js',

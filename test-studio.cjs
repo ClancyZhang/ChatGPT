@@ -7,7 +7,7 @@ const copy=fs.readFileSync(__dirname+'/dist/StarAtlas.html','utf8');
 const catalog=copy.split('const stars = ')[1].split('const figures =')[0];
 assert.equal(JSON.stringify(stars),vm.runInNewContext('const stars = '+catalog+';JSON.stringify(stars)'));
 const {Harmony:H,Decor:D,Tradition:T,FengShui:F,AtlasPDF}=run('({Harmony,Decor,Tradition,FengShui,AtlasPDF})');
-assert.equal(D.length,19);
+assert.equal(D.length,55);
 assert.equal(new Set(D.map(d=>d.art)).size,D.length);
 const home=F.analyze({date:'2026-12-15',offset:8,latitude:22.56,longitude:114.06,room:2,facing:180,period:9});
 for(let i=0;i<60;i++){

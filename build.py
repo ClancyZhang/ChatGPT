@@ -1,6 +1,7 @@
 """Create a standalone HTML distribution with an offline map and optional online photos."""
 from pathlib import Path
 import hashlib
+from collections import Counter
 import json
 import re
 import sys
@@ -44,8 +45,29 @@ def compact_stars(source):
             "return [n(0,4),(n(4,9)-1800000)/10000,(n(9,14)-900000)/10000,"
             "(n(14,16)-200)/100,c===46655?null:(c-500)/1000]})" + source[end:])
 
+def pack_tables(match):
+    # Reversible pair substitution for large lunar calendar string constants.
+    raw = text = match[1]
+    tokens = 'abcdefghijklmnopqrstuvwxyzGHIJKLMNOPQRSTUVWXYZ!#$%&()*+./?@[]^_{|}~-'
+    keys = ''
+    for char in tokens:
+        assert char not in text
+        pair, count = Counter(map(''.join, zip(text, text[1:]))).most_common(1)[0]
+        if count < 5:
+            break
+        text = text.replace(pair, char)
+        keys += char + pair
+    check = text
+    for i in range(len(keys)-3, -1, -3):
+        check = check.replace(keys[i], keys[i+1:i+3])
+    assert check == raw
+    return ("((s,k)=>{for(let i=k.length-3;i>=0;i-=3)s=s.split(k[i]).join(k.slice(i+1,i+3));return s})('"
+            + text + "','" + keys + "')")
+
 def inline(match):
     source = (root / match[1].split('?')[0]).read_text(encoding='utf-8')
+    if match[1] == 'vendor/lunar.js':
+        source = re.sub(r"'([0-9A-F=:,;]{1300,})'", pack_tables, source)
     if match[1] == 'vendor/catalog.js':
         source = compact_stars(source)
     if match[1] in ('vendor/lunar.js','finder.js','app.js','guide.js','sky.js','i18n.js','residence.js','dwelling.js','fengshui.js','pointing.js','orientation.js','traditions.js'):
