@@ -51,7 +51,7 @@ const fetchPath=path=>run('fetch',{request:new Request(new URL(path,scope))});
   assert.equal(String(await fetchPath('./?start=home')),html);
   for(const [,file] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
     if(file.startsWith('https:')) continue;
-    assert.deepEqual(await fetchPath(file),read(file));
+    assert.deepEqual(await fetchPath(file),read(file.split('?')[0]));
   }
   assert.equal(String(await fetchPath('dist/StarAtlas.html')),standalone);
   for(const url of ['https://example.org/photo.jpg','/Other/','unknown.html'])assert.equal(fetchPath(url),undefined);

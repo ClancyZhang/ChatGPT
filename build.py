@@ -16,10 +16,11 @@ notice = (
     + license_text + '\n-->'
 )
 html = html.replace('<!doctype html>', '<!doctype html>\n' + notice, 1)
-html = html.replace('<link rel="stylesheet" href="style.css">',
-                    '<style>\n' + (root / 'style.css').read_text(encoding='utf-8') + '\n</style>')
+for sheet in ('style.css','finder.css'):
+    html = html.replace(f'<link rel="stylesheet" href="{sheet}">',
+                        '<style>\n' + (root / sheet).read_text(encoding='utf-8') + '\n</style>')
 def inline(match):
-    source = (root / match[1]).read_text(encoding='utf-8')
+    source = (root / match[1].split('?')[0]).read_text(encoding='utf-8')
     assert '</script' not in source.lower()
     return '<script>\n' + source + '\n</script>'
 html = re.sub(r'<script src="([^"]+)"></script>', inline, html)

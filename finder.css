@@ -1,0 +1,54 @@
+#finderBtn{color:var(--gold);margin-right:5px;border-color:#68563c}
+#navigateBtn{color:#9fd6f7;font-size:13px;margin:4px 14px -4px 0;gap:5px}
+#navigateBtn svg{width:16px}
+@media(max-width:420px){#finderBtn,#layersBtn{gap:5px;padding:0 8px;font-size:13px}}
+@media(max-width:355px){#finderBtn svg,#layersBtn svg{display:none}}
+body:has(#finder[open]){overflow:hidden}
+#finder{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:none;border-radius:0;padding:0;background:radial-gradient(ellipse at center,#102844,#040b16 85%);overflow:hidden;user-select:none;--edge:max(12px,env(safe-area-inset-right),env(safe-area-inset-left));--top:max(12px,env(safe-area-inset-top));--bottom:max(12px,env(safe-area-inset-bottom))}
+#camera,#view{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#view{touch-action:none;pointer-events:auto;outline:none;cursor:crosshair}
+#finder button{min-height:40px}
+#finder .close{top:var(--top);right:var(--edge);background:#0b192ce6;border:1px solid #42536b;width:44px;height:44px;border-radius:50%}
+.findTop,.findBottom,#tuning{position:absolute;left:50%;transform:translateX(-50%);width:min(440px,100% - var(--edge)*2);text-align:center;pointer-events:none}
+.findTop{top:var(--top)}
+.findBottom,#tuning{bottom:var(--bottom)}
+#finder button,#tuning{pointer-events:auto}
+.modes,.findTools,#aimCard,#tuning{background:#0b192cf2;border:1px solid #394e68;border-radius:16px;box-shadow:0 5px 30px #0003}
+.modes,.findTools,.readings,.tuneRow{display:flex;align-items:center;padding:3px;gap:4px}
+.modes{width:min(320px,100% - 53px);margin:auto}
+.modes button,.findTools button{flex:1;white-space:nowrap;gap:5px;font-size:14px}
+.modes button[aria-pressed=true]{background:var(--gold);color:#0b192c;font-weight:600;border-radius:12px}
+.readings{margin:7px auto 0;justify-content:center;width:fit-content;border-radius:12px;background:#050e1ebd;gap:9px;padding:0 10px;font-size:13px;text-shadow:0 1px 3px #000}
+#findPlace{color:var(--gold);gap:4px}
+#findPlace svg{width:15px}
+#findMsg{display:inline-block;margin:6px auto 0;max-width:100%;padding:5px 10px;background:#071429d9;color:#e2ebff;border-radius:10px;font-size:13px;text-align:center;white-space:pre-line}
+#findMsg:empty{display:none}
+#aimCard{position:relative;margin-bottom:8px;padding:6px 36px 12px}
+#aimName{font-size:17px;color:var(--gold);font-weight:600}
+#aimName:disabled{opacity:1;color:#d3e1ee}
+#unlock{position:absolute;right:5px;top:5px;width:36px}
+#directions{font-size:14px;color:#d2e6ff;white-space:pre-line}
+.findTools svg{color:var(--gold)}
+#tuning{text-align:left;padding:7px 14px;border-color:#7c6a4d}
+.tuneRow{justify-content:space-between;padding:0;color:var(--gold)}
+#tuning button{padding:0 8px}
+#tuning small{display:block;line-height:1.4}
+#tuning label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+#tuning output{min-width:56px;text-align:right;color:var(--gold)}
+#tuning input{margin:0 0 0 6px;flex:1;padding:0;height:36px}
+#resetTune{color:#adc2d9}
+@media(max-width:555px){.modes{margin-left:0}}
+@media(max-width:355px){.modes button,.findTools button,.readings{font-size:12px}.findTools svg{display:none}}
+@media(max-height:540px) and (orientation:landscape){
+ .findTop{left:var(--edge);width:min(46%,330px);transform:none}
+ .modes{width:100%}
+ .findBottom,#tuning{width:min(45%,360px);left:auto;right:var(--edge);transform:none}
+ #aimCard{padding:0 32px 6px}#directions,#findMsg{font-size:12px}
+ #tuning{max-height:calc(100% - 70px);overflow:auto}
+}
+.mapCompass{position:absolute;top:77px;left:3vw;display:flex;gap:5px;align-items:center}
+.mapCompass button{background:#0b192de6;border:1px solid #344760;padding:0 10px;font-size:13px;color:#c2d5e7;gap:5px;min-height:36px}
+#followHeading[aria-pressed=true],#northAlign{color:var(--gold);border-color:#786242}
+#headingHint{position:absolute;top:120px;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;padding:7px 12px;border-radius:9px;background:#0a172bef;font-size:13px;color:#ffdfaf;text-align:center;pointer-events:none}
+@media(max-width:830px){.mapCompass{top:63px;left:14px}#headingHint{top:108px}.mapCompass button{min-height:34px;padding:0 7px}}
+@media(max-width:540px){#northAlign{position:absolute;top:39px;left:0;white-space:nowrap}#headingHint{top:147px}}

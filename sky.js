@@ -50,9 +50,10 @@ function skyAt(date,obs){
   for(const star of catalog) Object.assign(star,horizontal(matrix,star.vector));
   return {matrix,planets,phase:A.MoonPhase(date),lit:A.Illumination('Moon',date).phase_fraction};
 }
+let mapHeading=0;
 function xy(p,r){
   const d=r*(90-p.alt)/90;
-  return {x:-d*Math.sin(p.az*rad),y:-d*Math.cos(p.az*rad)};
+  return {x:-d*Math.sin((p.az-mapHeading)*rad),y:-d*Math.cos((p.az-mapHeading)*rad)};
 }
 function dot(c,x,y,r,color){
   c.beginPath(); c.arc(x,y,r,0,tau); c.fillStyle=color; c.fill();
@@ -142,7 +143,7 @@ function draw(){
   if($('grid').checked){
     c.setLineDash([3,5]);
     for(let i=0;i<12;i++){
-      line(c,0,0,r*Math.cos(i*tau/12),r*Math.sin(i*tau/12),'#96bbef33',.8);
+      line(c,0,0,r*Math.cos(i*tau/12-mapHeading*rad),r*Math.sin(i*tau/12-mapHeading*rad),'#96bbef33',.8);
     }
     ring(c,0,0,r/3,'#96bbef4d',.8);ring(c,0,0,r*2/3,'#96bbef4d',.8);c.setLineDash([]);
   }

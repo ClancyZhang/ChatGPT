@@ -1,0 +1,105 @@
+// Standalone deterministic simulation. No physical device or camera required.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(__dirname+'/dist/StarAtlas.html','utf8');
+const timers=new Map(),frames=new Map(),els={};
+let key=0,now=0;
+function target(){
+  const events={};
+  return {
+    addEventListener(name,fn){(events[name]??=new Set()).add(fn)},
+    removeEventListener(name,fn){events[name]?.delete(fn)},
+    emit(name,e){events[name]?.forEach(fn=>fn(e))}
+  };
+}
+const gradient={addColorStop(){}};
+const canvas=new Proxy({
+  createRadialGradient:()=>gradient,createImageData:()=>({data:{set(){}}}),
+  measureText:t=>({width:t.length*14})
+},{get:(c,k)=>c[k]||(()=>{})});
+function element(){
+  return {...target(),children:[],dataset:{},style:{setProperty(){}},checked:true,
+    clientWidth:390,clientHeight:750,width:80,height:80,
+    classList:{toggle(){},contains(){return false}},
+    getContext:()=>canvas,setAttribute(k,v){this[k]=v},append(b){this.children.push(b)},
+    replaceChildren(){this.children=[]},querySelector:()=>element(),click(){this.onclick?.()},
+    showModal(){this.open=true},close(){this.open=false;this.onclose?.();this.emit('close')},
+    getBoundingClientRect:()=>({top:0,left:0,width:390,height:750}),focus(){},async play(){}
+  };
+}
+for(const [,id] of html.matchAll(/ id="([^"]+)"/g))els[id]=element();
+els.coords.elements={lat:{},lon:{},zone:{}};
+const doc={...target(),documentElement:{},getElementById:id=>els[id],querySelectorAll:()=>[],createElement:element};
+const ctx=vm.createContext({...target(),document:doc,console,navigator:{},isSecureContext:true,
+  performance:{now:()=>now+=100},DeviceOrientationEvent:{},screen:{orientation:{angle:0}},
+  setTimeout(fn,ms){timers.set(++key,{fn,ms});return key},clearTimeout:k=>timers.delete(k),
+  requestAnimationFrame(fn){frames.set(++key,fn);return key},cancelAnimationFrame:k=>frames.delete(k),
+  setInterval(){},clearInterval(){},ResizeObserver:class{observe(){}}
+});
+ctx.window=ctx;
+const run=js=>vm.runInContext(js,ctx);
+for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))run(js);
+function flush(){for(const [id,fn] of frames){frames.delete(id);fn()}}
+function timeout(ms){for(const [id,t] of timers)if(t.ms===ms){timers.delete(id);t.fn()}}
+const next=()=>new Promise(resolve=>setImmediate(resolve));
+const P=run('Pointing'),close=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,x+' != '+y);
+const north=P.pose(0,90,0);
+close(north.alt,0);close(north.az,0);
+close(P.heading(P.pose(270,0,0)),90);
+close(P.heading(P.pose(0,0,0,90)),90);
+close(P.heading(P.pose(0,0,0,270)),270);
+close(P.pose(270,120,0).alt,30);
+close(P.pose(270,120,0,90,12).az,102);
+close(P.guide(P.pose(359,90,0),{az:359,alt:20}).turn,-2);
+close(P.guide(north,{az:0,alt:0}).separation,0);
+close(P.project(north,P.direction(45,0),100).x,100);
+close(P.project(north,P.direction(0,45),100).y,-100);
+close(P.project(P.pose(0,90,0,90),P.direction(45,0),100).y,-100);
+assert.equal(P.project(north,P.direction(180,0),100),null);
+close(P.focal(400,800,90,600,800),400);
+assert.equal(P.sensor({alpha:null,beta:null,gamma:null}),null);
+assert.equal(P.sensor({beta:70,gamma:0,webkitCompassHeading:45}).alpha,-45);
+const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientationabsolute':'deviceorientation',{alpha,beta,gamma:0,absolute});
+(async()=>{
+  els.followHeading.click();await next();signal(270,0);flush();
+  close(run('mapHeading'),90);close(run('xy({az:90,alt:0},100).y'),-100);
+  close(run('xy({az:180,alt:0},100).x'),-100);
+  signal(1,0);timeout(110);flush();close(run('mapHeading'),359);
+  signal(359,0);timeout(110);flush();close(run('mapHeading'),1);
+  els.northAlign.click();flush();close(run('mapHeading'),0);
+  els.followHeading.click();flush();close(run('mapHeading'),0);
+  els.followHeading.click();await next();signal(260,0,false);timeout(650);flush();
+  assert.equal(run('followSky.aligned'),false);
+  els.northAlign.click();signal(250,0,false);flush();close(run('mapHeading'),10);
+  els.followHeading.click();flush();
+  els.finderBtn.click();flush();
+  assert.equal(run('follow'),true);assert.equal(els.finder.open,true);
+  run("setPlace('北京',cities['北京'])");
+  els.findSearch.click();els.query.value='Polaris';els.query.oninput();els.results.children[0].click();flush();
+  assert.equal(els.aimName.textContent,'北极星');
+  els.motionMode.click();await next();signal(90,90,false);timeout(650);flush();
+  assert.equal(els.tuning.hidden,false);els.setNorth.click();flush();assert.match(els.bearing.textContent,/北 0°/);
+  signal(70,110,false);flush();assert.match(els.bearing.textContent,/20°.*20°/);
+  els.setReference.click();flush();assert.match(els.bearing.textContent,/北 /);
+  els.manualMode.click();flush();
+  ctx.DeviceOrientationEvent.requestPermission=async()=>'denied';
+  els.motionMode.click();await next();flush();assert.equal(els.manualMode['aria-pressed'],'true');
+  ctx.DeviceOrientationEvent.requestPermission=async()=>'granted';
+  els.motionMode.click();await next();timeout(4500);flush();
+  assert.equal(els.manualMode['aria-pressed'],'true');
+  let stopped=0;
+  const track={...target(),stop:()=>stopped++},media={getTracks:()=>[track],getVideoTracks:()=>[track]};
+  ctx.navigator.mediaDevices={async getUserMedia(opts){
+    assert.equal(opts.audio,false);assert.equal(opts.video.facingMode.exact,'environment');return media;
+  }};
+  els.arMode.click();await next();signal(0);await next();flush();assert.equal(els.camera.srcObject,media);
+  doc.hidden=true;doc.emit('visibilitychange');flush();assert.equal(stopped,1);assert.equal(els.camera.srcObject,null);
+  doc.hidden=false;
+  let release;
+  ctx.navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>release=resolve);
+  els.arMode.click();await next();signal(0);els.finder.close();release(media);await next();flush();
+  assert.equal(stopped,2);assert.equal(els.camera.srcObject,null);
+  els.finderBtn.click();ctx.navigator.mediaDevices.getUserMedia=async()=>{throw Error('denied')};
+  els.arMode.click();await next();signal(0);await next();flush();assert.equal(els.motionMode['aria-pressed'],'true');
+  run("finderTarget('Sun')");flush();assert.match(els.directions.textContent,/请勿/);els.finder.close();
+  console.log('Passed map rotation, screen angles, alignment, target search, projection, denied access and stream cleanup.');
+})().catch(error=>{console.error(error);process.exitCode=1});

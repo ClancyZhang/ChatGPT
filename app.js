@@ -97,7 +97,11 @@ function rows(node,objects){
     const canvas=b.querySelector('canvas');
     if(o.id==='Moon')canvas.getContext('2d').drawImage($('phase'),12,12,56,56);
     else sprite(canvas,o);
-    b.onclick=()=>{if($('searchDialog').open)$('searchDialog').close();select(o)};
+    b.onclick=()=>{
+      if($('searchDialog').open)$('searchDialog').close();
+      if($('finder')?.open)finderTarget(o.id);
+      else select(o);
+    };
     node.append(b);
   }
   node.scrollTop=scroll;
