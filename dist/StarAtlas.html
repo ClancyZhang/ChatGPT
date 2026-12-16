@@ -286,6 +286,16 @@ body:has(#finder[open]){overflow:hidden}
 #findPlace svg{width:15px}
 #findMsg{display:inline-block;margin:6px auto 0;max-width:100%;padding:5px 10px;background:#071429d9;color:#e2ebff;border-radius:10px;font-size:13px;text-align:center;white-space:pre-line}
 #findMsg:empty{display:none}
+#visionPanel{margin:8px auto 0;padding:6px 9px 9px;max-width:400px;background:#071429eb;border:1px solid #42566e;border-radius:12px;text-align:left}
+#visionPanel[hidden]{display:none}
+.visionActions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#visionSolve{color:#b9ebdf;font-size:13px;min-height:36px;padding:0 7px}
+#visionSolve:disabled{opacity:.5}
+#visionReset{font-size:12px;padding:0 7px;color:#c1d4e8}
+#visionStatus{font-size:12px;color:#d5e5fa;white-space:pre-line;line-height:1.45;margin:2px 6px 5px}
+#visionStatus[data-state=corrected]{color:#9af1cc}
+#visionStatus[data-state=fallback]{color:#f4d0a4}
+#visionPanel small{display:block;color:#9fb2ca;font-size:11px;line-height:1.4;margin:0 6px}
 #aimCard{position:relative;margin-bottom:8px;padding:6px 36px 12px}
 #aimName{font-size:17px;color:var(--gold);font-weight:600}
 #aimName:disabled{opacity:1;color:#d3e1ee}
@@ -536,6 +546,45 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 }
 @media print{.graphics,.qBoard{break-inside:avoid}.printHead{break-after:page}}
 
+.skyQuick,.quickNav{display:flex;gap:6px;flex-wrap:wrap}
+.skyQuick{padding:10px 0 4px}
+.skyQuick button{flex:auto;min-height:42px;padding:6px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--gold)}
+#photoCanvas{width:100%;height:auto;max-height:70dvh;object-fit:contain;background:#050910;border-radius:14px}
+#culture .historyPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#culture .historyPair article{padding:12px;max-height:58dvh;overflow:auto;white-space:pre-line}
+#culture :is(#actual,#globalQuery){margin-block:10px;width:100%}
+#culture #prefMsg{color:var(--jade)}
+@media(max-width:510px){
+ #culture .historyPair{grid-template-columns:1fr}
+ #culture .historyPair article{max-height:32dvh}
+ #culture :is(button,select,input){min-height:44px}
+ #culture input,#culture select,#culture textarea{font-size:16px;max-width:100%}
+ #culture{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+}
+@media screen{
+ [data-level=brief] #culture .proOnly:not(#paper *){display:none}
+ [data-look=ink]{--bg:#071c1b;--panel:#103330;--gold:#f1d399;--jade:#a1e8c7;--line:#375651}
+ [data-look=ink] :is(#dock,header,dialog){background:#0d2725}
+ [data-look=ink] #culture article{background:linear-gradient(145deg,#153b35,#0b2222);border-color:#395952}
+ [data-look=ink] #culture :is(button,input,select,textarea){background:#11312e;color:#d3ede1;border-color:#39605a}
+ [data-look=ink] #culture button:is(.on,.gold){background:#e4c693;color:#09231c}
+ [data-look=ink] #culture :is(h1,h2,summary){font-family:Georgia,"Songti SC",serif}
+ [data-look=day]{color-scheme:light;--bg:#f0f4f6;--white:#1a2c42;--gold:#805216;--jade:#15605a;--line:#cad6dc;--soft:#42586f;--panel:#fff}
+ [data-look=day] :is(header,#dock,dialog){background:#f9fbfc;color:#132b43}
+ [data-look=day] #culture article{background:#fff;border-color:#cfdce0;color:#1a2c42}
+ [data-look=day] :is(header,aside,dialog,#dock,#culture) :is(button,input,select,textarea,option){color:#223b53;background:#eef4f7;border-color:#bccfd8}
+ [data-look=day] #culture :is(b,h1,h2,h3,.quiet,small,.hRow span,summary,p,a),[data-look=day] :is(header,aside,#dock,dialog) :is(span,b,strong,small,p){color:#2d465c}
+ [data-look=day] #culture :is(.insight,.qBoard>div,.centre,.piece,.tone,.pillars>div,details,.bar,.castArt){background:#f0f4f5;color:#1b3345}
+ [data-look=day] #culture button:is(.on,.gold),[data-look=day] #dock button[aria-current=page]{background:#d7eae8;color:#123e39;border-color:#62978f}
+ [data-look=day] .viewer{--white:#edf2f8;--gold:#efd09b;--soft:#99abc1;--panel:#0d1726;--bg:#070e19;background:var(--bg);color:var(--white)}
+ [data-look=day] #culture .hIntro i{color:#a44a28}
+ [data-look=day] #culture .pathBar button.on{color:#714213}
+}
+
+#culture .starLink{display:inline-flex;max-width:100%;align-items:stretch;vertical-align:middle}
+#culture .starLink button:first-child{margin-right:0;border-radius:10px 0 0 10px}
+#culture .starLink button+button{min-width:42px;color:var(--gold);border-radius:0 10px 10px 0;border-left:0}
+
 </style>
 </head>
 <body>
@@ -561,6 +610,7 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
       <button id="finderBtn" data-icon="target"><span data-en="Finder">体感寻星</span></button>
       <button id="layersBtn" data-icon="layers" aria-expanded="false"><span data-en="Layers">图层</span></button>
       <div id="options" hidden>
+        <label><input type="checkbox" id="dual"><span data-en="Both traditions">中西叠加</span></label>
         <label><input type="checkbox" id="oriental"><span data-en="Chinese sky">中国星官</span></label>
         <label><input type="checkbox" id="lines" checked><span data-en="Constellation lines">星座连线</span></label>
         <label><input type="checkbox" id="labels" checked><span data-en="Labels">名称标注</span></label>
@@ -597,6 +647,7 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
   </div>
   <div class="targets">
     <h2><i data-icon="star"></i><span data-en="Targets">目标</span><button id="mansionsBtn"><span data-en="Mansions">星宿</span></button><button id="guideBtn" data-icon="book"><span data-en="Atlas">图鉴</span></button><button id="searchBtn" aria-label="搜索天体" data-aria-en="Search objects" data-icon="search"></button></h2>
+    <nav class="skyQuick"><button id="todayBtn" data-en="Today">今日</button><button id="photoBtn" data-en="Photo match">照片识星</button><button id="searchAllBtn" data-en="Search all">全局搜索</button></nav>
     <div class="tabs"><button data-tab="up" class="active"><span data-en="Above horizon">地平线上</span></button><button data-tab="planet"><span data-en="Planets">行星</span></button><button data-tab="star"><span data-en="Bright stars">亮星</span></button></div>
     <div class="cols"><span><span data-en="Object">天体</span></span><span><span data-en="Direction">方位</span></span><span><span data-en="Altitude">高度</span></span></div>
     <div id="list"></div>
@@ -628,6 +679,14 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
     </div>
     <div class="readings"><button id="findPlace" data-icon="pin"><span id="findCity"></span></button><span id="bearing"></span></div>
     <div id="findMsg" role="status"></div>
+    <section id="visionPanel" hidden aria-label="本机图像识星原型" data-aria-en="On-device star matching prototype">
+      <div class="visionActions">
+        <button id="visionSolve"><span data-en="Match stars locally · Prototype">本机识星（原型）</span></button>
+        <button id="visionReset" hidden><span data-en="Clear correction">清除修正</span></button>
+      </div>
+      <div id="visionStatus" role="status" aria-live="polite"></div>
+      <small data-en="Tap to analyze one frame. Photos are not saved or uploaded. Align first. The heuristic score is not a verified identification probability.">点一次分析当前画面，不保存、不上传照片。请先校准方向。置信评分是启发式分数，不代表已验证的识别概率。</small>
+    </section>
   </div>
   <div class="findBottom">
     <div id="aimCard">
@@ -711,6 +770,7 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
   <p><span data-en="Under Moon &amp; Sun, choose Plan a night. Use Red light on the map for a dimmer display. Turn it off to see photo colors.">在「月相与日照」旁点「观星时段」可查看夜间时间表。户外可点星图下方的「红光」降低屏幕亮度，查看彩色照片前请切回普通模式。</span></p>
   <h3><span data-en="05　Point your phone">05　体感与 AR 寻星</span></h3>
   <p><span data-en="Check your observing location. Finder uses the current time. Select a target, turn on Motion, then follow the arrow. AR camera overlays calculated positions on rear video, processed locally. To correct drift, center a known bright object and tap Calibrate. Never point at the Sun.">先确认观测地。寻星自动回到当前时间。选目标、开体感，跟随箭头移动手机。AR 实景在本机后置相机画面叠加计算位置。若有偏差，把已知亮星对准准星后点校准。请勿对准太阳。</span></p>
+  <p><span data-en="In AR, Match stars locally analyzes a single rear-camera frame only when tapped. The offline prototype matches light points with the star catalog and your pose prior. Only validated patterns temporarily adjust labels; failed, moved or expired results fall back to orientation estimates. Images stay in temporary memory. Camera exposure, lens calibration and sensor timing still require real-device testing.">在 AR 中点「本机识星」，才会分析一帧后置相机画面。离线原型结合亮点、星表与姿态先验进行匹配，仅在匹配通过检查后暂时修正标注；失败、移动或过期会回退方向估算。图像仅留在临时内存。相机曝光、镜头校准与传感器时序仍需真机验证。</span></p>
   <h3><span data-en="06　Chinese sky and readings">06　星宿、命盘与占卜</span></h3>
   <p><span data-en="Choose Mansions for the Chinese sky in both map and finder. Charts and Oracle include separate and combined readings. Library holds sky replays, classics and saved notes. Readings are cultural prompts only.">在「星宿」启用中国星官，全天图与寻星同步切换。「命盘」与「占卜」可单独使用或合参。「典籍」可回溯客星、查古文及管理本机记录。象征解读仅供文化体验。</span></p>
   <small>Astronomy Engine · XHIP · d3-celestial</small></dialog>
@@ -1258,6 +1318,23 @@ const catalog=stars.map(([id,ra,dec,mag,bv])=>({
   id,mag,get name(){return (typeof eastern!=='undefined'&&eastern&&traditionalNames[id])||tr(names[id],starsEn[id])||'HIP '+id},vector:unit(ra,dec),
   color:bv>1.3?'#ffbb89':bv>0.7?'#ffe3bc':bv<0?'#b7d6ff':'#f0f6ff'
 }));
+// Immutable ENU snapshot for local image matching. Derive from the captured
+// sky matrix rather than catalog.alt/az, which skyAt updates in place. Solar
+// system objects are intentionally excluded from fixed-star correspondences.
+function SkyImageCatalog(snapshot=sky,{maxMagnitude=5.5,minAltitude=8}={}){
+  const matrix=snapshot?.matrix;
+  if(!Array.isArray(matrix)||matrix.length!==3||!matrix.every(row=>
+    Array.isArray(row)&&row.length===3&&row.every(Number.isFinite))||
+    ![maxMagnitude,minAltitude].every(Number.isFinite)||minAltitude<-90||minAltitude>90)return [];
+  const floor=Math.sin(minAltitude*rad),result=[];
+  for(const star of catalog){
+    if(!Number.isFinite(star.mag)||star.mag>maxMagnitude)continue;
+    const [n,w,u]=rotate(matrix,star.vector);
+    if(![n,w,u].every(Number.isFinite)||u<floor)continue;
+    result.push({id:star.id,mag:star.mag,v:[-w,n,u]});
+  }
+  return result;
+}
 const patterns=figures.map(([id,rank,paths])=>({get name(){return tr(cn[id],constellationsEn[id])},rank:+rank,paths:paths.map(path=>path.map(p=>unit(...p)))}));
 const galactic=A.Rotation_GAL_EQJ().rot;
 const band=Array.from({length:180},(_,i)=>rotate(galactic,unit(i*2,0)));
@@ -1378,11 +1455,11 @@ function draw(){
           const p=project(v);
           if(Math.hypot(p.x,p.y)<r){x+=p.x;y+=p.y;n++}
           if(last&&$('lines').checked&&Math.hypot(last.x-p.x,last.y-p.y)<r*.67)
-            line(c,last.x,last.y,p.x,p.y,isFocus(f)?'#ffe093':eastern?(f.rank===1?'#eebe79bb':'#b7af9960'):f.rank===1?'#84bfff98':'#87b9f362',isFocus(f)?2.6:f.rank===1?1:.8);
+            line(c,last.x,last.y,p.x,p.y,isFocus(f)?'#ffe093':f.zh?(f.rank===1?'#eebe79bb':'#b7af9960'):f.rank===1?'#84bfff98':'#87b9f362',isFocus(f)?2.6:f.rank===1?1:.8);
           last=p;
         }
       }
-      if(n>=(eastern?1:3))constLabels.push({x:x/n,y:y/n,name:groupTitle(f),rank:isFocus(f)?0:f.rank});
+      if(n>=(f.zh?1:3))constLabels.push({x:x/n,y:y/n,name:groupTitle(f),old:!!f.zh,rank:isFocus(f)?0:f.rank});
     }
   }
   const visible=catalog.filter(o=>o.alt>=0);
@@ -1423,7 +1500,7 @@ function draw(){
       const p=xy(o,r);label(o.name,p.x,p.y,mobile?10:12,'#edf5ff',14);
     }
     for(const p of constLabels.sort((a,b)=>a.rank-b.rank)){
-      if(p.rank<=zoom+(mobile?0:1))label(p.name,p.x,p.y,mobile?10:12,eastern?'#f0ce91':'#91afd4',-19);
+      if(p.rank<=zoom+(mobile?0:1))label(p.name,p.x,p.y,mobile?10:12,p.old?'#f0ce91':'#91afd4',-19);
     }
   }
   guestMark(c,r);
@@ -1452,13 +1529,14 @@ const ancientLines=[["毕宿","Net",1,[[[67.1542,19.1804],[66.3724,17.9279],[65.
 </script>
 <script>
 // Same world vectors as the modern map. Points are J2000 RA/Dec in degrees.
-let eastern=false,highlight='',guest=null;
+let dual=false,eastern=false,highlight='',guest=null;
 const oldFigures=ancientLines.map(([zh,en,rank,paths])=>({
   zh,get name(){return tr(zh,en||zh)},rank:zh==='北斗'||/^[紫太天][微市][左右]垣$/.test(zh)?1:rank,
   paths:paths.map(path=>path.map(p=>unit(...p)))
 }));
-const charts=()=>eastern?oldFigures:patterns;
-const isFocus=f=>eastern&&highlight&&(f.zh===highlight||f.zh.replace(/[左右]垣$/,'垣')===highlight);
+const bothFigures=[...oldFigures,...patterns];
+const charts=()=>dual?bothFigures:eastern?oldFigures:patterns;
+const isFocus=f=>eastern&&f.zh&&highlight&&(f.zh===highlight||f.zh.replace(/[左右]垣$/,'垣')===highlight);
 const groupTitle=f=>isFocus(f)?tr('◆ ','◆ ')+f.name:f.name;
 const stories=[
   ['1054-07-10T04:20',83.633,22.015,'天关客星','Guest star near Tianguan',
@@ -1895,7 +1973,7 @@ const cities={
   台北:[25.03,121.56,8],东京:[35.68,139.69,9],首尔:[37.57,126.98,9],新加坡:[1.35,103.82,8]
 };
 const min=60000,hr=60*min;
-let site='北京',lat,lon,zone;
+let site='北京',lat,lon,zone,locationRequest=0;
 [lat,lon,zone]=cities[site];
 let obs=new A.Observer(lat,lon,0),instant=Date.now(),follow=true,timer=null,tab='up',lastDay='';
 const local=(ms=instant)=>new Date(ms+zone*hr).toISOString().slice(0,16);
@@ -1913,9 +1991,9 @@ function stopPlayback(){
 }
 function change(ms,live=false){stopPlayback();setDate(ms,live)}
 function setPlace(name,coords){
-  site=name;[lat,lon,zone]=coords;
+  locationRequest++;site=name;[lat,lon,zone]=coords;
   obs=new A.Observer(lat,lon,0);lastDay='';
-  $('placeDialog').close();stopPlayback();
+  $('geo').disabled=false;$('placeDialog').close();stopPlayback();
   const year=new Date(instant+zone*hr).getUTCFullYear();
   if(year<1000||year>2100){instant=Date.now();follow=true}
   render();
@@ -2127,10 +2205,12 @@ $('coords').onsubmit=e=>{
   e.preventDefault();setPlace('自定义',[inputs.lat.valueAsNumber,inputs.lon.valueAsNumber,inputs.zone.valueAsNumber]);
 };
 $('geo').onclick=()=>{
-  const fail=()=>{$('geoMsg').textContent=tr('无法定位。请检查浏览器权限，或选择城市、手动输入坐标。','Location unavailable. Check browser permissions, select a city or enter coordinates.');$('geo').disabled=false};
+  const request=++locationRequest;
+  const fail=()=>{if(request!==locationRequest)return;$('geoMsg').textContent=tr('无法定位。请检查浏览器权限，或选择城市、手动输入坐标。','Location unavailable. Check browser permissions, select a city or enter coordinates.');$('geo').disabled=false};
   if(!navigator.geolocation){fail();return}
   $('geo').disabled=true;$('geoMsg').textContent=tr('正在获取坐标…','Getting location…');
   navigator.geolocation.getCurrentPosition(pos=>{
+    if(request!==locationRequest)return;
     $('geo').disabled=false;
     if(!$('placeDialog').open)return;
     inputs.lat.value=pos.coords.latitude.toFixed(5);inputs.lon.value=pos.coords.longitude.toFixed(5);
@@ -2214,6 +2294,37 @@ function focal(w,h,fov,vw=0,vh=0){
 const span=vw&&vh?Math.max(vw,vh)*Math.max(w/vw,h/vh):Math.max(w,h);
 return span/(2*Math.tan(fov*d/2));
 }
+// Capture the same optical centre and cover crop as the displayed video.
+// Rounded canvas dimensions must not stretch the camera's square pixels.
+// A subpixel strip may be cropped, but centred coordinates map exactly by
+// xCSS = xImage / displayScale (and the same for y and focal length).
+function coverGeometry(w,h,fov,vw,vh,maxSize=640){
+if(![w,h,fov,vw,vh,maxSize].every(Number.isFinite)||
+Math.min(w,h,vw,vh)<=0||fov<=0||fov>=160||maxSize<32||maxSize>1024)return null;
+const cover=Math.max(w/vw,h/vh);
+const shrink=Math.min(1,1/cover,maxSize/Math.max(w,h));
+const width=Math.max(1,Math.round(w*shrink)),height=Math.max(1,Math.round(h*shrink));
+if(Math.min(width,height)<16)return null;
+const displayScale=Math.max(width/w,height/h),sample=cover*displayScale;
+const sw=width/sample,sh=height/sample;
+return {width,height,sx:(vw-sw)/2,sy:(vh-sh)/2,sw,sh,displayScale,
+focal:focal(w,h,fov,vw,vh)*displayScale};
+}
+// Full orientation distance, including roll; azimuth alone fails at zenith.
+// Invalid frames fail closed so a stale image correction cannot be retained.
+function frameDistance(a,b){
+const axes=['right','up','forward'];
+if(!a||!b||!axes.every(k=>[a[k],b[k]].every(v=>
+Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)&&Math.abs(dot(v,v)-1)<1e-3)))return Infinity;
+for(const frame of [a,b]){
+const r=frame.right,u=frame.up,f=frame.forward;
+const cross=[r[1]*u[2]-r[2]*u[1],r[2]*u[0]-r[0]*u[2],r[0]*u[1]-r[1]*u[0]];
+if(Math.abs(dot(r,u))>=1e-3||Math.abs(dot(r,f))>=1e-3||Math.abs(dot(u,f))>=1e-3||
+dot(cross,f)>-.999)return Infinity;
+}
+const trace=axes.reduce((sum,k)=>sum+dot(a[k],b[k]),0);
+return Math.acos(Math.max(-1,Math.min(1,(trace-1)/2)))/d;
+}
 function project(frame,v,f){
 const depth=dot(frame.forward,v);
 if(depth<=0.01)return null;
@@ -2230,7 +2341,7 @@ function heading(frame){
 const v=Math.abs(frame.up[2])>0.8 ? frame.forward : frame.up;
 return wrap(Math.atan2(v[0],v[1])/d);
 }
-return {pose,heading,sensor,direction,wrap,delta,project,guide,focal};
+return {pose,heading,sensor,direction,wrap,delta,project,guide,focal,coverGeometry,frameDistance};
 })();
 
 </script>
@@ -2351,19 +2462,548 @@ return {get offset(){return offset},get aligned(){return aligned}};
 
 </script>
 <script>
-// Live, perspective view. Video stays in a local <video>; no pixels are
-// captured, analyzed or sent. The overlay uses only time, place and pose.
+// Experimental, in-memory image matching. No DOM, storage or network access.
+// Input/output pixels use the top-left origin. Camera axes are east/north/up
+// world vectors as in Pointing; the forward axis looks through the rear lens.
+// Confidence is a conservative heuristic score, NOT a calibrated probability.
+const StarVision = (() => {
+  const DEG = Math.PI / 180, MAX_PIXELS = 1048576;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const norm = a => Math.sqrt(dot(a, a));
+  const unit = a => { const n=norm(a); return n>1e-12?a.map(x=>x/n):null; };
+  const angle = (a, b) => Math.acos(clamp(dot(a,b),-1,1));
+  const finiteVector = v => v&&v.length===3&&Array.from(v).every(Number.isFinite);
+  function validFrame(f) {
+    if(!f||!['right','up','forward'].every(k=>finiteVector(f[k])&&Math.abs(norm(f[k])-1)<.01))return false;
+    return Math.abs(dot(f.right,f.up))<.01&&Math.abs(dot(f.right,f.forward))<.01&&
+      Math.abs(dot(f.up,f.forward))<.01&&dot(cross(f.right,f.up),f.forward)<-.99;
+  }
+  function frameOf(right,up,forward) {
+    return {right,up,forward,az:(Math.atan2(forward[0],forward[1])/DEG+360)%360,
+      alt:Math.asin(clamp(forward[2],-1,1))/DEG};
+  }
+  function transformFrame(frame,apply) {
+    return frameOf(apply(frame.right),apply(frame.up),apply(frame.forward));
+  }
+  // Apply the same world-space rotation to a later pose. The caller must reject
+  // old poses, changed cameras/crops/FOV, motion and expired calibrations.
+  function correctFrame(current,prior,solved) {
+    if(![current,prior,solved].every(validFrame))return null;
+    return transformFrame(current,v=>[0,1,2].map(k=>
+      solved.right[k]*dot(prior.right,v)+solved.up[k]*dot(prior.up,v)+solved.forward[k]*dot(prior.forward,v)));
+  }
+  function frameDistance(a,b) {
+    return Math.acos(clamp((dot(a.right,b.right)+dot(a.up,b.up)+dot(a.forward,b.forward)-1)/2,-1,1))/DEG;
+  }
+  function project(f,v,focal,w,h) {
+    const z=dot(f.forward,v);
+    return z>.03?{x:w/2+focal*dot(f.right,v)/z,y:h/2-focal*dot(f.up,v)/z}:null;
+  }
+  function ray(f,p,focal,w,h) {
+    const x=(p.x-w/2)/focal,y=-(p.y-h/2)/focal;
+    return unit(f.forward.map((v,k)=>v+x*f.right[k]+y*f.up[k]));
+  }
+  function quantile(hist,total,p) {
+    const target=Math.max(1,total*p);let sum=0;
+    for(let i=0;i<256;i++){sum+=hist[i];if(sum>=target)return i;}
+    return 255;
+  }
+  function extract(image,options={}) {
+    options=options&&typeof options==='object'?options:{};
+    const diagnostics={components:0,rejected:0,detected:0,truncated:false};
+    const fail=reason=>({points:[],reason,diagnostics});
+    if(!image||!Number.isInteger(image.width)||!Number.isInteger(image.height)||
+      image.width<32||image.height<32||!image.data||image.data.length!==image.width*image.height*4)return fail('invalid_image');
+    const w=image.width,h=image.height,n=w*h;
+    if(n>MAX_PIXELS||w>2048||h>2048)return fail('image_too_large');
+    const lum=new Float32Array(n),hist=new Uint32Array(256);
+    let bright=0;
+    for(let i=0;i<n;i++){
+      const j=i*4,r=image.data[j],g=image.data[j+1],b=image.data[j+2],alpha=image.data[j+3];
+      if(!Number.isFinite(r+g+b+alpha)||r<0||g<0||b<0||alpha<0||r>255||g>255||b>255||alpha>255)return fail('invalid_image');
+      const value=(.2126*r+.7152*g+.0722*b)*alpha/255;
+      lum[i]=value;hist[Math.round(value)]++;
+      if(value>210)bright++;
+    }
+    diagnostics.background=quantile(hist,n,.5);
+    diagnostics.brightFraction=bright/n;
+    if(diagnostics.background>110||bright/n>.20)return fail('too_bright');
+    const tile=32,nx=Math.ceil(w/tile),ny=Math.ceil(h/tile),bg=new Float32Array(nx*ny),noise=new Float32Array(nx*ny);
+    for(let ty=0;ty<ny;ty++)for(let tx=0;tx<nx;tx++){
+      hist.fill(0);let total=0;
+      for(let y=ty*tile;y<Math.min(h,(ty+1)*tile);y++)for(let x=tx*tile;x<Math.min(w,(tx+1)*tile);x++){
+        hist[Math.round(lum[y*w+x])]++;total++;
+      }
+      const k=ty*nx+tx;
+      bg[k]=quantile(hist,total,.5);
+      noise[k]=Math.max(1.2,(quantile(hist,total,.84)-quantile(hist,total,.16))/2);
+    }
+    const mask=new Uint8Array(n),signal=new Float32Array(n),queue=new Int32Array(n);
+    const left=new Int16Array(w),right=new Int16Array(w),blend=new Float32Array(w);
+    for(let x=0;x<w;x++){
+      const fx=clamp((x+.5)/tile-.5,0,nx-1),x0=Math.floor(fx);
+      left[x]=x0;right[x]=Math.min(nx-1,x0+1);blend[x]=fx-x0;
+    }
+    const bgRow=new Float32Array(nx),noiseRow=new Float32Array(nx);
+    for(let y=1;y<h-1;y++){
+      const fy=clamp((y+.5)/tile-.5,0,ny-1),y0=Math.floor(fy),y1=Math.min(ny-1,y0+1),dy=fy-y0;
+      for(let x=0;x<nx;x++){
+        bgRow[x]=bg[y0*nx+x]*(1-dy)+bg[y1*nx+x]*dy;
+        noiseRow[x]=noise[y0*nx+x]*(1-dy)+noise[y1*nx+x]*dy;
+      }
+      for(let x=1;x<w-1;x++){
+        const k=y*w+x,a=left[x],b=right[x],t=blend[x];
+        const value=lum[k]-(bgRow[a]+(bgRow[b]-bgRow[a])*t);
+        const threshold=5*(noiseRow[a]+(noiseRow[b]-noiseRow[a])*t);
+        signal[k]=value>0?value:0;
+        if(value>=(threshold>10?threshold:10))mask[k]=1;
+      }
+    }
+    const points=[];
+    for(let start=0;start<n;start++){
+      if(mask[start]!==1)continue;
+      diagnostics.components++;
+      let head=0,tail=1,flux=0,sx=0,sy=0,sxx=0,syy=0,sxy=0,peak=0,saturated=0;
+      let minX=w,minY=h,maxX=0,maxY=0;
+      queue[0]=start;mask[start]=2;
+      while(head<tail){
+        const k=queue[head++],x=k%w,y=Math.floor(k/w),s=signal[k];
+        flux+=s;sx+=s*x;sy+=s*y;sxx+=s*x*x;syy+=s*y*y;sxy+=s*x*y;
+        peak=Math.max(peak,s);if(lum[k]>=250)saturated++;
+        minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+          const q=k+dy*w+dx;
+          if(q>=0&&q<n&&x+dx>=0&&x+dx<w&&mask[q]===1){mask[q]=2;queue[tail++]=q;}
+        }
+      }
+      const x=sx/flux,y=sy/flux,xx=sxx/flux-x*x,yy=syy/flux-y*y,xy=sxy/flux-x*y;
+      const disc=Math.hypot(xx-yy,2*xy),minor=(xx+yy-disc)/2,major=(xx+yy+disc)/2;
+      // A star needs a resolved compact PSF. One-pixel hot pixels, long trails,
+      // extended lamps/Moon, clipped edges and heavily saturated blobs are out.
+      if(tail<3||tail>120||maxX-minX>15||maxY-minY>15||minX<3||minY<3||maxX>w-4||maxY>h-4||
+        minor<.16||major>9||major/Math.max(.01,minor)>4||saturated>3||peak<14){diagnostics.rejected++;continue;}
+      points.push({x:x+.5,y:y+.5,flux,peak,area:tail,sigma:Math.sqrt((xx+yy)/2)});
+    }
+    points.sort((a,b)=>b.flux-a.flux);
+    const selected=[];
+    for(const p of points)if(!selected.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<4))selected.push(p);
+    const limit=clamp(Number.isFinite(options.maxPoints)?Math.floor(options.maxPoints):40,6,40);
+    diagnostics.detected=selected.length;diagnostics.truncated=selected.length>limit;
+    return {points:selected.slice(0,limit),diagnostics,reason:selected.length<6?'too_few_points':null};
+  }
+  function pairFrame(prior,a,b,c,d) {
+    const u=unit(a.map((v,k)=>v+b[k])),v=unit(a.map((x,k)=>x-b[k]));
+    const U=unit(c.map((x,k)=>x+d[k])),V=unit(c.map((x,k)=>x-d[k]));
+    if(!u||!v||!U||!V)return null;
+    const q=cross(u,v),Q=cross(U,V);
+    return transformFrame(prior,x=>[0,1,2].map(k=>U[k]*dot(u,x)+V[k]*dot(v,x)+Q[k]*dot(q,x)));
+  }
+  function consensus(frame,focal,stars,points,w,h,radius) {
+    const projected=stars.map(s=>project(frame,s.v,focal,w,h)),edges=[];
+    for(let i=0;i<points.length;i++){
+      const candidates=[];
+      for(let j=0;j<stars.length;j++){
+        const q=projected[j];if(!q)continue;
+        const distance=Math.hypot(points[i].x-q.x,points[i].y-q.y);
+        if(distance<=radius)candidates.push({i,j,errorPx:distance});
+      }
+      candidates.sort((a,b)=>a.errorPx-b.errorPx);
+      // An unresolved catalog blend cannot independently establish identity.
+      if(candidates.length>1&&candidates[1].errorPx-candidates[0].errorPx<.55)continue;
+      if(candidates.length)edges.push(candidates[0]);
+    }
+    edges.sort((a,b)=>a.errorPx-b.errorPx);
+    const used=new Set(),matches=[];
+    for(const edge of edges)if(!used.has(edge.j)){used.add(edge.j);matches.push(edge);}
+    const rms=matches.length?Math.sqrt(matches.reduce((n,m)=>n+m.errorPx*m.errorPx,0)/matches.length):Infinity;
+    return {matches,rms,score:matches.length*10-rms};
+  }
+  function linearSolve(matrix,vector) {
+    const n=vector.length,a=matrix.map((row,i)=>[...row,vector[i]]);
+    for(let k=0;k<n;k++){
+      let pivot=k;
+      for(let i=k+1;i<n;i++)if(Math.abs(a[i][k])>Math.abs(a[pivot][k]))pivot=i;
+      if(Math.abs(a[pivot][k])<1e-9)return null;
+      [a[k],a[pivot]]=[a[pivot],a[k]];
+      const value=a[k][k];for(let j=k;j<=n;j++)a[k][j]/=value;
+      for(let i=0;i<n;i++)if(i!==k){const m=a[i][k];for(let j=k;j<=n;j++)a[i][j]-=m*a[k][j];}
+    }
+    return a.map(row=>row[n]);
+  }
+  function rotateSmall(v,omega) {
+    const a=norm(omega);if(a<1e-12)return [...v];
+    const axis=omega.map(x=>x/a),c=Math.cos(a),s=Math.sin(a),q=cross(axis,v),t=dot(axis,v)*(1-c);
+    return v.map((x,k)=>x*c+q[k]*s+axis[k]*t);
+  }
+  function refine(model,stars,points,w,h,baseFocal) {
+    let frame=model.frame,focal=model.focal,matches=model.matches;
+    for(let pass=0;pass<3;pass++){
+      if(matches.length<4)break;
+      for(let step=0;step<8;step++){
+        const H=Array.from({length:4},()=>[0,0,0,0]),g=[0,0,0,0];
+        for(const m of matches){
+          const p=points[m.i],v=stars[m.j].v,x=dot(frame.right,v),y=dot(frame.up,v),z=dot(frame.forward,v);
+          if(z<.05)continue;
+          const X=focal*x/z,Y=-focal*y/z,ex=p.x-w/2-X,ey=p.y-h/2-Y;
+          const dx=cross(frame.right,v),dy=cross(frame.up,v),dz=cross(frame.forward,v);
+          const jx=dx.map((q,k)=>focal*(q*z-x*dz[k])/(z*z)),jy=dy.map((q,k)=>-focal*(q*z-y*dz[k])/(z*z));
+          jx.push(X);jy.push(Y);
+          const weight=Math.min(1,1.5/Math.max(.01,Math.hypot(ex,ey)));
+          for(let a=0;a<4;a++){
+            g[a]+=weight*(jx[a]*ex+jy[a]*ey);
+            for(let b=0;b<4;b++)H[a][b]+=weight*(jx[a]*jx[b]+jy[a]*jy[b]);
+          }
+        }
+        const delta=linearSolve(H,g);if(!delta||!delta.every(Number.isFinite))break;
+        const magnitude=norm(delta),gain=magnitude>.035?.035/magnitude:1;
+        const omega=delta.slice(0,3).map(x=>x*gain);
+        frame=transformFrame(frame,v=>rotateSmall(v,omega));
+        focal*=Math.exp(clamp(delta[3],-.04,.04));
+        if(focal/baseFocal<.82||focal/baseFocal>1.18)return null;
+        if(norm(omega)<1e-7&&Math.abs(delta[3])<1e-7)break;
+      }
+      const fit=consensus(frame,focal,stars,points,w,h,pass===2?2.5:3.5);
+      matches=fit.matches;
+    }
+    return {frame,focal,...consensus(frame,focal,stars,points,w,h,2.5)};
+  }
+  function geometry(matches,points,w,h) {
+    let mx=0,my=0,minX=w,maxX=0,minY=h,maxY=0;
+    for(const m of matches){const p=points[m.i];mx+=p.x;my+=p.y;minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
+    mx/=matches.length;my/=matches.length;
+    let xx=0,yy=0,xy=0;
+    for(const m of matches){const p=points[m.i],x=p.x-mx,y=p.y-my;xx+=x*x;yy+=y*y;xy+=x*y;}
+    xx/=matches.length;yy/=matches.length;xy/=matches.length;
+    const minor=Math.sqrt(Math.max(0,(xx+yy-Math.hypot(xx-yy,2*xy))/2));
+    const spread=minor/Math.min(w,h),spanX=(maxX-minX)/w,spanY=(maxY-minY)/h;
+    return {spread,spanX,spanY,valid:spread>=.055&&spanX>=.22&&spanY>=.22};
+  }
+  function solve(input) {
+    const {image,stars,frame,focal}=input||{};
+    const options=input?.options&&typeof input.options==='object'?input.options:{};
+    const extraction=extract(image,options),diagnostics={...extraction.diagnostics,evaluated:0,pairChecks:0};
+    const fail=(reason,model)=>({accepted:false,reason,confidence:0,frame:null,focalScale:1,matches:[],
+      inliers:model?.matches?.length||0,rmsPx:Number.isFinite(model?.rms)?model.rms:null,diagnostics});
+    if(extraction.reason)return fail(extraction.reason);
+    if(!validFrame(frame)||!Number.isFinite(focal)||focal<image.width*.15||focal>Math.max(image.width,image.height)*5||!Array.isArray(stars)||stars.length>8192)return fail('invalid_prior');
+    const w=image.width,h=image.height,points=extraction.points;
+    const maxCorrection=clamp(Number.isFinite(options.maxCorrectionDeg)?options.maxCorrectionDeg:12,1,12);
+    const margin=maxCorrection*DEG+1.5*DEG,gateCos=Math.cos(margin);
+    const halfDiagonal=Math.atan(Math.hypot(w,h)/(2*focal));
+    const ids=new Set();
+    const candidates=stars.filter(s=>{
+      if(!s||!((typeof s.id==='string'&&s.id.length>0&&s.id.length<=64)||(typeof s.id==='number'&&Number.isFinite(s.id)))||
+        ids.has(s.id)||!finiteVector(s.v)||Math.abs(norm(s.v)-1)>.01||!Number.isFinite(s.mag)||s.mag>6)return false;
+      ids.add(s.id);return dot(frame.forward,s.v)>Math.cos(Math.min(1.5,halfDiagonal+margin));
+    }).sort((a,b)=>a.mag-b.mag).slice(0,128).map(s=>({id:s.id,mag:s.mag,v:unit(s.v)}));
+    diagnostics.catalogStars=candidates.length;
+    if(candidates.length<6)return fail('too_few_catalog_stars');
+    const seeds=points.slice(0,14),hypotheses=new Map();
+    const keep=model=>{
+      if(model.matches.length<4)return;
+      const key=model.matches.map(m=>m.i+':'+m.j).sort().join(',');
+      const previous=hypotheses.get(key);
+      if(!previous||previous.score<model.score)hypotheses.set(key,model);
+      if(hypotheses.size>60){
+        const ranked=[...hypotheses.entries()].sort((a,b)=>b[1].score-a[1].score);
+        for(const [key] of ranked.slice(30))hypotheses.delete(key);
+      }
+    };
+    // Five focal hypotheses only bootstrap correspondence. Continuous focal
+    // refinement follows, bounded to +/-10% of the user's lens setting.
+    let exhausted=false;
+    outer:for(const scale of [1,.95,1.05,.90,1.10]){
+      const f=focal*scale,rays=seeds.map(p=>ray(frame,p,f,w,h));
+      const nearby=rays.map(r=>candidates.map((s,j)=>({j,proximity:dot(r,s.v)})).filter(x=>x.proximity>=gateCos).sort((a,b)=>b.proximity-a.proximity));
+      for(let i=0;i<seeds.length;i++)for(let j=i+1;j<seeds.length;j++){
+        const separation=angle(rays[i],rays[j]);
+        if(separation<4*DEG||separation>80*DEG)continue;
+        const tolerance=clamp(.15*DEG+separation*.025,.4*DEG,1.2*DEG);
+        for(const a of nearby[i])for(const b of nearby[j]){
+          diagnostics.pairChecks++;
+          if(diagnostics.pairChecks>120000){exhausted=true;break outer;}
+          if(a.j===b.j||Math.abs(angle(candidates[a.j].v,candidates[b.j].v)-separation)>tolerance)continue;
+          const corrected=pairFrame(frame,rays[i],rays[j],candidates[a.j].v,candidates[b.j].v);
+          if(!corrected||frameDistance(frame,corrected)>maxCorrection+.3)continue;
+          diagnostics.evaluated++;
+          if(diagnostics.evaluated>4500){exhausted=true;break outer;}
+          keep({frame:corrected,focal:f,...consensus(corrected,f,candidates,points,w,h,4.5)});
+        }
+      }
+    }
+    if(exhausted)return fail('search_limit');
+    const refined=[];
+    for(const seed of [...hypotheses.values()].sort((a,b)=>b.score-a.score).slice(0,30)){
+      const model=refine(seed,candidates,points,w,h,focal);
+      if(model&&model.matches.length>=6&&Number.isFinite(model.rms))refined.push(model);
+    }
+    refined.sort((a,b)=>b.score-a.score);
+    const best=refined[0];if(!best)return fail('no_match');
+    const g=geometry(best.matches,points,w,h),rotationDeg=frameDistance(frame,best.frame),focalScale=best.focal/focal;
+    Object.assign(diagnostics,g,{rotationDeg,focalScale,inlierRatio:best.matches.length/points.length});
+    if(rotationDeg>maxCorrection||focalScale<.9||focalScale>1.1)return fail('excessive_correction',best);
+    if(!g.valid)return fail('weak_geometry',best);
+    const assignments=new Map(best.matches.map(m=>[m.i,m.j]));
+    for(const other of refined.slice(1)){
+      if(other.matches.length<best.matches.length-1||other.rms>Math.max(.9,best.rms*1.6))continue;
+      const distinct=other.matches.filter(m=>assignments.get(m.i)!==m.j).length;
+      if(distinct>=Math.max(2,other.matches.length*.25))return fail('ambiguous',best);
+    }
+    const ratio=best.matches.length/points.length;
+    const confidence=clamp(.30+.22*Math.min(1,(best.matches.length-4)/8)+.18*ratio+
+      .15*Math.exp(-best.rms*best.rms/4)+.15*Math.min(1,g.spread/.18),0,.99);
+    if(ratio<.4||best.rms>2||confidence<.68)return fail('low_confidence',best);
+    return {accepted:true,reason:'matched',confidence,frame:best.frame,focalScale,
+      matches:best.matches.map(m=>({id:candidates[m.j].id,x:points[m.i].x,y:points[m.i].y,errorPx:m.errorPx})),
+      inliers:best.matches.length,rmsPx:best.rms,diagnostics};
+  }
+  return {extract,solve,correctFrame,frameDistance};
+})();
+
+</script>
+<script>
+// A short, memory-only lease for a single image calibration. It never changes
+// the sensor feed or manual alignment. Times use the caller's monotonic clock.
+const VisionSession = (() => {
+  const defaults = {maxAgeMs:8000,maxMotionDeg:4,maxCaptureMotionDeg:1,maxLatencyMs:1500};
+  const copyFrame = frame => frame && {
+    right:frame.right.slice(),up:frame.up.slice(),forward:frame.forward.slice(),
+    az:frame.az,alt:frame.alt
+  };
+  function create(options={}){
+    const policy={...defaults,...options};
+    let sequence=0,pending=null,lease=null,status={phase:'idle',reason:'',result:null};
+    const snapshot = context => ({key:context.key,now:context.now,frame:copyFrame(context.frame)});
+    function clear(reason=''){
+      sequence++;pending=lease=null;
+      status={phase:reason?'fallback':'idle',reason,result:null};
+    }
+    const isCurrent = ticket => pending!==null && pending.ticket===ticket;
+    function fail(ticket,reason,result=null){
+      if(!isCurrent(ticket))return false;
+      pending=lease=null;status={phase:'fallback',reason,result};return false;
+    }
+    function mismatch(saved,context,maxAge,maxMotion){
+      if(!context.valid || saved.key!==context.key)return 'context_changed';
+      if(!Number.isFinite(context.now) || context.now<saved.now || context.now-saved.now>maxAge)return 'expired';
+      const movement=Pointing.frameDistance(saved.frame,context.frame);
+      if(!Number.isFinite(movement) || movement>maxMotion)return 'moved';
+      return '';
+    }
+    function begin(context){
+      clear();
+      if(!context.valid || !Number.isFinite(context.now) || !Number.isFinite(Pointing.frameDistance(context.frame,context.frame))){
+        status={phase:'fallback',reason:'not_ready',result:null};return null;
+      }
+      const ticket=sequence;
+      pending={...snapshot(context),ticket};status={phase:'working',reason:'',result:null};
+      return ticket;
+    }
+    // Refresh to the pose read in the video-frame callback, after checking that
+    // the phone did not move while waiting for that frame.
+    function capture(ticket,context){
+      if(!isCurrent(ticket))return false;
+      const reason=mismatch(pending,context,policy.maxLatencyMs,policy.maxCaptureMotionDeg);
+      if(reason)return fail(ticket,reason);
+      pending={...snapshot(context),ticket};return true;
+    }
+    function complete(ticket,result,context){
+      if(!isCurrent(ticket))return false;
+      const reason=mismatch(pending,context,policy.maxLatencyMs,policy.maxCaptureMotionDeg);
+      if(reason)return fail(ticket,reason);
+      if(!result || !result.accepted)return fail(ticket,result?.reason||'no_match',result);
+      // Defense at the integration boundary: an incomplete or non-finite
+      // solution must not reach the renderer, even if a solver reports success.
+      const correction=Pointing.frameDistance(pending.frame,result.frame);
+      if(!Number.isFinite(correction) || correction>12.00001 ||
+         !Number.isFinite(result.confidence) || result.confidence<.68 || result.confidence>1 ||
+         !Number.isInteger(result.inliers) || result.inliers<6 ||
+         !Number.isFinite(result.rmsPx) || result.rmsPx<0 || result.rmsPx>2 ||
+         !Number.isFinite(result.focalScale) || result.focalScale<.9 || result.focalScale>1.1){
+        return fail(ticket,'invalid_solution');
+      }
+      lease={key:pending.key,now:pending.now,prior:pending.frame,solved:copyFrame(result.frame),result};
+      pending=null;status={phase:'corrected',reason:'matched',result};return true;
+    }
+    function current(context){
+      if(!lease)return null;
+      const reason=mismatch({...lease,frame:lease.prior},context,policy.maxAgeMs,policy.maxMotionDeg);
+      if(reason){clear(reason);return null}
+      return lease;
+    }
+    return {begin,capture,complete,fail,clear,current,isCurrent,
+      get status(){return status},get policy(){return {...policy}}};
+  }
+  return {create};
+})();
+
+</script>
+<script>
+// Live perspective view. Image analysis is a separate, explicit one-shot
+// action. Pixels stay in temporary memory; no photo is saved or transmitted.
 const finderTarget=(()=>{
   const P=Pointing,feed=orientationFeed,dlg=$('finder'),view=$('view'),video=$('camera');
   const ctx=view.getContext('2d');
+  const vision=VisionSession.create();
   let az=0,alt=30,offset=0,fov=68,target=null,near=null,points=[],scene,objects,segments,labelsCN;
   let mode='manual',aligned=false,relative=false,tracking=false,stream=null,token=0;
   let clock,frame,drag,notice='',noticeTimer,scheduled=0;
+  let sensorAt=-Infinity,sensorSequence=0,captureJob=null,visionWork=null,visionExpiry;
   const lookup=id=>sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id);
   const fmt=x=>Math.round(x)+'°';
   const place=o=>compass(o.az)+' '+fmt(Math.round(o.az)%360)+' · '+tr('高度 ','Alt ')+fmt(o.alt);
   const frameNow=()=>tracking?feed.frame(offset):P.pose(-az,90+alt,0);
   const valid=o=>o&&o.alt>=0&&o.id!=='Sun';
+  function visionContext(){
+    return {
+      key:[token,site,lat,lon,instant,offset,fov,view.clientWidth,view.clientHeight,
+        video.videoWidth,video.videoHeight,window.screen?.orientation?.angle??window.orientation??0].join('/'),
+      now:performance.now(),frame:frameNow(),
+      valid:mode==='ar'&&!!stream&&tracking&&aligned&&dlg.open&&!document.hidden&&
+        video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0&&!video.paused
+    };
+  }
+  function releasePixels(work){
+    if(!work)return;
+    if(work.image?.data?.fill)work.image.data.fill(0);
+    work.image=null;
+    if(work.canvas){work.canvas.width=work.canvas.height=0;work.canvas=null}
+  }
+  function cancelVisionWork(){
+    if(captureJob){
+      clearTimeout(captureJob.timeout);
+      if(captureJob.kind==='video')video.cancelVideoFrameCallback?.(captureJob.id);
+      else cancelAnimationFrame(captureJob.id);
+      captureJob=null;
+    }
+    if(visionWork){
+      clearTimeout(visionWork.timer);cancelAnimationFrame(visionWork.apply);
+      releasePixels(visionWork);visionWork=null;
+    }
+    clearTimeout(visionExpiry);
+  }
+  function clearVision(reason='',onlyActive=false){
+    if(onlyActive&&!['working','corrected'].includes(vision.status.phase))return;
+    cancelVisionWork();vision.clear(reason);schedule();
+  }
+  function visionReason(reason){
+    const messages={
+      not_ready:['请先开启 AR 并校准方向','Enable AR and align the direction first'],
+      camera_not_ready:['相机画面未就绪','Camera frame is not ready'],
+      stale_sensor:['方向样本过旧，请轻微移动后重试','Orientation sample is old; move slightly and retry'],
+      frame_timeout:['未收到新的相机画面','No fresh camera frame arrived'],
+      context_changed:['视角、地点或时间已变化','View, location or time changed'],
+      view_changed:['画面尺寸或屏幕方向已变化','View size or screen orientation changed'],
+      calibration_changed:['手动校准或镜头视角已变化','Manual alignment or lens angle changed'],
+      moved:['手机已移动，请保持稳定后重试','Phone moved; hold steady and retry'],
+      expired:['修正或计算已超时，请重新识星','Correction or calculation expired; scan again'],
+      invalid_image:['无法读取有效相机像素','Could not read valid camera pixels'],
+      image_too_large:['画面超出本机处理范围','Frame exceeds the local processing limit'],
+      too_bright:['画面过亮，无法可靠识星','Frame is too bright for reliable star matching'],
+      too_few_points:['可用亮点不足','Too few usable light points'],
+      invalid_prior:['姿态先验无效，请校准','Invalid pose prior; align first'],
+      too_few_catalog_stars:['此视野内可匹配的星表目标不足','Too few catalog stars in this view'],
+      no_match:['未找到可靠的星点组合','No reliable star pattern found'],
+      weak_geometry:['星点分布不足以确定修正','Star geometry does not constrain a correction'],
+      ambiguous:['存在多个近似匹配','Several similar matches remain'],
+      low_confidence:['匹配置信评分不足','Match confidence score is too low'],
+      excessive_correction:['偏差超出原型允许范围','Correction exceeds the prototype limits'],
+      search_limit:['已达到本次计算上限','Local search limit reached'],
+      invalid_solution:['结果未通过完整性检查','Solution did not pass validation'],
+      processing_error:['本机计算失败','Local processing failed']
+    };
+    const pair=messages[reason]||messages.no_match;
+    return tr(pair[0],pair[1]);
+  }
+  function paintVision(){
+    $('visionPanel').hidden=mode!=='ar';
+    const state=vision.status,result=state.result;
+    $('visionSolve').disabled=state.phase==='working'||!visionContext().valid;
+    $('visionReset').hidden=!['working','corrected'].includes(state.phase);
+    $('visionStatus').dataset.state=state.phase;
+    let text=state.phase==='working'?tr('正在本机分析，请保持手机稳定…','Analyzing on this device; hold the phone steady…'):
+      state.phase==='corrected'?tr('图像辅助修正已启用 · 最多 8 秒','Image correction active · up to 8 seconds'):
+      state.phase==='fallback'?visionReason(state.reason)+' · '+tr('已回退方向估算','Using orientation estimates'):
+      tr('待识星 · 目前使用方向估算','Ready to scan · using orientation estimates');
+    if(result&&Number.isFinite(result.confidence))text+='\n'+tr('置信评分 ','Confidence score ')+Math.round(result.confidence*100)+'/100'+tr('（非概率）',' (not a probability)');
+    if(result&&Number.isInteger(result.inliers))text+=' · '+result.inliers+tr(' 颗匹配',' matched stars');
+    if(result&&Number.isFinite(result.rmsPx))text+=' · '+tr('残差 ','RMS ')+result.rmsPx.toFixed(2)+' px';
+    $('visionStatus').textContent=text;
+  }
+  function recognize(){
+    cancelVisionWork();
+    // Rebuild the catalog for the exposure attempt, not a historic map time.
+    setDate(Date.now(),true);
+    const initial=visionContext(),ticket=vision.begin(initial);
+    schedule();
+    if(ticket===null)return;
+    if(initial.now-sensorAt>1500){vision.fail(ticket,'stale_sensor');schedule();return}
+    const job={id:0,kind:'animation',timeout:0};captureJob=job;
+    const capture=()=>{
+      if(captureJob!==job||!vision.isCurrent(ticket))return;
+      clearTimeout(job.timeout);captureJob=null;
+      const current=visionContext();
+      if(!vision.capture(ticket,current)){schedule();return}
+      if(current.now-sensorAt>1500){vision.fail(ticket,'stale_sensor');schedule();return}
+      const geometry=P.coverGeometry(view.clientWidth,view.clientHeight,fov,video.videoWidth,video.videoHeight,480);
+      if(!geometry){vision.fail(ticket,'camera_not_ready');schedule();return}
+      const work={canvas:document.createElement('canvas'),image:null,timer:0,apply:0};
+      visionWork=work;
+      try{
+        work.canvas.width=geometry.width;work.canvas.height=geometry.height;
+        const pixels=work.canvas.getContext('2d',{willReadFrequently:true});
+        if(!pixels)throw Error('No canvas context');
+        // Read the rear video only. The overlay canvas and UI never enter the solver.
+        pixels.drawImage(video,geometry.sx,geometry.sy,geometry.sw,geometry.sh,0,0,geometry.width,geometry.height);
+        work.image=pixels.getImageData(0,0,geometry.width,geometry.height);
+        const stars=SkyImageCatalog(sky),prior=current.frame;
+        work.timer=setTimeout(()=>{
+          if(visionWork!==work||!vision.isCurrent(ticket)){releasePixels(work);return}
+          let result;
+          try{result=StarVision.solve({image:work.image,stars,frame:prior,focal:geometry.focal})}
+          catch{result={accepted:false,reason:'processing_error'}}
+          finally{releasePixels(work)}
+          // Yield once to let pending sensor and lifecycle events invalidate a
+          // solution computed while the main thread was occupied.
+          const solvedAt=performance.now(),sampleBeforeYield=sensorSequence;
+          const apply=()=>{
+            if(visionWork!==work)return;
+            // A new IMU event must reach JavaScript after the solve. Otherwise
+            // a moved phone could appear unchanged while computation blocked
+            // event delivery. Sparse-event browsers conservatively fall back.
+            if(result.accepted&&sensorSequence===sampleBeforeYield){
+              if(performance.now()-solvedAt<350){work.apply=requestAnimationFrame(apply);return}
+              visionWork=null;vision.fail(ticket,'stale_sensor');schedule();return;
+            }
+            visionWork=null;
+            const live=visionContext(),accepted=vision.complete(ticket,result,live);
+            if(accepted){
+              const lease=vision.current(live);
+              const remaining=lease?vision.policy.maxAgeMs-(live.now-lease.now):0;
+              visionExpiry=setTimeout(()=>{vision.current(visionContext());schedule()},Math.max(0,remaining)+1);
+            }
+            schedule();
+          };
+          work.apply=requestAnimationFrame(apply);
+        },0);
+      }catch{
+        releasePixels(work);visionWork=null;vision.fail(ticket,'invalid_image');schedule();
+      }
+    };
+    // Prefer a newly presented video frame. Older browsers use the latest
+    // decoded frame on the next display turn; exposure/IMU sync is approximate.
+    if(typeof video.requestVideoFrameCallback==='function'){
+      job.kind='video';job.id=video.requestVideoFrameCallback(capture);
+    }else job.id=requestAnimationFrame(capture);
+    job.timeout=setTimeout(()=>{
+      if(captureJob!==job)return;
+      cancelVisionWork();vision.fail(ticket,'frame_timeout');schedule();
+    },1500);
+  }
+  $('visionSolve').onclick=recognize;
+  $('visionReset').onclick=()=>clearVision();
   function message(text='',duration=0){
     clearTimeout(noticeTimer);notice=text;
     if(duration)noticeTimer=setTimeout(()=>message(),duration);
@@ -2387,7 +3027,7 @@ const finderTarget=(()=>{
             count++;
             for(let k=0;k<3;k++)centre[k]+=v[k];
           }
-          if(last&&last[2]>=0&&u>=0)segments.push([last,v]);
+          if(last&&last[2]>=0&&u>=0)segments.push([last,v,!!pattern.zh]);
           last=v;
         }
       }
@@ -2404,8 +3044,14 @@ const finderTarget=(()=>{
     const c=ctx,X=w/2,Y=h/2;
     c.setTransform(scale,0,0,scale,X*scale,Y*scale);c.clearRect(-X,-Y,w,h);
     frame=frameNow();
+    let correction=vision.current(visionContext());
+    if(correction){
+      const adjusted=StarVision.correctFrame(frame,correction.prior,correction.solved);
+      if(Number.isFinite(P.frameDistance(frame,adjusted)))frame=adjusted;
+      else{clearVision('invalid_solution');correction=null}
+    }
     const ready=mode==='manual'||(tracking&&aligned);
-    const f=P.focal(w,h,fov,stream?video.videoWidth:0,stream?video.videoHeight:0);
+    const f=P.focal(w,h,fov,stream?video.videoWidth:0,stream?video.videoHeight:0)*(correction?correction.result.focalScale:1);
     const project=v=>P.project(frame,v,f);
     const goal=lookup(target);
     $('findCity').textContent=cityName(site)+' · '+local().slice(11);
@@ -2413,22 +3059,27 @@ const finderTarget=(()=>{
     $('findMsg').textContent=notice||(!ready?tr('请点「校准」设置正北。','Calibrate to set true north.'):
       mode==='manual'?tr('拖动看星空，点体感跟随手机 · 请勿对准太阳','Drag to explore. Motion follows your phone. Avoid the Sun.'):
       frame.alt<0?tr('镜头朝下，请抬向天空。','Point the back of your phone above the horizon.'):
+      correction?tr('图像辅助修正 · 请勿对准太阳','Image-assisted positions · Avoid the Sun'):
       tr('按方向估算 · 请勿对准太阳','Estimated positions · Avoid the Sun'));
+    paintVision();
     points=[];near=null;
     if(ready){
       if($('lines').checked){
-        c.beginPath();
-        for(const [a,b] of segments){
-          const p=project(a),q=project(b);
-          if(p&&q){c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}
+        for(const chinese of [false,true]){
+          c.beginPath();
+          for(const [a,b,old] of segments){
+            if(old!==chinese)continue;
+            const p=project(a),q=project(b);
+            if(p&&q){c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}
+          }
+          c.lineWidth=1;c.strokeStyle=chinese?'#edc98dbb':stream?'#89cdff99':'#77b4ef70';c.stroke();
         }
-        c.lineWidth=1;c.strokeStyle=eastern?'#edc98dbb':stream?'#89cdff99':'#77b4ef70';c.stroke();
       }
       for(let i=0;i<360;i+=3){
         const a=project(P.direction(i,0)),b=project(P.direction(i+3,0));
         if(a&&b)line(c,a.x,a.y,b.x,b.y,'#69ddd3b0',1.5);
       }
-      const labels=[];
+      const labels=[],matched=new Set(correction?.result.matches?.map(m=>m.id));
       let best=Infinity;
       for(const {o,v} of objects){
         const p=project(v);
@@ -2443,8 +3094,9 @@ const finderTarget=(()=>{
         if(o.id==='Moon')c.drawImage($('phase'),x-r,y-r,2*r,2*r);
         else if(stream)ring(c,x,y,r+1,o.color+'df',1);
         else dot(c,x,y,r,o.color+(o.mag>4?'bc':'ff'));
+        if(matched.has(o.id))ring(c,x,y,9,'#8bffd4',1.6);
         if(o.id===target)ring(c,x,y,13,'#ffe198',2);
-        if(o.id===target||($('labels').checked&&(!o.vector||names[o.id])))labels.push({o,x,y:y+21});
+        if(o.id===target||($('labels').checked&&(!o.vector||names[o.id]||matched.has(o.id))))labels.push({o,x,y:y+21});
       }
       if($('labels').checked)for(const {name,v} of labelsCN){
         const p=project(v);
@@ -2505,6 +3157,7 @@ const finderTarget=(()=>{
     schedule();
   }
   function tune(open){
+    if(open)clearVision('calibration_changed',true);
     $('tuning').hidden=!open;
     dlg.querySelector('.findBottom').hidden=open;
     $('offset').value=P.delta(offset,0);$('lens').value=fov;
@@ -2515,6 +3168,7 @@ const finderTarget=(()=>{
     if(!tracking)return;
     const raw=feed.frame();
     if(Math.abs(raw.alt)>85){message(tr('方向接近垂直，请放低手机。','Lower the phone away from vertical.'),3500);return}
+    clearVision('calibration_changed',true);
     offset=P.delta(heading,raw.az);aligned=true;tune(false);
     message(tr('方位已校准','Heading calibrated'),2500);
   }
@@ -2522,9 +3176,9 @@ const finderTarget=(()=>{
   $('tuneDone').onclick=()=>tune(false);
   $('setNorth').onclick=()=>calibrate(0);
   $('setReference').onclick=()=>{const o=lookup(target);if(valid(o)&&o.alt<85)calibrate(o.az)};
-  $('offset').oninput=e=>{offset=+e.target.value;aligned=true;$('offsetVal').textContent=offset.toFixed(1)+'°';schedule()};
-  $('lens').oninput=e=>{fov=+e.target.value;$('fovVal').textContent=fmt(fov);schedule()};
-  $('resetTune').onclick=()=>{offset=0;aligned=!relative;fov=68;tune(true)};
+  $('offset').oninput=e=>{clearVision('calibration_changed',true);offset=+e.target.value;aligned=true;$('offsetVal').textContent=offset.toFixed(1)+'°';schedule()};
+  $('lens').oninput=e=>{clearVision('calibration_changed',true);fov=+e.target.value;$('fovVal').textContent=fmt(fov);schedule()};
+  $('resetTune').onclick=()=>{clearVision('calibration_changed',true);offset=0;aligned=!relative;fov=68;tune(true)};
   $('findPlace').onclick=()=>$('locationBtn').click();
   $('placeDialog').addEventListener('close',schedule);
   $('findSearch').onclick=()=>$('searchBtn').click();
@@ -2533,6 +3187,7 @@ const finderTarget=(()=>{
   $('unlock').onclick=()=>choose(null);
   $('aimName').onclick=()=>{if(target!==null)choose(target);else if(near)choose(near.id)};
   function stopVideo(){
+    clearVision();
     token++;
     if(stream)stream.getTracks().forEach(track=>track.stop());
     stream=null;video.srcObject=null;video.hidden=true;
@@ -2553,6 +3208,7 @@ const finderTarget=(()=>{
       manual(tr('没有方向数据，请检查权限或改用手机浏览器。可拖动手动寻星。','No sensor data. Check permissions or open in a mobile browser. Drag for manual mode.'));
       return;
     }
+    sensorAt=performance.now();sensorSequence++;
     if(!tracking){
       tracking=true;relative=sample.source==='relative';
       aligned=!relative||followSky.aligned;
@@ -2595,8 +3251,9 @@ const finderTarget=(()=>{
   $('manualMode').onclick=()=>manual();
   $('motionMode').onclick=()=>activate('motion');
   $('arMode').onclick=()=>activate('ar');
-  video.onresize=schedule;
-  window.screen?.orientation?.addEventListener?.('change',schedule);
+  video.onresize=()=>{clearVision('view_changed',true);schedule()};
+  window.screen?.orientation?.addEventListener?.('change',()=>{clearVision('view_changed',true);schedule()});
+  $('language').addEventListener('click',schedule);
   view.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return;
     view.setPointerCapture(e.pointerId);
@@ -2648,7 +3305,7 @@ const finderTarget=(()=>{
     if(dlg.open&&document.hidden)manual(tr('已暂停。请重新开启体感或 AR。','Paused. Tap Motion or AR to restart.'));
   });
   window.addEventListener('pagehide',()=>{if(dlg.open)manual()});
-  new ResizeObserver(schedule).observe(view);
+  new ResizeObserver(()=>{clearVision('view_changed',true);schedule()}).observe(view);
   return choose;
 })();
 
@@ -11260,9 +11917,11 @@ const Tradition=(()=>{
     const epoch=wall-zone*3600000;
     return {wall,epoch,local:lunar(wall),china:lunar(epoch+28800000)};
   }
-  function pillars(b){
+  function pillars(b,midnight=0){
     // Exact Li Chun and monthly jie in UTC+8, day boundary at local midnight.
-    const u=LunarUtil,day=b.local.getDayInGanZhi(),dm=day[0],hour=b.local.getTimeZhiIndex();
+    const dt=b.solar?.corrected??b.wall;
+    const localDay=midnight===1&&new Date(dt).getUTCHours()===23?lunar(dt+3600000):b.local;
+    const u=LunarUtil,day=localDay.getDayInGanZhi(),dm=day[0],hour=b.local.getTimeZhiIndex();
     const time=gan[(gan.indexOf(dm)*2+hour)%10]+zhi[hour];
     return [b.china.getYearInGanZhiExact(),b.china.getMonthInGanZhiExact(),day,time].map((pair,i)=>{
       const [g,z]=pair;
@@ -11726,11 +12385,11 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
   const num=(id,min,max,value='',required=false)=>'<input type="number" step="any" id="'+id+'" min="'+min+'" max="'+max+'" value="'+value+'" '+(required?'required':'')+'>';
   const longitude=id=>field(L('真太阳时 · 出生经度（选填）','Solar time · birth longitude (optional)'),num(id,-180,180));
   const solarHint=()=>note(L('东经填正数，西经填负数。留空采用钟表时间。填入后，八字日时与紫微用真太阳时，节气和行星仍用实际出生瞬间。','Positive east, negative west. Leave blank for civil time. Solar time adjusts BaZi day/hour and Zi Wei, preserving solar terms and planetary positions.'));
-  function correction(b){
+  function correction(b,midnight=0){
     if(!b.solar)return '';
     const {corrected,civil,meridian,equation,lon}=b.solar;
     const fmt=n=>(n>0?'+':'')+n.toFixed(1);
-    const before=T.pillars({...b,local:civil}),after=T.pillars(b);
+    const before=T.pillars({...b,solar:null,local:civil},midnight),after=T.pillars(b,midnight);
     const duo=p=>p.slice(2).map(q=>q.pair).join(' ');
     return block(L('真太阳时校正','Apparent solar time'),
       row(lon+'°',L('经度与时差 ','Meridian ')+fmt(meridian)+L(' 分，均时差 ',' min · equation of time ')+fmt(equation)+' min')+
@@ -12579,7 +13238,7 @@ const Vault=(()=>{
     };
     str(d.name,60);int(d.focus,0,4);int(d.kind,0,3);
     if(d.chart){
-      const c=d.chart;birth(c,c.offset);int(c.year,1901,2200);int(c.month,1,12);str(c.town,60);
+      const c=d.chart;birth(c,c.offset);if(c.midnight!==undefined)int(c.midnight,0,1);int(c.year,1901,2200);int(c.month,1,12);str(c.town,60);
     }
     if(d.home){
       const h=d.home;
@@ -12600,7 +13259,7 @@ const Vault=(()=>{
     const v=d.settings;
     int(v.room,-1,7);check(v.pin===''||/^(legacy|\d+)-\d+$/.test(v.pin));
     for(const r of [v,...Object.values(v.rooms)]){
-      int(r.light,0,3);int(r.phase,-1,4);int(r.person,0,d.family?.members.length||0);
+      if(r.office!==undefined)int(r.office,0,2);int(r.light,0,3);int(r.phase,-1,4);int(r.person,0,d.family?.members.length||0);
       for(const a of ['safe','noPlant','free'])int(r[a],0,1);
       if(r.scene){
         int(r.scene.v,0,1);check(Array.isArray(r.scene.items)&&r.scene.items.length===2);
@@ -12666,13 +13325,78 @@ const Cycles=(()=>{
     for(const line of lines)if(lines.some(v=>v.kin===line.hidden.kin))line.hidden=null;
     const [lower,upper]=triples(bits),use=cast.moves[0]<3?lower:upper,body=use===lower?upper:lower;
     const n=Math.floor(d/10);
-    return {lines,palace:tri[pal]+ph[pal],step,day,voids:zhi[10-2*n]+zhi[11-2*n],
+    const month=l.getMonthInGanZhiExact()[1],season=elements.indexOf(LunarUtil.WU_XING_ZHI[month]);
+    const clash=(a,b)=>mod(zhi.indexOf(a)-zhi.indexOf(b))===6;
+    for(const v of lines){
+      const [,z,e]=v.text;
+      v.signs=['旺相死囚休'[mod(elements.indexOf(e)-season,5)],clash(month,z)&&'月破',clash(day[1],z)&&'日冲',zhi[10-2*n]===z||zhi[11-2*n]===z?'旬空':''].filter(Boolean);
+      v.feedback=['比和','泄出','本克变','回头克','回头生'][mod(elements.indexOf(v.change.text[2])-elements.indexOf(e),5)];
+    }
+    const inner=triples(bits.slice(1,4).concat(bits.slice(2,5)));
+    const describe=i=>tri[i]+ph[i];
+    return {inner:inner.map(describe),later:describe(triples(after)[+(cast.moves[0]>=3)]),lines,palace:tri[pal]+ph[pal],step,day,voids:zhi[10-2*n]+zhi[11-2*n],
       body:tri[body]+ph[body],use:tri[use]+ph[use],interaction:FengShui.interaction(ph[body],ph[use])};
   }
   const terms='冬至 小寒 大寒 立春 雨水 惊蛰 春分 清明 谷雨 立夏 小满 芒种 夏至 小暑 大暑 立秋 处暑 白露 秋分 寒露 霜降 立冬 小雪 大雪'.split(' ');
   const ring=[1,8,3,4,9,2,7,6],gates='休生伤杜景死惊开',stars='蓬任冲辅英芮柱心';
   const gods=['值符','螣蛇','太阴','六合','白虎','玄武','九地','九天'];
   const nine=n=>mod(n-1,9)+1;
+  // Four lessons use a stem only for the first lower member. Branches are 子=0.
+  function transmissions(d,h,above,a,b){
+    const home=[2,4,5,7,5,7,8,10,11,1],stem=d%10,odd=stem%2,shift=above(0);
+    const branch=i=>elements.indexOf(LunarUtil.WU_XING_ZHI[zhi[i]]);
+    const day=Math.floor(stem/2),beats=(x,y)=>mod(x-y,5)===3;
+    const lessons=[a,above(a),b,above(b)].map((v,i)=>({base:v,top:above(v),lo:i?branch(v):day,hi:branch(above(v))}));
+    const rob=lessons.filter(x=>beats(x.lo,x.hi));
+    const clash=rob.length?rob:lessons.filter(x=>beats(x.hi,x.lo));
+    const dayTime=h%12>=3&&h%12<=8;
+    const guiren=zhi.indexOf((dayTime?'丑子亥亥丑子丑午卯卯':'未申酉酉未申未寅巳巳')[stem]);
+    const start=mod(guiren-shift),step=start>=5&&start<=10?-1:1;
+    const generals='贵人 螣蛇 朱雀 六合 勾陈 青龙 天空 白虎 太常 玄武 太阴 天后'.split(' ');
+    const gods=Array.from({length:12},(_,i)=>generals[mod(step*(i-start))]);
+    function result(method,first,second=above(first),last=above(second)){
+      return {method,dayTime,gods,chain:[first,second,last].map(i=>zhi[i]+'·'+gods[mod(i-shift)])};
+    }
+    if(!shift){
+      const punish=[3,10,5,0,4,8,6,1,2,9,7,11];
+      const first=clash[0]?.top??(odd?b:a);
+      let next=punish[first];
+      if(next===first)next=first===a?b:a;
+      let last=punish[next];
+      if(last===next||last===first)last=mod(next+6);
+      return result('伏吟',first,next,last);
+    }
+    if(shift===6&&!clash.length)return result('返吟·无依',[2,11,8,5][b%4],above(b),above(a));
+    function choose(group,method){
+      let pool=[...new Map(group.map(x=>[x.top,x])).values()];
+      if(pool.length===1)return result(method,pool[0].top);
+      const same=pool.filter(x=>x.top%2===odd);
+      if(same.length===1)return result(method+'·比用',same[0].top);
+      if(same.length)pool=same;
+      // Count conflicts from each occupied earth palace to its own branch, including lodged stems.
+      function depth(x){
+        let count=0;
+        for(let j=0;j<shift;j++){
+          const pos=mod(x.base+j);
+          const hit=e=>rob.length?beats(e,x.hi):beats(x.hi,e);
+          count+=Number(hit(branch(pos)));
+          home.forEach((v,k)=>{if(v===pos&&hit(Math.floor(k/2)))count++});
+        }
+        return count;
+      }
+      const order=x=>mod(x.base-2,3);
+      pool.sort((x,y)=>depth(y)-depth(x)||order(x)-order(y));
+      return result(method+'·涉害',pool[0].top);
+    }
+    if(clash.length)return choose(clash,(shift===6?'返吟·':'')+(rob.length?'重审':'元首'));
+    if(a===b)return result('八专',odd?mod(above(above(b))-2):mod(above(a)+2),above(a),above(a));
+    const far=lessons.slice(1).filter(x=>beats(x.hi,day));
+    const group=far.length?far:lessons.slice(1).filter(x=>beats(day,x.hi));
+    if(group.length)return choose(group,'遥克');
+    if(new Set(lessons.map(v=>v.top)).size<4)
+      return result('别责',odd?mod(b+4):above(home[(stem+5)%10]),above(a),above(a));
+    return odd?result('昴星',mod(9-shift),above(a),above(b)):result('昴星',above(9),above(b),above(a));
+  }
   function board(l){
     const term=l.getPrevJieQi(false).getName(),j=terms.indexOf(term);
     if(j<0)throw Error('term');
@@ -12695,7 +13419,8 @@ const Cycles=(()=>{
     const above=i=>mod(i+jiang-zhi.indexOf(hour[1]));
     const a=[2,4,5,7,5,7,8,10,11,1][d%10],b=d%12;
     const lessons=[a,above(a),b,above(b)].map((v,i)=>(i?zhi[v]:day[0])+'→'+zhi[above(v)]);
-    return {term,dir,start,yuan,hour,day,head,chief:'天'+stars[from],gate:gates[from]+'门',cells,centre:earth[5],jiang:zhi[jiang],lessons,
+    const shiftLabel=n=>['伏吟','','','','反吟','','',''][mod(n,8)];
+    return {ren:transmissions(d,h,above,a,b),starPattern:shiftLabel(at-from),gatePattern:shiftLabel(gate-from),term,dir,start,yuan,hour,day,head,chief:'天'+stars[from],gate:gates[from]+'门',cells,centre:earth[5],jiang:zhi[jiang],lessons,
       sky:[...zhi].map((_,i)=>zhi[above(i)]).join('')};
   }
   return {six,board};
@@ -12707,25 +13432,52 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
   const T=Tradition,H=Harmony;
   const dayNow=()=>local(Date.now()).slice(0,10);
   const civil=t=>T.lunar(Date.parse(t+'Z'));
-  function six(c){
+  function focusLine(x,k){
+    const keys=['世','父母','兄弟','子孙','妻财','官鬼','应'],want=keys[k];
+    const rows=x.lines.map((v,i)=>{
+      if(v.kin===want||v.role===want)return row((i+1)+' · '+want,v.text+' · '+v.signs.join(' · '));
+      if(v.hidden?.kin===want)return row((i+1)+' · 伏神',want+' '+v.hidden.text);
+      return '';
+    }).join('');
+    return rows||note(L('本盘未列出此类爻。','No matching line here.'));
+  }
+  function chooseLine(c,k){return focusLine(Cycles.six(c,civil(c.clock)),k)}
+  function six(c,focus=0){
+    const k=[0,5,6,4,1][focus];
     const l=civil(c.clock),x=Cycles.six(c,l);
     return block(L('六爻纳甲 · 京房八宫','Na Jia · eight palaces'),note(c.clock.replace('T',' ')+' · '+l.getMonthInGanZhiExact()+'月 · '+x.day+'日 · '+x.palace+' · '+['本宫','一世','二世','三世','四世','五世','游魂','归魂'][x.step]+' · '+L('旬空 ','Void ')+x.voids)+
-      x.lines.map((v,i)=>row((i+1)+' · '+v.spirit+' '+v.role,(c.rows[i]%2?'⚊ ':'⚋ ')+v.kin+' '+v.text+
-        (c.moves.includes(i)?' → '+v.change.kin+' '+v.change.text:'')+
+      field(L('用神 · 可按问题切换','Focus by question'),selectBox('lineFocus',L(['世 · 自身','父母 · 文书住所','兄弟 · 同辈','子孙 · 成果','妻财 · 资源','官鬼 · 事务','应 · 对方'],['Self','Documents / home','Peers','Output','Resources','Duties','Other']),k))+
+      '<div id="focusResult">'+focusLine(x,k)+'</div>'+
+      x.lines.map((v,i)=>row((i+1)+' · '+v.spirit+' '+v.role,(c.rows[i]%2?'⚊ ':'⚋ ')+v.kin+' '+v.text+' · '+v.signs.join(' · ')+
+        (c.moves.includes(i)?' → '+v.change.kin+' '+v.change.text+' · '+v.feedback:'')+
         (v.hidden?'<br>'+L('伏神 ','Hidden ')+v.hidden.kin+v.hidden.text:''))).reverse().join('')+
       note(L('从下往上读，世为自身，应为对方。按起卦钟表日期取日柱，零点换日，月柱按同名北京时间近似。','Read upwards. 世 self, 应 counterpart. Civil day starts at midnight, month approximated in China time.'))+
-      (c.moves.length===1?row(L('梅花 · 体用','Plum blossom'),L('体 ','Body ')+x.body+' · '+L('用 ','Use ')+x.use+' · '+['比和','体生用','体克用','用克体','用生体'][x.interaction])+note(L('动爻所在卦为用。对照互卦与之卦，分别记录过程和可能的改变。','The moving trigram is use. Compare inner and changed figures for process and change.')):''));
+      note(L('旺相休囚死按月支五行生克简列。月破与日冲单独标记，不据此断成败。','Relative strength follows month branch phase. Day and month clashes are separate prompts.'))+
+      (c.moves.length===1?row(L('梅花 · 体用','Plum blossom'),L('体 ','Body ')+x.body+' · '+L('用 ','Use ')+x.use+' · '+['比和','体生用','体克用','用克体','用生体'][x.interaction])+
+      row(L('互卦 · 下 / 上','Inner · lower / upper'),x.inner.join(' / '))+
+      row(L('变后之用','Changed use'),x.later+' · '+['比和','体生用','体克用','用克体','用生体'][FengShui.interaction(x.body[1],x.later[1])])+note(L('动爻所在卦为用。对照互卦与之卦，分别记录过程和可能的改变。','The moving trigram is use. Compare inner and changed figures for process and change.')):''));
+  }
+  function qiDetail(x){
+    const doors=L(['休整','培育','摩擦','保密','展示','收尾','意外','沟通'],['Rest','Cultivate','Friction','Privacy','Show','Close','Surprise','Open']);
+    const stars=L(['探索','耐心','行动','协作','呈现','修补','表达','判断'],['Explore','Patience','Action','Support','Present','Repair','Express','Judge']);
+    const patterns=[x.starPattern&&'九星'+x.starPattern,x.gatePattern&&'八门'+x.gatePattern].filter(Boolean);
+    return row(L('星门格局','Board patterns'),patterns.join(' · ')||L('星门均非伏反吟','No full return or opposition'))+
+      fold(L('逐宫阅读 · 星与门','Stars and doors'),x.cells.map(v=>row(v.p+' · '+v.star+' '+v.gate,
+        stars['蓬任冲辅英芮柱心'.indexOf(v.star[1])]+(v.star.includes('禽')?L(' / 统筹',' / Coordinate'):'')+' · '+doors['休生伤杜景死惊开'.indexOf(v.gate[0])])).join('')+
+        note(L('伏吟指归本宫，反吟指到对宫。用作复核惯性与变化的线索。','Return to original or opposite sectors suggests reviewing repetition and changes.')));
   }
   function boards(time){
     const x=Cycles.board(civil(time));
     return block(L('奇门遁甲 · 时家转盘','Qi Men · rotating board'),'<p class="insight">'+x.term+' · '+x.day+'日 '+x.hour+'时 · '+(x.dir>0?'阳遁':'阴遁')+x.start+'局 · '+'上中下'[x.yuan]+'元 · 旬首遁'+x.head+'</p>'+
-      row(L('值符 / 值使','Chief / envoy'),x.chief+' / '+x.gate)+
+      qiDetail(x)+row(L('值符 / 值使','Chief / envoy'),x.chief+' / '+x.gate)+
       '<div class="qBoard">'+[4,9,2,3,5,7,8,1,6].map(p=>{
         const v=x.cells.find(c=>c.p===p);
         return '<div><b>'+p+' · '+(v?v.god:'中宫')+'</b><br>'+(v?v.star+' '+v.gate+'<br>'+v.sky+' / '+v.ground:x.centre)+'</div>';
       }).join('')+'</div>'+note(L('拆补法按交节与五日符头定三元。上南下北，中五寄坤，末行天盘 / 地盘。','Solar terms and five-day cycles. South up, centre lodged in Kun. Sky / Earth stems.')))+
       block(L('大六壬 · 天地盘与四课','Da Liu Ren · four lessons'),row(L('月将','Monthly general'),x.jiang)+row(L('地盘','Earth'),T.zhi)+row(L('天盘','Sky'),x.sky)+row(L('四课','Lessons'),x.lessons.join('　'))+
-        note(L('中气换将，月将加时，从日干寄宫与日支取课。未推三传及天将。','Monthly general changes at principal terms. Four lessons only, without the transmissions or generals.')));
+        row(L('三传 · 初中末','Three transmissions')+' · '+x.ren.method,x.ren.chain.join(' → '))+
+        fold(L('十二天将 · ','Generals · ')+(x.ren.dayTime?'昼贵':'夜贵'),x.ren.gods.map((v,i)=>row(T.zhi[i]+' → '+x.sky[i],v)).join(''))+
+        note(L('中气换将，卯至申为昼，贵人临亥至辰顺排。三传为实验规则，涉害含寄干，同深按孟仲季再按课序。','Principal terms change the general. Daytime Mao–Shen. Experimental transmissions include lodged stems, then season order and lesson order.')));
   }
   function timing(){
     const t=local(Date.now()+hr*(8-zone));
@@ -12752,13 +13504,15 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
     }
     const b=T.birth(date+'T12:00',zone),p=T.pillars(b),fest=[...l.getFestivals(),...l.getSolar().getFestivals(),l.getJieQi()].filter(Boolean);
     const flow=chart?H.cycles(chart).list.find(v=>v.from<=+date.slice(0,4)&&v.to>=+date.slice(0,4)):null;
+    const fav=chart&&H.pattern(chart.p).primary;
+    const daily=H.phases.indexOf(p[2].wx[0]);
     const personal=chart?row(L('大运概览','Decade'),flow?.pair||'—')+
       [0,1,2].map((i)=>row(L(['流年','流月','流日'][i],['Year','Month','Day'][i]),p[i].pair+' · '+p[i].wx+' · '+LunarUtil.SHI_SHEN[chart.p[2].pair[0]+p[i].pair[0]])).join('')+
-      row(L('今日配色','Colour note'),H.phases[H.pattern(chart.p).primary]+' · '+L('试用已有同色物品，检查窗边反光。','Try a matching item and check glare.')):'';
+      row(L('今日配色','Colour note'),L('本命底色 ','Natal ')+H.phases[fav]+' · '+L('流日点缀 ','Day stem ')+H.phases[daily]+'<br>'+L(['青绿或木纹','暖橙或砖红','砂色或米黄','银灰或素白','靛蓝或深灰'],['Sage or wood','Amber or red','Sand or ochre','Silver or white','Indigo or slate'])[daily]+L('，先试用现有小物。',' · reuse a small item.')):'';
     return block(esc(cityName(site))+' · '+zoneName(),'<strong>'+date+'　'+fest.join(' · ')+'</strong>'+row(L('日出 / 日落','Sunrise / set'),event(1)+' / '+event(-1))+
       row(L('正午月相','Noon Moon'),phaseName(A.MoonPhase(t))+' · '+Math.round(A.Illumination('Moon',t).phase_fraction*100)+'%')+targets+
       note(best?L('观测目标取最长天文黑夜的中点，未考虑云层与遮挡。','Targets at mid-darkness. Clouds and obstructions excluded.'):L('当晚没有天文黑夜。','No astronomical night.'))+
-      btn('remind',L('导出日历提醒','Export reminder')),'hero')+
+      (best?btn('remind',L('导出日历提醒','Export reminder')):note(L('请换一天再导出观星提醒。','Choose a different night for reminders.'))),'hero')+
       block(L('个人日历 · 当地正午','Daily chart · local noon'),personal||btn('toChart',L('排盘后查看流日','Add chart for daily links')))+
       block(L('节气与黄历','Solar terms & almanac'),almanac(date));
   }
@@ -12771,20 +13525,32 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
   }
   function eventFile(date){
     const start=fromLocal(date+'T12:00'),best=intervals(nightPlan(start,obs),false).sort((a,b)=>(b.end-b.start)-(a.end-a.start))[0];
-    const ms=best?(best.start+best.end)/2:start;
+    if(!best)return;
+    const ms=(best.start+best.end)/2;
     const utc=x=>new Date(x).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
     const l=civil(date+'T12:00');
     const info=[...l.getFestivals(),l.getJieQi(),L('星野','Star Atlas'),best?L('观星','Stargazing'):L('日历','Calendar')].filter(Boolean).join(' ');
-    const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Star Atlas//Calendar//EN','BEGIN:VEVENT','UID:'+Date.now()+'@star-atlas.local','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(ms),'DTEND:'+utc(ms+1800000),'SUMMARY:'+info,'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Star Atlas','END:VALARM','END:VEVENT','END:VCALENDAR',''];
+    const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Star Atlas//Calendar//EN','BEGIN:VEVENT','UID:'+Date.now()+'@star-atlas.local','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(ms),'DTEND:'+utc(Math.min(best.end,ms+1800000)),'SUMMARY:'+info,'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Star Atlas','END:VALARM','END:VEVENT','END:VCALENDAR',''];
     const a=document.createElement('a');a.download=date+'.ics';a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }
   function scan(date){
+    const {chart}=read(),model=chart&&H.pattern(chart.p);
     const item=$('eventType').selectedOptions[0].textContent,out=[];
     for(let i=0;i<14;i++){
       const day=T.stamp(Date.parse(date+'T12:00Z')+i*86400000).slice(0,10);
       if(day>='2100')break;
       const l=civil(day+'T12:00');
-      if(l.getDayYi().includes(item)&&!l.getDayJi().includes(item))out.push(row(day,l.getDayInGanZhi()+' · '+l.getZhiXing()+'日'));
+      if(l.getDayYi().includes(item)&&!l.getDayJi().includes(item)){
+        const pair=l.getDayInGanZhi(),notes=[];
+        if(chart){
+          const clashes=[0,2].filter(j=>T.mod(T.zhi.indexOf(pair[1])-T.zhi.indexOf(chart.p[j].pair[1]))===6);
+          const aligned=H.phases[model.primary]===LunarUtil.WU_XING_GAN[pair[0]];
+          if(aligned)notes.push(L('日干与参考五行一致','Matching day phase'));
+          clashes.forEach(j=>notes.push(j?L('冲本命日支','Day clash'):L('冲本命年支','Year clash')));
+          notes.unshift(clashes.length?L('宜项与命盘有分歧','Mixed'):aligned?L('两项呼应','Aligned'):L('仅黄历匹配','Calendar match'));
+        }
+        out.push(row(day,[pair,l.getZhiXing()+'日',...notes].join(' · ')));
+      }
     }
     $('dateMatches').innerHTML=out.join('')||note(L('没有匹配日期。','No dates found.'));
   }
@@ -12817,7 +13583,7 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
     return block(L('出生时辰对比 · 当地钟表','Birth hour comparison'),
       note(c.date.slice(0,10)+L(' · 每个时辰取中点，沿用原时区及经度。子时取当日 00:00，另列 23:00。',' · Midpoints with original offset and longitude. Includes 23:00 separately.'))+
       Array.from({length:13},(_,i)=>{
-        const hour=String(Math.min(i*2,23)).padStart(2,'0')+':00',b=Dwelling.birth(c.date.slice(0,11)+hour,c.offset,c.lon),p=T.pillars(b),q=T.ziwei(b.local,z,c.year,c.month);
+        const hour=String(Math.min(i*2,23)).padStart(2,'0')+':00',b=Dwelling.birth(c.date.slice(0,11)+hour,c.offset,c.b.solar?.lon),p=T.pillars(b,c.midnight),q=T.ziwei(b.local,z,c.year,c.month);
         return row(hour,p.map(v=>v.pair).join(' ')+' · '+L('候选 ','Palette ')+H.phases[H.pattern(p).primary]+'<br>'+L('命宫 ','Life ')+T.zhi[q.soul]+' · '+(q.palaces[q.soul].main.join(' ')||'—'));
       }).join(''));
   }
@@ -12864,7 +13630,7 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
     }
     if($('dailyDate').validity.valid&&$('dailyDate').value)(action==='scanDays'?scan:eventFile)($('dailyDate').value);
   }
-  return {click,boards,six,timing,datesPage,calendar,pairs,pairResult,hours,askPage};
+  return {click,boards,six,chooseLine,timing,datesPage,calendar,pairs,pairResult,hours,askPage};
 }
 
 </script>
@@ -13017,18 +13783,18 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   const legend=()=>L(['原木、青绿 · 木纹和棉麻','陶红、暖橙 · 小面积暖光','米色、砂岩 · 亚麻和哑光陶面','素白、银灰 · 拉丝金属或浅色布面','墨蓝、灰蓝 · 水纹织物'],['Green · wood grain and linen','Terracotta · a small warm light','Sand · linen and matte clay','White · brushed metal or pale fabric','Navy · wave-pattern textiles']);
   const phases=list=>list.map(phase).join(' · ')||L('暂不取向','No preference');
   const theme=(n)=>L(['扶抑偏弱','扶抑居中','扶抑偏强'][n+1],['Less support','Mixed','More support'][n+1]);
-  const empty=()=>({room:-1,pin:"",rooms:{},phase:-1,light:0,safe:0,free:0,noPlant:0,person:0});
+  const empty=()=>({room:-1,pin:"",rooms:{},phase:-1,light:0,safe:0,free:0,office:0,noPlant:0,person:0});
   let cfg=empty(),tab=0,selected=6,filter=0;
   const pinKey=()=>cfg.pin||'r'+cfg.room;
   function rememberRoom(){
-    const {phase,person,light,safe,free,noPlant,scene}=cfg;
-    cfg.rooms[pinKey()]={phase,person,light,safe,free,noPlant,scene};
+    const {phase,person,light,safe,free,office,noPlant,scene}=cfg;
+    cfg.rooms[pinKey()]={phase,person,light,safe,free,office,noPlant,scene};
   }
   function switchRoom(i){
     rememberRoom();
     const m=advanced.context().marks[i-8];
     cfg.room=m?m.type:i;cfg.pin=m?.uid||'';
-    Object.assign(cfg,{phase:-1,person:0,light:0,safe:0,free:0,noPlant:0,scene:null},cfg.rooms[pinKey()]);
+    Object.assign(cfg,{phase:-1,person:0,light:0,safe:0,free:0,office:0,noPlant:0,scene:null},cfg.rooms[pinKey()]);
   }
   let following=null;
   function state(){
@@ -13121,6 +13887,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       choose('light',L('现场光线','Observed light'),L(['按窗向估算','有直射','光线较暗','明亮散射光'],['Use window estimate','Direct sun','Dim','Bright indirect']))+
       choose('safe',L('儿童或宠物','Children or pets'),L(['常规','活动范围内'],['Standard','Within reach']))+
       choose('free',L('购置偏好','Purchases'),L(['给出备选','只用现有物品'],['Show options','Reuse only']))+
+      choose('office',L('桌面用途','Desk use'),L(['居家','书房学习','办公工位'],['Home','Study','Office']))+
       choose('noPlant',L('绿植','Plants'),L(['散射光时可选','不要绿植'],['If indirect light','No plants']))+'</div>'+
       note(L('更改即更新。窗向估算只适用于已测房间。只有确认明亮散射光且未勾选限制时才推荐绿植。','Updates immediately. Sun estimate applies only to the submitted room. Plants require confirmed indirect light and no exclusions.')),'hero');
   }
@@ -13151,11 +13918,15 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     if(flight&&[flight.monthly,flight.annual].some(n=>[2,5].includes(n)))checks.push(L('所看宫位年星或月星遇二黑、五黄。仅作整理提醒，不为此移动重家具。','A two or five appears in this period. Treat it as a tidying prompt only.'));
     if(!checks.length)checks.push(L('在现有信息里没有明显分歧。缺少的资料不参加判断。','No clear disagreement in the supplied information. Missing inputs are omitted.'));
     return block(name+' · '+phase(target),'<div class="tone" style="--tone:'+hues[target]+'">'+legend()[target]+'</div>'+note(method)+why+zi+
+      row(L('随身小物','Personal accent'),legend()[target]+' · '+L('可选已有的笔记本、卡套或布袋。','Reuse a notebook, card holder or bag.'))+
+      (cfg.office?row(cfg.office===2?L('办公室','Office'):L('书房','Study'),(cfg.office===2?
+        L('工位边界内放一件低矮小物，避开共享桌面、屏幕和散热口。','One low item inside your work area. Keep shared surfaces, screens and vents clear.'):
+        L('保留整块阅读区，笔筒放惯用手一侧。','Keep a clear reading area, pen holder on your dominant side.'))+' '+L(s.picks.at(-1).tip,s.picks.at(-1).placement)):'')+
       row(L('家具与动线','Furniture'),furniture()[room])+row(L('光线','Light'),where+light)+
       row(L('方位参考','Sector'),place+(flight?'<br>'+L('年星 ','Year ')+flight.annual+L(' · 月星 ',' · Month ')+flight.monthly+' · '+advanced.themes()[flight.monthly]:''))+
       (chart?row(L('个人方位','Personal'),s.gua.name+' · '+F.sectors.filter(v=>v.east===s.gua.east).map(g=>compass(g.az)).join(' / ')):'')+
       (home?row(L('宅向','Facing'),compass(home.face.az)+' '+home.face.az+'° · '+home.seat.gua.name+L('宅',' house')):'')
-    )+block(L('摆件与零购置替代','Decor and reuse'),s.picks.map(d=>mini(d)+note([L('房间及配色匹配','Room & palette'),...L(['常用空间','家庭或飞星提示优先简洁','紫微主题偏静','暗处补光','散射光适配'],['Primary use','Simpler family / star preference','Quiet Zi Wei theme','Task light','Indirect light']).filter((_,i)=>s.reasons(d)[i])].join(' · '))).join('')+
+    )+block(L('摆件与零购置替代','Decor and reuse'),s.picks.map(d=>mini(d)+note([s.reasons(d).some(Boolean)?L('多项适合','Extra match'):L('基本适合','Basic match'),L('房间及配色匹配','Room & palette'),...L(['常用空间','家庭或飞星提示优先简洁','紫微主题偏静','暗处补光','散射光适配'],['Primary use','Simpler family / star preference','Quiet Zi Wei theme','Task light','Indirect light']).filter((_,i)=>s.reasons(d)[i])].join(' · '))).join('')+
       note(L('五行按示例材质与颜色归类。优先复用现有物品，居住安全与通行优先。','Phases reflect materials and colours. Reuse items first and keep routes clear.')))+
       block(L('多体系合参 · 如何取舍','Resolving differences'),checks.map(v=>'<p>'+v+'</p>').join('')+
       '<div class="insight">'+L('先试三天。只改一处，早晚比较眩光、动线和使用者感受，再决定是否保留。','Trial one change for three days. Compare glare, movement and comfort morning and night.')+'</div>');
@@ -13244,7 +14015,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   function snapshot(){
     state();const {chart,home,focus}=read(),includePhoto=!!$('keepPlan')?.checked;
     rememberRoom();return {time:Date.now(),kind:+$('profileType').value,focus,settings:{...cfg},
-      chart:chart?{date:chart.date,offset:chart.offset,female:chart.female,town:chart.town,year:chart.year,month:chart.month,lon:chart.b.solar?.lon}:null,
+      chart:chart?{date:chart.date,offset:chart.offset,female:chart.female,town:chart.town,year:chart.year,month:chart.month,lon:chart.b.solar?.lon,midnight:chart.midnight||0}:null,
       home:home?{period:home.period,siteName:home.siteName,latitude:home.latitude,longitude:home.longitude,offset:home.offset,date:home.date,room:home.room,facing:home.facing,windowAz:home.windowAz}:null,
       family:home?advanced.snapshot(includePhoto):null};
   }
@@ -13298,7 +14069,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       '<button class="gold" type="submit">'+L('保存为新档案','Save new profile')+'</button></form>'+
       btn('backupVault',L('导出本次加密备份','Encrypt & export session'))+
       field(L('选择 .atlas 备份','Select an .atlas backup'),'<input type="file" id="vaultFile" accept=".atlas,application/json">')+btn('importVault',L('解密并导入','Decrypt & import'))+
-      note(L('解锁、覆盖或导入前在上方填写口令。忘记口令无法恢复。旧档案需填入口令并覆盖才会加密。解锁后可点清空本次输入。手记、PDF 不加密。','Enter the password above before unlock, replace or import. No password recovery. Overwrite legacy entries with a password to encrypt. Clear session when done. Journal and PDF stay unencrypted.'))+
+      note(L('解锁、覆盖或导入前在上方填写口令。忘记口令无法恢复。旧档案需填入口令并覆盖才会加密。解锁后可点清空本次输入并重置地点。手记、PDF 不加密。','Enter the password above before unlock, replace or import. No password recovery. Overwrite legacy entries with a password to encrypt. Clear and reset location when done. Journal and PDF stay unencrypted.'))+
       '<p id="profileMsg"  role="status"></p>'+note(L('档案只保存在本机此浏览器。清除网站数据将删除档案。共享设备请勿保存隐私资料。','Local to this browser. Clearing site data removes profiles. Avoid saving private details on shared devices.')),'hero')+
       block(L('我的档案','Profiles'),'<div id="savedProfiles"></div>')+
       block(L('导出本次报告','Export current reading'),note(L('报告包括本次命盘、合参、卦象、家庭成员与布局。选中下方选项才会带上户型原图。','Includes chart, synthesis, casts, members and layout. The original floor plan is opt-in.'))+
@@ -13306,7 +14077,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
         btn('previewReport',L('预览报告','Preview'))+btn('downloadReport',L('下载 PDF','Download PDF'),'gold')+
         btn('printReport',L('打印 / 存为 PDF','Print / Save PDF'))+'<p id="pdfMsg" role="status"></p>')+
       block(L('居住体验','Home trial'),'<textarea id="trialText" maxlength="1000" placeholder="'+L('调整了什么？三天后比较动线、反光与舒适度。','Compare movement, glare and comfort after three days.')+'"></textarea>'+btn('logTrial',L('保存到明文手记','Save unencrypted note'))+'<p id="trialMsg"></p>')+
-      btn('forget',L('清空本次输入','Clear session'))+'<div id="paper" hidden></div>';
+      btn('forget',L('清空本次输入并重置地点','Clear and reset location'))+'<div id="paper" hidden></div>';
   }
   function paper(){
     const el=$('paper'),s=state();
@@ -13364,8 +14135,322 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     repaint();
     if(action==='usePhase')window.scrollTo(0,0);
   }
+  function removeMember(index){
+    // Member zero is always the main chart. Only shift higher member indexes.
+    for(const v of [cfg,...Object.values(cfg.rooms)]){
+      if(v.person===index+1)v.person=0;
+      else if(v.person>index+1)v.person--;
+    }
+    following=null;
+  }
   function reset(){following=null;cfg=empty();tab=0}
-  return {mount,state,layout,mine,click,change,list,depth,summary,reset};
+  return {removeMember,mount,state,layout,mine,click,change,list,depth,summary,reset};
+}
+
+</script>
+<script>
+// Photos and observations never leave this module via a network request.
+function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField,read,save,go,almanac,studio,advanced,plus,clear}){
+  const T=Tradition,H=Harmony;
+  const timeNow=()=>local(Date.now()),dayNow=()=>timeNow().slice(0,10);
+  const section=k=>btn('route:'+k,labels()[k]);
+  const labels=()=>Object.fromEntries(Object.entries({
+    photo:['照片识星','Match photo'],timeline:['时间轴','Timeline'],searchAll:['全局搜索','Search'],
+    today:['今日','Today'],settings:['设置','Settings'],sky:['星图','Sky'],stars:['星宿','Mansions'],
+    chart:['命盘','Chart'],hours:['时辰对比','Hours'],pairs:['合盘','Pairs'],layout:['智能布局','Layout'],
+    home:['风水','Home'],oracle:['问卜','Oracle'],timing:['奇门六壬','Qi Men'],daily:['个人日历','Calendar'],
+    mine:['档案','Profiles'],library:['典籍','Library'],assistant:['解读助手','Assistant']
+  }).map(([k,v])=>[k,L(...v)]));
+  const pref=k=>{try{return Number(localStorage.getItem('atlas.ui.'+k))||0}catch{return 0}};
+  const prefs={start:pref('start'),look:pref('look'),short:pref('short'),lock:pref('lock'),fav:pref('fav')};
+  const routes=['sky','today','photo','stars','chart','timeline','layout','oracle','daily','library','assistant','mine'];
+  let lastAction=Date.now(),photoJob=0;
+  function theme(){
+    if(typeof document.querySelector==='function')setRedMode(prefs.look===3);
+    document.documentElement.setAttribute?.('data-look',['night','day','ink','ruby'][prefs.look]||'night');
+    document.documentElement.setAttribute?.('data-level',prefs.short?'brief':'full');
+  }
+  function settings(){
+    const item=(k,n,options)=>field(n,selectBox('pref_'+k,options,prefs[k]));
+    return block(L('界面与隐私','Display and privacy'),
+      item('start',L('启动画面','Start on'),L(['观星','今日首页'],['Sky','Today']))+
+      item('look',L('主题','Theme'),L(['深空','浅色','青瓷国风','夜间红光'],['Deep sky','Light','Celadon','Red']))+
+      item('fav',L('今日快捷入口','Favourite'),routes.map(k=>labels()[k]))+
+      item('short',L('综合解读','Reading'),L(['专业详读','简明摘要'],['Full','Brief']))+
+      item('lock',L('空闲后自动清空本次资料','Clear session when idle'),L(['关闭','5 分钟','15 分钟','30 分钟'],['Off','5 min','15 min','30 min']))+
+      note(L('启用后到时清除本次输入并重置观测地，未保存内容会丢失。已保存档案保留，明文档案不会自动加密。','Idle clearing discards unsaved data and resets the site. Saved records remain. Only password-protected records need a password to reopen.'))+
+      btn('forget',L('立即清空本次资料','Clear current session'))+
+      '<p id="prefMsg" role="status"></p>')+glossary();
+  }
+  function preference(el){
+    const k=el.id.slice(5);
+    if(!Object.hasOwn(prefs,k))return;
+    prefs[k]=+el.value;theme();lastAction=Date.now();
+    try{localStorage.setItem('atlas.ui.'+k,String(prefs[k]));$('prefMsg').textContent=L('偏好已保存。','Saved.')}
+    catch{$('prefMsg').textContent=L('本次有效。','This session only.')}
+  }
+  const dictionary=[
+    ['方位角','Azimuth','从真北顺时针量，东为 90°。','Clockwise from north, east is 90°.'],
+    ['高度角','Altitude','地平线为零，天顶为 90°。','Zero at the horizon and 90° overhead.'],
+    ['星等','Magnitude','数值越小，天体看起来越亮。','Smaller magnitudes denote brighter objects.'],
+    ['距星','Anchor','本项目划分宿界时选用的参考恒星。','A reference star used for a mansion boundary.'],
+    ['真太阳时','Apparent solar time','按经度与均时差调整的太阳钟。','Solar clock adjusted for longitude and equation of time.'],
+    ['日主','Day master','日柱的天干，十神关系的参照。','Day stem used as the reference for relationships.'],
+    ['月令','Month branch','八字月柱地支，按节令划分。','Month branch determined by solar terms.'],
+    ['大运','Decade','按本页起运规则排列的十年分段。','Ten-year segments following the selected conventions.'],
+    ['四化','Four changes','禄、权、科、忌是按天干分配的四种象征。','Four symbolic changes assigned by stem.'],
+    ['飞星','Flying stars','按时序在九宫中移动的数字，不对应天空中的恒星。','Numbers assigned to sectors, distinct from observed stars.'],
+    ['用神','Focus','六爻里按问题选取的关系类别。八字里指平衡线索。','A line category for a question, or a balancing theme in BaZi.'],
+    ['三传','Three transmissions','大六壬从四课引出的初、中、末三个位置。','Three successive positions derived from four lessons.']
+  ];
+  function glossary(filter=''){
+    return block(L('术语速查 · 点开阅读','Glossary'),dictionary.filter(v=>v.join(' ').toLowerCase().includes(filter)).map(([zh,en,a,b])=>fold(zh+' · '+en,note(L(a,b)))).join(''));
+  }
+  const savedStars=new Set();
+  try{
+    const raw=JSON.parse(localStorage.getItem('atlas.favourites')||'[]');
+    if(Array.isArray(raw))for(const id of raw)if(typeof id==='string')savedStars.add(id);
+  }catch{}
+  const objectFor=id=>sky.planets.find(o=>String(o.id)===id)||catalog.find(o=>String(o.id)===id);
+  function favourite(id){
+    if(!objectFor(id))return;
+    if(savedStars.has(id))savedStars.delete(id);else savedStars.add(id);
+    try{localStorage.setItem('atlas.favourites',JSON.stringify([...savedStars]));return true}
+    catch{return false}
+  }
+  function starLink(o){
+    const on=savedStars.has(String(o.id));
+    return '<span class="starLink">'+btn('lookup:'+o.id,esc(o.name))+
+      '<button type="button" data-act="favourite:'+o.id+'" aria-pressed="'+on+'" aria-label="'+
+        L('收藏 ','Favourite ')+esc(o.name)+'">'+(on?'★':'☆')+'</button></span>';
+  }
+  function favourites(){
+    const list=[...savedStars].map(objectFor).filter(Boolean);
+    return list.length?block(L('收藏天体','Favourite objects'),list.map(starLink).join('')):'';
+  }
+  function results(value){
+    const q=value.trim().toLowerCase(),match=v=>v.toLowerCase().includes(q);
+    const links=Object.entries(labels()).filter(([k,v])=>match(k+' '+v)).map(([k])=>section(k)).join('');
+    const stars=q?matchingObjects(value).slice(0,10).map(starLink).join(''):'';
+    const things=q?Decor.filter(d=>match(d.zh+' '+d.en)).map(d=>btn('lookupItem:'+d.id,L(d.zh,d.en))).join(''):'';
+    const books=q?classicChanges.map((c,i)=>match(c[1])?btn('read:'+i,c[1]):'').join(''):'';
+    const groups=q?oldFigures.map((f,i)=>match(f.zh+' '+f.name)?btn('focusGroup:'+i,esc(f.name)):'').filter(Boolean).slice(0,12).join(''):'';
+    return favourites()+block(L('功能、天体、星官、摆件和卦名','Tools, sky, objects & texts'),(links+stars+groups+things+books)||note(L('请换一个词。','Try another word.')))+glossary(q);
+  }
+  function searchAll(){
+    return note(L('搜索天体，点 ☆ 添加到本机收藏。','Search an object and tap ☆ to keep it on this device.'))+field(L('搜索星野','Search Star Atlas'),'<input type="search" id="globalQuery" autocomplete="off">')+'<div id="foundAll">'+results('')+'</div>';
+  }
+  // Associate line endpoints to nearby catalog stars. This is not an IAU boundary test.
+  function belongs(star,groups){
+    return groups.filter(g=>g.paths.some(path=>path.some(v=>v.reduce((s,x,i)=>s+x*star.vector[i],0)>Math.cos(.03*rad))));
+  }
+  const describeStar=(star,at=new Date(instant))=>{
+    const old=belongs(star,oldFigures).map(g=>g.zh),west=belongs(star,patterns).map(g=>g.name);
+    const mat=A.Rotation_EQJ_EQD(at).rot;
+    const ra=s=>{const [x,y]=rotate(mat,s.vector);return T.mod(Math.atan2(y,x)/rad,360)};
+    const i=T.mansionFor(ra(star),T.reference.map(ra)).index;
+    const name=traditionalNames[star.id];
+    return [name&&name!==star.name?name:'',old.length?L('星官 ','Asterism ')+old.join(' / '):'',
+      west.length?L('星座 ','Constellation ')+west.join(' / '):'',L('宿区 ','RA sector ')+T.mansions[i]+'宿'].filter(Boolean).join(' · ');
+  };
+  function photo(){
+    const num=(name,title,v,min,max)=>field(title,'<input type="number" step="any" required id="'+name+'" min="'+min+'" max="'+max+'" value="'+v+'">');
+    return block(L('本机照片识星 · 实验','Local photo match · beta'),
+      note(L('适用于未镜像、星点清楚的广角夜空。先核对地点、拍摄时间和大致方向，姿态误差需在约 12° 内。至少六颗分散亮星。','Use an unmirrored sky image with at least six spread-out stars. Check time and site. Orientation must be within about 12°.'))+
+      '<b>'+esc(cityName(site))+' · '+zoneName()+'</b>'+btn('homePlace',L('更改地点','Change site'))+
+      '<form id="photoForm"><input type="file" accept="image/jpeg,image/png,image/webp" id="nightPhoto" required>'+
+      '<div class="fieldGrid">'+dateField('photoTime',L('拍摄当地时间','Local capture time'),local())+
+      num('photoAz',L('镜头方位 °','Azimuth °'),180,0,360)+num('photoAlt',L('仰角 °','Altitude °'),45,0,90)+
+      num('photoRoll',L('画面滚转 °','Roll °'),0,-180,180)+num('photoFov',L('长边视场 °','Long-side FOV °'),68,15,120)+'</div>'+
+      '<button type="submit" class="gold">'+L('离线匹配','Match offline')+'</button></form>'+
+      note(L('仅读取本机图片，不保存、不上传。曝光和镜头畸变会影响匹配。评分不代表真实概率。','Local only, no saving or uploading. Exposure and distortion affect matching. Scores are not probabilities.'))+
+      '<p role="status" id="photoStatus"></p><canvas id="photoCanvas" hidden></canvas><div id="photoList"></div>');
+  }
+  async function matchPhoto(){
+    const job=++photoJob,file=$('nightPhoto').files[0],canvas=$('photoCanvas'),msg=$('photoStatus'),list=$('photoList');
+    canvas.hidden=true;canvas.width=1;list.innerHTML='';
+    if(!file||file.size>25*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){
+      msg.textContent=L('限 25 MB 内 JPEG、PNG、WebP。','Choose JPEG, PNG or WebP up to 25 MB.');return;
+    }
+    msg.textContent=L('正在匹配…','Matching…');
+    const at=new Date(fromLocal($('photoTime').value)),frame=Pointing.pose(-$('photoAz').value,90+(+$('photoAlt').value),0,+$('photoRoll').value);
+    const url=URL.createObjectURL(file),img=new Image();
+    try{
+      img.src=url;await img.decode();
+      if(job!==photoJob||!canvas.isConnected)return;
+      const ratio=Math.min(1,640/Math.max(img.naturalWidth,img.naturalHeight));
+      const w=canvas.width=Math.round(img.naturalWidth*ratio),h=canvas.height=Math.round(img.naturalHeight*ratio);
+      const c=canvas.getContext('2d');c.drawImage(img,0,0,w,h);canvas.hidden=false;
+      const stars=SkyImageCatalog({matrix:A.Rotation_EQJ_HOR(at,obs).rot});
+      const result=StarVision.solve({image:c.getImageData(0,0,w,h),stars,frame,focal:Pointing.focal(w,h,+$('photoFov').value)});
+      if(!result.accepted){
+        msg.textContent=L('未能确认匹配。检测点数 ','No reliable match. Detected ')+result.diagnostics.detected+L('。请核实拍摄时间、滚转和视场。','. Check time, roll and FOV.');return;
+      }
+      msg.textContent=L('匹配 ','Matched ')+result.inliers+L(' 星 · 评分 ',' stars · score ')+Math.round(100*result.confidence)+'/100 · RMS '+result.rmsPx.toFixed(2)+' px · '+result.frame.az.toFixed(1)+'° / '+result.frame.alt.toFixed(1)+'°';
+      c.lineWidth=1.5;c.font='bold 14px sans-serif';c.strokeStyle='#ffd58d';c.fillStyle='#a2fff0';c.shadowColor='#000';c.shadowBlur=3;
+      list.innerHTML=result.matches.map(({id,x,y,errorPx},i)=>{
+        c.beginPath();c.arc(x,y,6,0,2*Math.PI);c.stroke();c.fillText(String(i+1),x+7,y-5);
+        const star=catalog.find(s=>s.id===id);
+        return row((i+1)+' · '+esc(star.name),esc(describeStar(star,at))+' · HIP '+id+' · '+errorPx.toFixed(1)+' px');
+      }).join('')+note(L('星座名按连线端点关联，宿名按距星赤经区间。','Constellations by line endpoints, mansions by RA intervals.'));
+    }catch{msg.textContent=L('图片读取或匹配失败。','Could not read or match this image.')}
+    finally{URL.revokeObjectURL(url)}
+  }
+
+  const birthPlaces={...cities,乌鲁木齐:[43.8256,87.6168,8]};
+  const cityKeys=Object.keys(birthPlaces);
+  function birthUI(){
+    return field(L('八字日界 · 紫微仍按当地日期','BaZi day change · Zi Wei keeps local date'),
+      selectBox('dayRule',['00:00','23:00'],0))+
+      fold(L('农历转公历','Enter lunar date'),'<div class="fieldGrid">'+
+        field(L('农历年','Lunar year'),'<input inputmode="numeric" maxlength="4" id="lunarYear">')+
+        field(L('月序','Month'),selectBox('lunarMonth',Array.from({length:12},(_,i)=>i+1),0))+
+        field(L('月份','Type'),selectBox('leap',L(['常月','闰月'],['Regular','Leap']),0))+
+        field(L('日','Day'),selectBox('lunarDay',Array.from({length:30},(_,i)=>i+1),0))+'</div>'+
+        btn('toCivil',L('换算并填入生日','Apply Gregorian date'))+'<div id="conversion" role="status"></div>')+
+      fold(L('出生城市与历史时差','City & historical offset'),
+        field(L('先填写下方日期和时间','Fill date and time below first'),selectBox('birthCity',cityKeys.map(k=>k==='乌鲁木齐'?L(k,'Urumqi'):cityName(k)),0))+
+        btn('fillCity',L('填入城市、经度及时差','Apply city, longitude & offset'))+
+        note(L('采用设备时区库，内地城市统一用上海时区。历史记录可能不完整，可按出生证明手动修正。','Device time-zone data, mainland China uses Shanghai. Verify historic offsets manually.'))+
+        '<div id="cityInfo" role="status"></div>');
+  }
+  function toCivil(){
+    try{
+      const y=+$('lunarYear').value,m=(+$('lunarMonth').value+1)*(+$('leap').value?-1:1),d=+$('lunarDay').value+1;
+      if(!Number.isInteger(y)||y<1900||y>2099)throw Error();
+      const date=Lunar.fromYmd(y,m,d).getSolar().toYmd();
+      if(date<'1901-01-01'||date>'2099-12-31')throw Error();
+      $('born').value=date;$('conversion').textContent=date;
+    }catch{$('conversion').textContent=L('请核实闰月和天数，公历限 1901–2099。','Check leap month and day. Gregorian years 1901–2099.')}
+  }
+  function fillCity(){
+    const k=cityKeys[+$('birthCity').value],el=$('cityInfo');
+    try{
+      const wall=Date.parse($('born').value+'T'+$('hour').value+'Z');
+      const id='Asia/'+({香港:'Hong_Kong',台北:'Taipei',东京:'Tokyo',首尔:'Seoul',新加坡:'Singapore'}[k]||'Shanghai');
+      const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:id,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+      const delta=t=>{
+        const v=Object.fromEntries(fmt.formatToParts(t).map(p=>[p.type,+p.value]));
+        return Date.UTC(v.year,v.month-1,v.day,v.hour,v.minute,v.second)-t;
+      };
+      const offsets=[...new Set([-24,0,24].map(n=>delta(wall+n*hr)))].filter(d=>delta(wall-d)===d);
+      if(offsets.length!==1){el.textContent=id+' · '+L('时间重复或跳过，请核实出生时刻并手填时差。','Ambiguous or skipped time. Verify time and enter offset manually.')+offsets.map(d=>d/hr).join(' / ');return}
+      $('town').value=k==='乌鲁木齐'?L(k,'Urumqi'):cityName(k);$('birthLongitude').value=birthPlaces[k][1];$('offsetBirth').value=offsets[0]/hr;
+      el.textContent=k+' · '+birthPlaces[k].slice(0,2).join('°, ')+'° · '+id+' UTC+'+offsets[0]/hr;
+    }catch{el.textContent=L('请检查日期与时间，无法查询时请手填。','Check date & time or enter offset manually.')}
+  }
+  function compare(c){
+    const {b,p}=c,h=b.solar?.civil||b.local;
+    const show=(v,r)=>{
+      const z=T.ziwei(v.local,c.female?'F':'M',c.year,c.month);
+      return T.pillars(v,r).map(k=>k.pair).join(' ')+' · '+z.palaces[z.soul].pair+' '+(z.palaces[z.soul].main.join(' ')||'—');
+    };
+    const idx=T.gan.indexOf(p[2].pair[0]),m=T.zhi.indexOf(p[1].pair[1]);
+    const lu=[2,3,5,6,5,6,8,9,11,0][idx],same=p.flatMap(v=>[...v.wx]).filter(v=>v===p[2].wx[0]).length;
+    const flag=m===lu?'建禄 · Jian Lu':idx%2===0&&m===T.mod(lu+1)?'阳刃 · Yang Ren':p[1].hidden[0][1];
+    return block(L('排盘口径 · 四柱与命宫','Conventions · pillars and Life'),
+      row(L('钟表时','Civil'),show({...b,solar:null,local:h},c.midnight))+
+      (b.solar?row(L('真太阳时','Solar'),show(b,c.midnight)):'')+
+      row(L('另一日界','Alternate')+' '+(c.midnight?'00:00':'23:00'),show(b,c.midnight?0:1))+
+      row(L('月令线索','Month branch'),flag+(same>=6?L(' · 同行集中，复核专旺条件',' · concentrated phase, check dominance'):'') )+
+      note(L('建禄取日干临月禄，阳刃只取阳干，其他列月支本气十神。特殊格局还需复核根气、透藏与合化。','Month stem relations use the primary hidden stem except for Lu and yang blade. Special patterns need further review.')));
+  }
+  function housePrompt(z,p){
+    const qs=L(['哪项选择来自自己的愿望？','与同辈的分工是否清楚？','彼此的期待有何不同？','给后辈或作品留了多少空间？','哪些日常开销最有价值？','作息中最容易忽略什么？','换个环境会改变哪个习惯？','哪些合作有明确边界？','近期哪项技能值得练习？','家中哪条动线最不顺手？','怎样的独处让你恢复精力？','与长辈有哪些误会可以澄清？'],
+      ['What choice feels like your own?','Are peer roles clear?','Where do expectations differ?','Is there space for growth?','Which expenses matter?','Which routine gets neglected?','What changes away from home?','Are boundaries clear?','Which skill needs practice?','Which path feels awkward at home?','What restores you?','Which assumptions need checking?']);
+    const marks=[z.changes,z.annualChanges,z.monthlyChanges].map((a,j)=>a.map((v,i)=>[...p.main,...p.minor].includes(v)?L(['本命','年','月'],['Natal','Year','Month'])[j]+' · '+v+'化'+'禄权科忌'[i]:'').filter(Boolean).join(' ')).filter(Boolean);
+    return row(L('四化到宫','Changes here'),marks.join('<br>')||'—')+note(qs[p.role]);
+  }
+  function today(){
+    const now=Date.now(),d=dayNow(),l=T.lunar(Date.parse(d+'T12:00Z')),q=A.SearchMoonQuarter(new Date(now));
+    const windows=intervals(nightPlan(fromLocal(d+'T12:00'),obs),false);
+    const {home,chart}=read(),s=home?studio.state():null;
+    return block(l.getYearInGanZhi()+'年 '+l.getMonthInChinese()+'月'+l.getDayInChinese(),
+      '<div class="quickNav">'+[routes[prefs.fav]||'sky','searchAll','settings','daily'].map(section).join('')+'</div>'+
+      row(L('下一月相节点','Next phase'),phaseName(q.quarter*90)+' · '+local(+q.time.date).replace('T',' '))+
+      row(L('天文黑夜','Astronomical darkness'),windows.map(v=>local(v.start).slice(11)+' – '+local(v.end).slice(5).replace('T',' ')).join('<br>')||'—')+
+      (chart?row(L('当前四柱','Current chart'),chart.p.map(p=>p.pair).join(' ')):section('chart'))+
+      (s?row(L('居家微调','At home'),L(s.picks[0].zh,s.picks[0].en)+' · '+L('先借用已有物品，保留通道。','Reuse first. Keep paths clear.'))+section('layout'):section('home')))+
+      favourites()+'<input hidden type="date" id="dailyDate" value="'+d+'">'+plus.calendar(d);
+  }
+
+  function skyNotes(star){
+    const tip=catalog.find(s=>s.id===67301),year=local().slice(0,4);
+    const seasons=['03-20','06-21','09-23','12-21'].map(d=>{
+      const at=new Date(fromLocal(year+'-'+d+'T21:00')),p=horizontal(A.Rotation_EQJ_HOR(at,obs).rot,tip.vector);
+      return row(d+' · 21:00',compass(p.az)+' '+p.az.toFixed(1)+'° · '+p.alt.toFixed(1)+'°'+(p.alt<0?L(' 地平线下',' below horizon'):''));
+    }).join('');
+    return block(L('古今对照','Two sky traditions'),(star?row('HIP '+star.id,esc(describeStar(star))):'')+
+      btn('both',L('中西星图叠加','Overlay both maps'))+section('photo')+
+      fold(L('斗柄与四季','Dipper through the seasons'),note('《史记·天官书》「斗为帝车，运于中央，临制四乡。」')+
+        note(L('古人以北斗的转动联系时序。下列为所选年份、观测地四个示例夜晚的摇光星方位与高度，并非固定季节罗盘。','The Dipper marked seasonal time. Sample directions and heights of Alkaid at your site and year vary with the hour.'))+seasons));
+  }
+  function flow(date){
+    const {chart:c,home:h}=read(),b=T.birth(date+'T12:00',zone),p=T.pillars(b);
+    let r=row(L('节气年、月、日','Year, month, day'),p.slice(0,3).map(v=>v.pair).join(' · '));
+    if(c&&date>=c.date.slice(0,10)){
+      const y=b.local.getYear(),m=Math.abs(b.local.getMonth()),z=T.ziwei(c.b.local,c.female?'F':'M',y,m);
+      const turn=a=>a.map((v,i)=>v+'化'+'禄权科忌'[i]).join(' · ');
+      const period=H.cycles(c).list.find(v=>v.from<=+date.slice(0,4)&&v.to>=+date.slice(0,4));
+      const patterns=p.slice(0,3).map(v=>LunarUtil.SHI_SHEN[c.p[2].pair[0]+v.pair[0]]);
+      r+=row(L('年、月、日十神','Stem relations'),patterns.join(' · '))+
+        row(L('八字大运 · 按年','BaZi decade · year scale'),period?period.pair+' '+period.from+'–'+period.to:'—')+
+        row(L('紫微大限','Zi Wei decade'),(z.decade?.name||'—')+' · '+z.age+L(' 虚岁',' lunar age'))+
+        row(y+' · '+z.palaces[z.annual].name,turn(z.annualChanges))+
+        row(m+L(' 月 · ',' mo · ')+z.palaces[z.monthly].name,turn(z.monthlyChanges));
+    }else r+=note(L('请先排盘，所选日须在出生日起。','Add a chart and choose a date from birth onwards.'));
+    if(h){
+      const a=Dwelling.flying({...h,date},h.period).cells[h.face.gua.number-1];
+      r+=row(L('宅向宫 · 年 / 月飞星','Facing sector · year / month'),a.annual+' / '+a.monthly);
+    }
+    return r;
+  }
+  function trend(d){
+    const t=Date.parse(d+'T00:00Z');
+    return block(d,flow(d)+note(L('按观测地正午取样。八字月按节气，紫微月按农历，闰月重复月序。','Local noon. Solar terms for BaZi, numbered lunar months for Zi Wei. Leap months repeat.'))+
+      fold(L('前后各一月 · 月中对照','Adjacent months · mid-month'),[-1,0,1].map(i=>{
+        const v=new Date(t);v.setUTCDate(15);v.setUTCMonth(v.getUTCMonth()+i);
+        const day=v.toISOString().slice(0,10);return day<'1901'||day>'2099-12-31'?'':'<h3>'+day+'</h3>'+flow(day);
+      }).join('')));
+  }
+  function compareLogs(a,b){
+    const {journal}=read();
+    return [a,b].map(i=>journal[i]?'<article><b>'+esc(journal[i].title)+'</b><p>'+esc(journal[i].body)+'</p></article>':'').join('');
+  }
+  function timeline(){
+    const d=dayNow(),list=read().journal.map(v=>esc(v.title));
+    return field(L('复盘日期','Review date'),'<input type="date" id="trendDay" min="1901-01-01" max="2099-12-31" value="'+d+'">')+
+      '<div id="trendView">'+trend(d)+'</div>'+
+      block(L('事实与解读分开记录','Record actual events separately'),selectBox('outcome',L(['待观察','吻合','部分吻合','不吻合'],['Pending','Match','Partial','Miss']),0)+
+        '<textarea id="actual" maxlength="1000" aria-label="Event"></textarea>'+note(L('将当天摘要和记录以明文保存到本机典籍。','Saves a plain-text summary and note to the local Library.'))+btn('saveFact',L('保存复盘','Save review')))+
+      block(L('本机记录对照','Compare local records'),list.length>1?selectBox('logA',list,0)+selectBox('logB',list,1)+'<div class="historyPair" id="logPair">'+compareLogs(0,1)+'</div>':section('library'));
+  }
+  function review(){
+    const date=$('trendDay');
+    if(!date.value||!date.validity.valid)return L('检查日期','Check date');
+    const outcome=$('outcome').selectedOptions[0].textContent;
+    return save(date.value+' · '+outcome,$('actual').value.trim()+'\n'+$('trendView').innerText);
+  }
+  function update(el){
+    if(el.id?.startsWith('pref_'))preference(el);
+    if(el.id==='trendDay'&&el.value&&el.validity.valid)$('trendView').innerHTML=trend(el.value);
+    if(el.id==='logA'||el.id==='logB')$('logPair').innerHTML=compareLogs(+$('logA').value,+$('logB').value);
+  }
+  function idle(touch=false){
+    const delay=[0,5,15,30][prefs.lock],now=Date.now();
+    if(delay&&now-lastAction>=delay*60000){lastAction=now;photoJob++;clear(true)}
+    if(touch)lastAction=now;
+  }
+  function init(){
+    theme();
+    for(const ev of ['pointerdown','keydown','input','wheel'])document.addEventListener(ev,()=>idle(true),{capture:true,passive:true});
+    document.addEventListener('visibilitychange',()=>idle());
+    setInterval(()=>idle(),15000);
+    const route=typeof location!=='undefined'?location.hash.slice(1):'';
+    if(['today','photo','timeline','settings'].includes(route))go(route);
+    else if(prefs.start===1)go('today');
+  }
+  return {favourite,pages:{photo,timeline,settings,today,searchAll},labels,init,results,update,review,matchPhoto,birthUI,fillCity,toCivil,compare,housePrompt,skyNotes};
 }
 
 </script>
@@ -13389,9 +14474,9 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   const group=i=>gNames()[Math.floor(i/7)];
   const sign=i=>xName(i)+L('',' · '+oldFigures.find(f=>f.zh===xName(i)).name);
   const stampNow=()=>local(Date.now());
-  const sections={sky:['sky','stars'],chart:['chart','hours','pairs'],home:['home','layout'],oracle:['oracle','timing'],mine:['mine','daily','library','assistant']};
+  const sections={sky:['sky','stars','photo','today','searchAll'],chart:['chart','hours','pairs','timeline'],home:['home','layout'],oracle:['oracle','timing'],mine:['mine','daily','library','assistant','settings']};
   const groupKey=key=>Object.keys(sections).find(k=>sections[k].includes(key));
-  const heads=()=>({sky:L('星图','Sky'),hours:L('时辰对比','Hours'),pairs:L('双人合盘','Pairs'),daily:L('日历','Calendar'),timing:L('奇门与六壬','Time charts'),assistant:L('解读助手','Assistant'),layout:L('智能布局','Layout studio'),mine:L('我的','My profiles'),stars:L('星宿','Mansions'),home:L('风水','Feng Shui'),chart:L('命盘','Birth charts'),oracle:L('占卜','Oracle'),library:L('典籍','Library')});
+  const heads=()=>({...extra.labels(),sky:L('星图','Sky'),hours:L('时辰对比','Hours'),pairs:L('双人合盘','Pairs'),daily:L('日历','Calendar'),timing:L('奇门与六壬','Time charts'),assistant:L('解读助手','Assistant'),layout:L('智能布局','Layout studio'),mine:L('我的','My profiles'),stars:L('星宿','Mansions'),home:L('风水','Feng Shui'),chart:L('命盘','Birth charts'),oracle:L('占卜','Oracle'),library:L('典籍','Library')});
   const disclaimer=()=>note(L('传统文化与自我反思体验。象征解读没有科学预测效力，不作为医疗、投资或重大决定的依据。','Cultural reflection only. These readings have no proven predictive power. Do not use them for medical, financial or major decisions.'));
   const bookKey='star-atlas.journal.v1';
   let page='sky',pane='summary',chosen=4,chart=null,cast=null,slip=null,six=[],focus=0,house=0,book=0,style=0;
@@ -13406,31 +14491,49 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   const studio=createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read:()=>({chart,home,focus}),
     advanced,restore:restoreProfile,go:setPage,relation:r=>relation(r),roleIdea,report:allReadings});
   const plus=companion({L,btn,field,selectBox,block,fold,row,note,esc,read:()=>({chart,home}),advanced,almanac,dateField,save,studio});
-  const transient=el=>['assistant','daily','timing','pairs'].includes(page)||el.closest?.('#modelBox,#camBox')||['sceneItem','sceneVersion','viewAngle','artSize'].includes(el.id)||el.id==='carryHome'||el.type==='password'||el.type==='file'||el.id?.startsWith('opt_')||el.closest?.('#homeTools,#profileForm,#paper')||page==='mine';
+  const extra=createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField,read:()=>({chart,home,journal}),save,go:setPage,almanac,studio,advanced,plus,clear:resetSession});
+  const transient=el=>['photo','timeline','settings','searchAll','today','assistant','daily','timing','pairs'].includes(page)||el.closest?.('#modelBox,#camBox')||['sceneItem','sceneVersion','viewAngle','artSize'].includes(el.id)||el.id==='lineFocus'||el.id==='carryHome'||el.type==='password'||el.type==='file'||el.id?.startsWith('opt_')||el.closest?.('#homeTools,#profileForm,#paper')||page==='mine';
   function restoreProfile(d){
     const c=d.chart,h=d.home;
     let natal=null;
     if(c){
       const b=Dwelling.birth(c.date,c.offset,c.lon);
-      natal={...c,b,p:T.pillars(b),z:T.ziwei(b.local,c.female?'F':'M',c.year,c.month),lights:T.luminaries(b.epoch)};
+      natal={...c,b,p:T.pillars(b,c.midnight),z:T.ziwei(b.local,c.female?'F':'M',c.year,c.month),lights:T.luminaries(b.epoch)};
     }
     const place=h?F.analyze(h):null;
     advanced.restore(d.family);
     chart=natal;home=place;cast=slip=null;six=[];pane='summary';house=chart?.z.soul||0;focus=d.focus;style=0;
     for(const key of Object.keys(draft))delete draft[key];
-    if(c)Object.assign(draft,{born:c.date.slice(0,10),hour:c.date.slice(11),offsetBirth:c.offset,sex:+c.female,town:c.town,focus,flowYear:c.year,flowMonth:c.month-1,birthLongitude:c.lon??''});
+    if(c)Object.assign(draft,{born:c.date.slice(0,10),hour:c.date.slice(11),offsetBirth:c.offset,sex:+c.female,town:c.town,focus,flowYear:c.year,flowMonth:c.month-1,dayRule:c.midnight||0,birthLongitude:c.lon??''});
     if(h){
       Object.assign(draft,{roomType:h.room,homeAz:h.facing,windowAz:h.windowAz,sunDay:h.date,housePeriod:h.period});
       setPlace(h.siteName,[h.latitude,h.longitude,h.offset]);
     }
   }
   function allReadings(){
-    return (chart?block(L('生辰与排盘时差','Birth & offset'),note(esc(chart.town)+' · '+chart.date.replace('T',' ')+' · UTC'+(chart.offset>=0?'+':'')+chart.offset))+advanced.correction(chart.b)+eightPage()+studio.depth(chart)+ziPage()+sevenPage():'')+
+    return (chart?block(L('生辰与排盘时差','Birth & offset'),note(esc(chart.town)+' · '+chart.date.replace('T',' ')+' · UTC'+(chart.offset>=0?'+':'')+chart.offset))+advanced.correction(chart.b,chart.midnight)+eightPage()+extra.compare(chart)+studio.depth(chart)+ziPage()+sevenPage():'')+
       (home?homeReport()+advanced.flyingPanel(home):'')+(cast?castPanel():'')+
       (chart||home||cast||slip?synthesis():'');
   }
   function remember(){
     for(const el of root.querySelectorAll('input,select,textarea'))if(el.id&&!transient(el))draft[el.id]=el.value;
+  }
+  function resetSession(auto){
+    for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+    guest=null;
+        clearLocation();
+        advanced.reset();studio.reset();home=chart=cast=slip=null;six=[];focus=house=style=0;pane='summary';
+        for(const key of Object.keys(draft))delete draft[key];
+    if(auto){
+      if(document.body.classList.contains('big'))$('expand').click();
+      root.replaceChildren();setPage('settings');$('prefMsg').textContent=L('已清空空闲会话。','Idle session cleared.')}
+    else {paint();window.scrollTo(0,0)}
+  }
+  function clearLocation(){
+    // Home and sky share a site. Discard coordinates, including open-form defaults.
+    for(const el of [inputs.lat,inputs.lon,inputs.zone])if(el&&typeof el==='object'&&'value' in el)el.value='';
+    $('geoMsg').textContent='';
+    setPlace('北京',cities['北京']);change(Date.now(),true);
   }
   function setPage(key){
     Spatial.close();stopMeasurement();
@@ -13448,10 +14551,10 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   }
   function paint(){
     Spatial.close();stopMeasurement();
-    const top=`<div class="hIntro"><div><small>${L('星野  /  观天知古','STAR ATLAS  /  HERITAGE')}</small><h1>${heads()[page]}</h1></div><i aria-hidden="true">${{daily:'历',hours:'时',timing:'局',pairs:'合',assistant:'问',layout:'居',mine:'录',stars:'宿',home:'宅',chart:'命',oracle:'易',library:'藏'}[page]}</i></div>`;
+    const top=`<div class="hIntro"><div><small>${L('星野  /  观天知古','STAR ATLAS  /  HERITAGE')}</small><h1>${heads()[page]}</h1></div><i aria-hidden="true">${{photo:'影',today:'今',timeline:'序',settings:'设',searchAll:'寻',daily:'历',hours:'时',timing:'局',pairs:'合',assistant:'问',layout:'居',mine:'录',stars:'宿',home:'宅',chart:'命',oracle:'易',library:'藏'}[page]}</i></div>`;
     const stale=home&&(home.latitude!==lat||home.longitude!==lon||home.offset!==zone);
     const menu='<nav class="pathBar">'+sections[groupKey(page)].map(k=>btn('route:'+k,k==='mine'?L('档案','Profiles'):heads()[k],k===page?'on':'')).join('')+'</nav>';
-    root.innerHTML=menu+top+(['layout','mine','chart'].includes(page)&&stale?'<div class="insight">'+L('观测地点已变，住宅结果仍使用 ','Observation site changed. Home still uses ')+esc(cityName(home.siteName))+btn('toHome',L('重新分析','Recalculate'))+'</div>':'')+({hours:plus.hours,pairs:plus.pairs,assistant:plus.askPage,timing:plus.timing,daily:plus.datesPage,layout:studio.layout,mine:studio.mine,stars:starPage,home:homePage,chart:chartPage,oracle:oraclePage,library:libraryPage}[page])()+'<div id="journalMsg" role="status"></div>';
+    root.innerHTML=menu+top+(['layout','mine','chart'].includes(page)&&stale?'<div class="insight">'+L('观测地点已变，住宅结果仍使用 ','Observation site changed. Home still uses ')+esc(cityName(home.siteName))+btn('toHome',L('重新分析','Recalculate'))+'</div>':'')+({...extra.pages,hours:plus.hours,pairs:plus.pairs,assistant:plus.askPage,timing:plus.timing,daily:plus.datesPage,layout:studio.layout,mine:studio.mine,stars:starPage,home:homePage,chart:chartPage,oracle:oraclePage,library:libraryPage}[page])()+'<div id="journalMsg" role="status"></div>';
     for(const el of root.querySelectorAll('input,select,textarea'))if(!transient(el)&&Object.hasOwn(draft,el.id))el.value=draft[el.id];
     if(page==='home'&&home)advanced.mount();
     if(page==='mine')studio.list();
@@ -13462,7 +14565,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     $('readingStart')?.scrollIntoView({block:'start'});
   }
   function toggleSky(on,key=''){
-    eastern=on;highlight=key;$('oriental').checked=on;
+    dual=$('dual').checked=false;eastern=on;highlight=key;$('oriental').checked=on;
     if(on){$('labels').checked=true;$('lines').checked=true}
     if(!$('options').hidden)$('layersBtn').click();
     setPage('sky');
@@ -13508,7 +14611,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       `<div class="actions">${skyButton}${star?btn('track',L('体感 / AR 寻星','Motion / AR')):''}</div>`,'hero')+
       block(L('三垣与北斗','Three Enclosures & Dipper'),'<div class="choices">'+walls.map((_,i)=>pick(28+i)).join('')+'</div>')+
       block(L('四象 · 二十八宿','Four symbols · 28 mansions'),gNames().map((n,i)=>`<h3>${n}</h3><div class="seven">${Array.from({length:7},(_,j)=>pick(i*7+j)).join('')}</div>`).join('')+
-      note(L('中国星图收录 312 组星官。图层切换会同步到体感与 AR。导览星用于指路，星宿寓意为文化联想。','312 figures are shared by the chart and finder. Guide stars are landmarks. Meanings are reflective prompts.')))+observation();
+      note(L('中国星图收录 312 组星官。图层切换会同步到体感与 AR。导览星用于指路，星宿寓意为文化联想。','312 figures are shared by the chart and finder. Guide stars are landmarks. Meanings are reflective prompts.')))+extra.skyNotes(star)+observation();
   }
   function motif(figs){
     const pts=figs.flatMap(f=>f.paths.flat());
@@ -13536,11 +14639,11 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   };
   function chartPage(){
     const now=T.lunar(Date.parse(stampNow()+'Z'));
-    const input=`<form id="birthForm" autocomplete="off"><div class="fieldGrid">
+    const input=`<form id="birthForm" autocomplete="off">${extra.birthUI()}<div class="fieldGrid">
     ${field(L('出生日期 · 公历','Birth date · Gregorian'),'<input type="date" min="1901-01-01" max="2099-12-31" required id="born">')}
     ${field(L('当地出生时间','Local birth time'),'<input type="time" id="hour" required>')}
     ${field(L('出生地 · 可选备注','Birthplace · optional'),'<input id="town" maxlength="60">')}
-    ${field(L('出生时 UTC 时差','UTC offset at birth'),`<input id="offsetBirth" type="number" step=".25" min="-12" max="14" required value="${zone}">`)}
+    ${field(L('出生时 UTC 时差','UTC offset at birth'),`<input id="offsetBirth" type="number" step="any" min="-12" max="14" required value="${zone}">`)}
     ${field(L('传统排盘 · 大限顺逆','Decade direction'),selectBox('sex',[L('男 · 阳顺阴逆','Male'),L('女 · 阴顺阳逆','Female')],0))}
     ${focusBox()}
     ${advanced.longitude('birthLongitude')}
@@ -13549,7 +14652,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     </div>${advanced.solarHint()}${note(L('中国大陆通常填 +8。请按出生时当地夏令时核对。出生资料仅在本页计算，默认不保存。','Use the offset in effect at birth, including daylight saving. Inputs stay on this page.'))}
     <p id="birthError" role="alert"></p><button class="gold" type="submit">${L('排盘与综合解读','Calculate & read')}</button>${chart?btn('forget',L('清除本次资料','Clear session')):''}</form>`;
     const result=chart?`<div id="readingStart"><div class="subtabs">${['summary','eight','purple','seven'].map((k,i)=>btn('pane:'+k,L(['综合解读','八字','紫微斗数','七政四余'][i],['Synthesis','BaZi','Zi Wei','Luminaries'][i]),pane===k?'on':'')).join('')}</div>${note(esc(chart.town)+' '+chart.date.replace('T',' ')+' · UTC'+(chart.offset>=0?'+':'')+chart.offset+' · '+chart.b.local.toString()+' '+chart.b.local.getTimeZhi()+'时')}
-    <div id="report">${advanced.correction(chart.b)}${({summary:synthesis,eight:()=>eightPage()+studio.depth(chart),purple:ziPage,seven:sevenPage}[pane])()}</div>
+    <div id="report">${advanced.correction(chart.b,chart.midnight)}${({summary:synthesis,eight:()=>eightPage()+extra.compare(chart)+studio.depth(chart),purple:ziPage,seven:sevenPage}[pane])()}</div>
     ${btn('saveReport',L('保存本页解读到本机','Save reading locally'))}${btn('mine',L('档案与 PDF','Profiles & PDF'))}</div>`:'';
     return block(L('生辰 · 四柱与星盘','Birth details'),chart?fold(L('修改出生资料与流年','Edit birth & reference dates'),input):input,'hero')+result+disclaimer();
   }
@@ -13564,7 +14667,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     const prev=b.china.getPrevJie(false),next=b.china.getNextJie(false);
     return block(L('八字 · 四柱','BaZi · Four pillars'),`<div class="pillars">${cards}</div><p>${dayIdea()}。</p>`)+
       block(L('五行分布','Five phases'),bars+note(L('仅计四柱八个字各自的五行。数量不代表旺衰，也不据此判断喜忌。','Counts for eight visible characters only. Counts do not determine strength.')))+
-      block(L('十神 · 纳音 · 藏干','Relations · Na Yin · Hidden stems'),explain+note(L('年以立春、月以交节瞬间分界，节气时刻以北京时间列出。日时按所选钟表时或真太阳时，零点换日。','Year changes at Li Chun and months at solar boundaries. Boundaries below use UTC+8. Midnight rollover in the chosen civil or solar clock.'))+[prev,next].map(j=>row(j.getName(),j.getSolar().toYmdHms())).join(''));
+      block(L('十神 · 纳音 · 藏干','Relations · Na Yin · Hidden stems'),explain+note(L('年以立春、月以交节瞬间分界，节气时刻以北京时间列出。日时按所选钟表时或真太阳时，日界以所选规则为准。','Year changes at Li Chun and months at solar boundaries. Boundaries below use UTC+8. Selected day boundary in civil or solar time.'))+[prev,next].map(j=>row(j.getName(),j.getSolar().toYmdHms())).join(''));
   }
   function dayIdea(){
     const v=chart.p[2];
@@ -13592,7 +14695,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     const centre=`<div class="centre">${L('命','Life ')} ${T.zhi[z.soul]} · ${L('身','Body ')} ${T.zhi[z.body]}<strong>${z.element}${z.bureau}局</strong>${z.age} ${L('虚岁','lunar age')}</div>`;
     const fy=z.palaces[z.annual],fm=z.palaces[z.monthly];
     return block(L('紫微斗数 · 十二宫','Zi Wei · Twelve houses'),`<div class="palaces">${centre}${squares}</div>`+note(L('点选宫格查看主辅星和解读。底部数字为大限虚岁。','Select a house. Numbers show ten-year age ranges.'))+
-      `<div class="insight"><b>${p.name} · ${p.pair}</b><p>${placement(p)}</p>${roleIdea(p)}${helpers(p)}</div>`)+
+      `<div class="insight"><b>${p.name} · ${p.pair}</b><p>${placement(p)}</p>${roleIdea(p)}${helpers(p)}${extra.housePrompt(z,p)}</div>`)+
       block(L('三方四正与宫干飞化','Linked palaces & flying changes'),
         [0,4,8,6].map((k,i)=>{const q=z.palaces[(house+k)%12];return row(L(['本宫','三合','三合','对宫'][i],['Here','Trine','Trine','Opposite'][i])+' · '+q.name,placement(q))}).join('')+
         T.transformations[T.gan.indexOf(p.pair[0])].map((name,i)=>{
@@ -13778,7 +14881,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
         'Consider '+relation(p[1].relation).toLowerCase()+' alongside '+signal+' in the context of '+text(R.palace[role.role]).toLowerCase()+'. What first step fits the image of '+sign(lights[1].index)+'?');
     }
     const hint=L('合参根据当前主题与已生成的结果组合，不解析自由输入的问题。','Synthesis combines the selected theme and current readings. Question text is a private note, not analyzed.');
-    return block(name+' · '+L('合参','Synthesis'),(cast?.question?`<p>${esc(cast.question)}</p>`:'')+elements.join('')+
+    return block(name+' · '+L('合参','Synthesis'),(cast?.question?`<p>${esc(cast.question)}</p>`:'')+('<div class="proOnly">'+elements.join('')+'</div>')+
       `<div class="insight">${joined}<p>${text(R.prompt[focus])}</p></div>`+note(hint)+
       btn('toHome',L(home?'查看住宅合参':'加入风水合参',home?'View home':'Add Feng Shui'))+(home?btn('dropHome',L('移除住宅与成员','Clear home & members')):'')+
       (chart?'':btn('toChart',L('补充生辰合参','Add birth chart')))+(cast?btn('dropCast',L('移除本次卦象','Exclude cast')):btn('toOracle',L('起卦合参','Include a cast')))+(slip?btn('dropSlip',L('移除星签','Exclude slip')):''))+advanced.detailed({chart,home,cast,slip,focus})+(chart||home?studio.summary():'');
@@ -13814,7 +14917,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       (moving||note(L('六爻皆静，读本卦。','No changing lines. Read the initial figure.')))+extras+
       (moves.length?row(L('之卦','Change'),after[1]+' · '+text(R.hex[changed])):'')+
       row(L('互卦','Inner'),classicChanges[inner][1]+' · '+text(R.hex[inner]))+
-      btn('read:'+original,L('查本卦原文','Original text'))+(changed!==original?btn('read:'+changed,L('查之卦原文','Changed text')):''),'hero')+plus.six(cast);
+      btn('read:'+original,L('查本卦原文','Original text'))+(changed!==original?btn('read:'+changed,L('查之卦原文','Changed text')):''),'hero')+plus.six(cast,focus);
   }
   function dateField(id,label,datetime=stampNow()){
     return field(label,`<input id="${id}" type="datetime-local" min="1901-01-01T00:00" max="2099-12-31T23:59" required value="${datetime}">`);
@@ -13868,6 +14971,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   }
   root.onsubmit=e=>{
     e.preventDefault();
+    if(e.target.id==='photoForm'){extra.matchPhoto();return}
     if(e.target.id==='boardForm'){$('boardResult').innerHTML=plus.boards($('boardAt').value);return}
     if(e.target.id==='profileForm'){studio.click('saveProfile');return}
     if(e.target.id==='birthForm'){
@@ -13879,7 +14983,8 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
         $('birthError').textContent=L('流年不可早于出生农历年。','Reference year precedes birth.');return;
       }
       const z=T.ziwei(b.local,+$('sex').value?'F':'M',year,month);
-      chart={date,offset,female:!!+$('sex').value,town:$('town').value.trim(),b,p:T.pillars(b),z,lights:T.luminaries(b.epoch),year,month};
+      const midnight=+$('dayRule')?.value||0;
+      chart={date,offset,midnight,lon:b.solar?.lon,female:!!+$('sex').value,town:$('town').value.trim(),b,p:T.pillars(b,midnight),z,lights:T.luminaries(b.epoch),year,month};
       house=z.soul;pane='summary';showResult();
     }else if(e.target.id==='homeForm'){
       const win=$('windowAz').value;
@@ -13903,10 +15008,12 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     }
   };
   root.oninput=e=>{
+    if(e.target.id==='globalQuery')$('foundAll').innerHTML=extra.results(e.target.value);
     if(e.target.id==='homeAz'){stopMeasurement();$('luopan').innerHTML=dial(e.target.value)}
   };
   root.onchange=e=>{
-    const el=e.target;
+    const el=e.target;extra.update(el);
+    if(el.id==='lineFocus'&&cast)$('focusResult').innerHTML=plus.chooseLine(cast,+el.value);
     if(el.id==='dailyDate'&&el.validity.valid&&el.value){$('dayBody').innerHTML=plus.calendar(el.value);$('dateMatches').innerHTML=''}
     if(el.id==='pair0'||el.id==='pair1')$('pairOut').innerHTML=plus.pairResult(+$('pair0').value,+$('pair1').value);
     if(page==='layout'||page==='mine')studio.change(el);
@@ -13921,6 +15028,20 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     const rerender=()=>{remember();paint()};
     function saved(msg){button.textContent=msg}
     switch(action){
+      case 'both':toggleSky(true,keys()[chosen]);dual=$('dual').checked=true;render();break;
+      case 'toCivil':extra.toCivil();break;
+      case 'fillCity':extra.fillCity();break;
+      case 'saveFact':{const msg=extra.review();paint();$('journalMsg').textContent=msg;break}
+      case 'focusGroup':toggleSky(true,oldFigures[i].zh);break;
+      case 'favourite':{
+        const ok=extra.favourite(arg);
+        if(page==='searchAll')$('foundAll').innerHTML=extra.results($('globalQuery').value);else paint();
+        if(!ok)$('journalMsg').textContent=L('收藏仅本次有效。','Favourite changed for this session only.');
+        break;
+      }
+      case 'lookup':setPage('sky');select([...sky.planets,...catalog].find(v=>String(v.id)===arg));break;
+      case 'lookupItem':
+        studio.click('filter',0,()=>{});studio.click('layoutTab',1,()=>{});studio.click('piece',i,()=>setPage('layout'));break;
       case 'route':setPage(arg);break;
       case 'logTrial':case 'scanDays':case 'remind':case 'answer':case 'copyAsk':case 'chat':plus.click(action);break;
       case 'mine':case 'layout':case 'tryItem':case 'layoutTab':case 'filter':case 'piece':case 'usePhase':
@@ -13928,7 +15049,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       case 'backupStored':case 'backupVault':case 'importVault':case 'eraseProfile':case 'loadProfile':case 'replaceProfile':studio.click(action,i,rerender);break;
       case 'roomAR':stopMeasurement();advanced.click(action,i);break;
       case 'pal':case 'undoMark':case 'removeImage':case 'removeMember':case 'fetchLand':
-      case 'clearLand':case 'jumpTools':case 'jumpFlight':advanced.click(action,i);if(action==='removeMember')studio.reset();break;
+      case 'clearLand':case 'jumpTools':case 'jumpFlight':advanced.click(action,i);if(action==='removeMember')studio.removeMember(i);break;
       case 'toHome':setPage('home');break;
       case 'turn':setFacing(i);break;
       case 'homePlace':stopMeasurement();$('locationBtn').click();break;
@@ -13981,10 +15102,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
         }catch{saved(L('删除失败','Could not delete'))}
         break;
       }
-      case 'forget':
-        advanced.reset();studio.reset();home=chart=cast=slip=null;six=[];focus=house=style=0;pane='summary';
-        for(const key of Object.keys(draft))delete draft[key];
-        paint();window.scrollTo(0,0);break;
+      case 'forget':resetSession(false);break;
       case 'replay':{
         const epoch=fromLocal(stories[i][0]);guest={id:i,epoch};
         toggleSky(true);select(null);$('reset').click();change(epoch);break;
@@ -14000,6 +15118,11 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     const b=e.target.closest('button[data-page]');
     if(b)setPage(b.dataset.page);
   };
+  $('dual').onchange=e=>{
+    dual=e.target.checked;if(dual)eastern=$('oriental').checked=$('lines').checked=true;
+    highlight='';render();
+  };
+  for(const key of ['today','photo','searchAll'])$(key+'Btn').onclick=()=>setPage(key);
   $('mansionsBtn').onclick=()=>setPage('stars');
   $('storyBtn').onclick=()=>{
     chosen=Number($('storyBtn').dataset.mansion);
@@ -14007,11 +15130,12 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     setPage('stars');
   };
   $('oriental').onchange=e=>{
-    eastern=e.target.checked;highlight='';render();
+    dual=$('dual').checked=false;eastern=e.target.checked;highlight='';render();
   };
   $('language').addEventListener('click',()=>{if(page!=='sky'){remember();paint()}});
   $('placeDialog').addEventListener('close',()=>{if(page!=='sky'){remember();paint()}});
   $('guideLocate').addEventListener('click',()=>{if(page!=='sky')setPage('sky')});
+  extra.init();
 })();
 
 </script>

@@ -1,16 +1,166 @@
-// Live, perspective view. Video stays in a local <video>; no pixels are
-// captured, analyzed or sent. The overlay uses only time, place and pose.
+// Live perspective view. Image analysis is a separate, explicit one-shot
+// action. Pixels stay in temporary memory; no photo is saved or transmitted.
 const finderTarget=(()=>{
   const P=Pointing,feed=orientationFeed,dlg=$('finder'),view=$('view'),video=$('camera');
   const ctx=view.getContext('2d');
+  const vision=VisionSession.create();
   let az=0,alt=30,offset=0,fov=68,target=null,near=null,points=[],scene,objects,segments,labelsCN;
   let mode='manual',aligned=false,relative=false,tracking=false,stream=null,token=0;
   let clock,frame,drag,notice='',noticeTimer,scheduled=0;
+  let sensorAt=-Infinity,sensorSequence=0,captureJob=null,visionWork=null,visionExpiry;
   const lookup=id=>sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id);
   const fmt=x=>Math.round(x)+'°';
   const place=o=>compass(o.az)+' '+fmt(Math.round(o.az)%360)+' · '+tr('高度 ','Alt ')+fmt(o.alt);
   const frameNow=()=>tracking?feed.frame(offset):P.pose(-az,90+alt,0);
   const valid=o=>o&&o.alt>=0&&o.id!=='Sun';
+  function visionContext(){
+    return {
+      key:[token,site,lat,lon,instant,offset,fov,view.clientWidth,view.clientHeight,
+        video.videoWidth,video.videoHeight,window.screen?.orientation?.angle??window.orientation??0].join('/'),
+      now:performance.now(),frame:frameNow(),
+      valid:mode==='ar'&&!!stream&&tracking&&aligned&&dlg.open&&!document.hidden&&
+        video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0&&!video.paused
+    };
+  }
+  function releasePixels(work){
+    if(!work)return;
+    if(work.image?.data?.fill)work.image.data.fill(0);
+    work.image=null;
+    if(work.canvas){work.canvas.width=work.canvas.height=0;work.canvas=null}
+  }
+  function cancelVisionWork(){
+    if(captureJob){
+      clearTimeout(captureJob.timeout);
+      if(captureJob.kind==='video')video.cancelVideoFrameCallback?.(captureJob.id);
+      else cancelAnimationFrame(captureJob.id);
+      captureJob=null;
+    }
+    if(visionWork){
+      clearTimeout(visionWork.timer);cancelAnimationFrame(visionWork.apply);
+      releasePixels(visionWork);visionWork=null;
+    }
+    clearTimeout(visionExpiry);
+  }
+  function clearVision(reason='',onlyActive=false){
+    if(onlyActive&&!['working','corrected'].includes(vision.status.phase))return;
+    cancelVisionWork();vision.clear(reason);schedule();
+  }
+  function visionReason(reason){
+    const messages={
+      not_ready:['请先开启 AR 并校准方向','Enable AR and align the direction first'],
+      camera_not_ready:['相机画面未就绪','Camera frame is not ready'],
+      stale_sensor:['方向样本过旧，请轻微移动后重试','Orientation sample is old; move slightly and retry'],
+      frame_timeout:['未收到新的相机画面','No fresh camera frame arrived'],
+      context_changed:['视角、地点或时间已变化','View, location or time changed'],
+      view_changed:['画面尺寸或屏幕方向已变化','View size or screen orientation changed'],
+      calibration_changed:['手动校准或镜头视角已变化','Manual alignment or lens angle changed'],
+      moved:['手机已移动，请保持稳定后重试','Phone moved; hold steady and retry'],
+      expired:['修正或计算已超时，请重新识星','Correction or calculation expired; scan again'],
+      invalid_image:['无法读取有效相机像素','Could not read valid camera pixels'],
+      image_too_large:['画面超出本机处理范围','Frame exceeds the local processing limit'],
+      too_bright:['画面过亮，无法可靠识星','Frame is too bright for reliable star matching'],
+      too_few_points:['可用亮点不足','Too few usable light points'],
+      invalid_prior:['姿态先验无效，请校准','Invalid pose prior; align first'],
+      too_few_catalog_stars:['此视野内可匹配的星表目标不足','Too few catalog stars in this view'],
+      no_match:['未找到可靠的星点组合','No reliable star pattern found'],
+      weak_geometry:['星点分布不足以确定修正','Star geometry does not constrain a correction'],
+      ambiguous:['存在多个近似匹配','Several similar matches remain'],
+      low_confidence:['匹配置信评分不足','Match confidence score is too low'],
+      excessive_correction:['偏差超出原型允许范围','Correction exceeds the prototype limits'],
+      search_limit:['已达到本次计算上限','Local search limit reached'],
+      invalid_solution:['结果未通过完整性检查','Solution did not pass validation'],
+      processing_error:['本机计算失败','Local processing failed']
+    };
+    const pair=messages[reason]||messages.no_match;
+    return tr(pair[0],pair[1]);
+  }
+  function paintVision(){
+    $('visionPanel').hidden=mode!=='ar';
+    const state=vision.status,result=state.result;
+    $('visionSolve').disabled=state.phase==='working'||!visionContext().valid;
+    $('visionReset').hidden=!['working','corrected'].includes(state.phase);
+    $('visionStatus').dataset.state=state.phase;
+    let text=state.phase==='working'?tr('正在本机分析，请保持手机稳定…','Analyzing on this device; hold the phone steady…'):
+      state.phase==='corrected'?tr('图像辅助修正已启用 · 最多 8 秒','Image correction active · up to 8 seconds'):
+      state.phase==='fallback'?visionReason(state.reason)+' · '+tr('已回退方向估算','Using orientation estimates'):
+      tr('待识星 · 目前使用方向估算','Ready to scan · using orientation estimates');
+    if(result&&Number.isFinite(result.confidence))text+='\n'+tr('置信评分 ','Confidence score ')+Math.round(result.confidence*100)+'/100'+tr('（非概率）',' (not a probability)');
+    if(result&&Number.isInteger(result.inliers))text+=' · '+result.inliers+tr(' 颗匹配',' matched stars');
+    if(result&&Number.isFinite(result.rmsPx))text+=' · '+tr('残差 ','RMS ')+result.rmsPx.toFixed(2)+' px';
+    $('visionStatus').textContent=text;
+  }
+  function recognize(){
+    cancelVisionWork();
+    // Rebuild the catalog for the exposure attempt, not a historic map time.
+    setDate(Date.now(),true);
+    const initial=visionContext(),ticket=vision.begin(initial);
+    schedule();
+    if(ticket===null)return;
+    if(initial.now-sensorAt>1500){vision.fail(ticket,'stale_sensor');schedule();return}
+    const job={id:0,kind:'animation',timeout:0};captureJob=job;
+    const capture=()=>{
+      if(captureJob!==job||!vision.isCurrent(ticket))return;
+      clearTimeout(job.timeout);captureJob=null;
+      const current=visionContext();
+      if(!vision.capture(ticket,current)){schedule();return}
+      if(current.now-sensorAt>1500){vision.fail(ticket,'stale_sensor');schedule();return}
+      const geometry=P.coverGeometry(view.clientWidth,view.clientHeight,fov,video.videoWidth,video.videoHeight,480);
+      if(!geometry){vision.fail(ticket,'camera_not_ready');schedule();return}
+      const work={canvas:document.createElement('canvas'),image:null,timer:0,apply:0};
+      visionWork=work;
+      try{
+        work.canvas.width=geometry.width;work.canvas.height=geometry.height;
+        const pixels=work.canvas.getContext('2d',{willReadFrequently:true});
+        if(!pixels)throw Error('No canvas context');
+        // Read the rear video only. The overlay canvas and UI never enter the solver.
+        pixels.drawImage(video,geometry.sx,geometry.sy,geometry.sw,geometry.sh,0,0,geometry.width,geometry.height);
+        work.image=pixels.getImageData(0,0,geometry.width,geometry.height);
+        const stars=SkyImageCatalog(sky),prior=current.frame;
+        work.timer=setTimeout(()=>{
+          if(visionWork!==work||!vision.isCurrent(ticket)){releasePixels(work);return}
+          let result;
+          try{result=StarVision.solve({image:work.image,stars,frame:prior,focal:geometry.focal})}
+          catch{result={accepted:false,reason:'processing_error'}}
+          finally{releasePixels(work)}
+          // Yield once to let pending sensor and lifecycle events invalidate a
+          // solution computed while the main thread was occupied.
+          const solvedAt=performance.now(),sampleBeforeYield=sensorSequence;
+          const apply=()=>{
+            if(visionWork!==work)return;
+            // A new IMU event must reach JavaScript after the solve. Otherwise
+            // a moved phone could appear unchanged while computation blocked
+            // event delivery. Sparse-event browsers conservatively fall back.
+            if(result.accepted&&sensorSequence===sampleBeforeYield){
+              if(performance.now()-solvedAt<350){work.apply=requestAnimationFrame(apply);return}
+              visionWork=null;vision.fail(ticket,'stale_sensor');schedule();return;
+            }
+            visionWork=null;
+            const live=visionContext(),accepted=vision.complete(ticket,result,live);
+            if(accepted){
+              const lease=vision.current(live);
+              const remaining=lease?vision.policy.maxAgeMs-(live.now-lease.now):0;
+              visionExpiry=setTimeout(()=>{vision.current(visionContext());schedule()},Math.max(0,remaining)+1);
+            }
+            schedule();
+          };
+          work.apply=requestAnimationFrame(apply);
+        },0);
+      }catch{
+        releasePixels(work);visionWork=null;vision.fail(ticket,'invalid_image');schedule();
+      }
+    };
+    // Prefer a newly presented video frame. Older browsers use the latest
+    // decoded frame on the next display turn; exposure/IMU sync is approximate.
+    if(typeof video.requestVideoFrameCallback==='function'){
+      job.kind='video';job.id=video.requestVideoFrameCallback(capture);
+    }else job.id=requestAnimationFrame(capture);
+    job.timeout=setTimeout(()=>{
+      if(captureJob!==job)return;
+      cancelVisionWork();vision.fail(ticket,'frame_timeout');schedule();
+    },1500);
+  }
+  $('visionSolve').onclick=recognize;
+  $('visionReset').onclick=()=>clearVision();
   function message(text='',duration=0){
     clearTimeout(noticeTimer);notice=text;
     if(duration)noticeTimer=setTimeout(()=>message(),duration);
@@ -34,7 +184,7 @@ const finderTarget=(()=>{
             count++;
             for(let k=0;k<3;k++)centre[k]+=v[k];
           }
-          if(last&&last[2]>=0&&u>=0)segments.push([last,v]);
+          if(last&&last[2]>=0&&u>=0)segments.push([last,v,!!pattern.zh]);
           last=v;
         }
       }
@@ -51,8 +201,14 @@ const finderTarget=(()=>{
     const c=ctx,X=w/2,Y=h/2;
     c.setTransform(scale,0,0,scale,X*scale,Y*scale);c.clearRect(-X,-Y,w,h);
     frame=frameNow();
+    let correction=vision.current(visionContext());
+    if(correction){
+      const adjusted=StarVision.correctFrame(frame,correction.prior,correction.solved);
+      if(Number.isFinite(P.frameDistance(frame,adjusted)))frame=adjusted;
+      else{clearVision('invalid_solution');correction=null}
+    }
     const ready=mode==='manual'||(tracking&&aligned);
-    const f=P.focal(w,h,fov,stream?video.videoWidth:0,stream?video.videoHeight:0);
+    const f=P.focal(w,h,fov,stream?video.videoWidth:0,stream?video.videoHeight:0)*(correction?correction.result.focalScale:1);
     const project=v=>P.project(frame,v,f);
     const goal=lookup(target);
     $('findCity').textContent=cityName(site)+' · '+local().slice(11);
@@ -60,22 +216,27 @@ const finderTarget=(()=>{
     $('findMsg').textContent=notice||(!ready?tr('请点「校准」设置正北。','Calibrate to set true north.'):
       mode==='manual'?tr('拖动看星空，点体感跟随手机 · 请勿对准太阳','Drag to explore. Motion follows your phone. Avoid the Sun.'):
       frame.alt<0?tr('镜头朝下，请抬向天空。','Point the back of your phone above the horizon.'):
+      correction?tr('图像辅助修正 · 请勿对准太阳','Image-assisted positions · Avoid the Sun'):
       tr('按方向估算 · 请勿对准太阳','Estimated positions · Avoid the Sun'));
+    paintVision();
     points=[];near=null;
     if(ready){
       if($('lines').checked){
-        c.beginPath();
-        for(const [a,b] of segments){
-          const p=project(a),q=project(b);
-          if(p&&q){c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}
+        for(const chinese of [false,true]){
+          c.beginPath();
+          for(const [a,b,old] of segments){
+            if(old!==chinese)continue;
+            const p=project(a),q=project(b);
+            if(p&&q){c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}
+          }
+          c.lineWidth=1;c.strokeStyle=chinese?'#edc98dbb':stream?'#89cdff99':'#77b4ef70';c.stroke();
         }
-        c.lineWidth=1;c.strokeStyle=eastern?'#edc98dbb':stream?'#89cdff99':'#77b4ef70';c.stroke();
       }
       for(let i=0;i<360;i+=3){
         const a=project(P.direction(i,0)),b=project(P.direction(i+3,0));
         if(a&&b)line(c,a.x,a.y,b.x,b.y,'#69ddd3b0',1.5);
       }
-      const labels=[];
+      const labels=[],matched=new Set(correction?.result.matches?.map(m=>m.id));
       let best=Infinity;
       for(const {o,v} of objects){
         const p=project(v);
@@ -90,8 +251,9 @@ const finderTarget=(()=>{
         if(o.id==='Moon')c.drawImage($('phase'),x-r,y-r,2*r,2*r);
         else if(stream)ring(c,x,y,r+1,o.color+'df',1);
         else dot(c,x,y,r,o.color+(o.mag>4?'bc':'ff'));
+        if(matched.has(o.id))ring(c,x,y,9,'#8bffd4',1.6);
         if(o.id===target)ring(c,x,y,13,'#ffe198',2);
-        if(o.id===target||($('labels').checked&&(!o.vector||names[o.id])))labels.push({o,x,y:y+21});
+        if(o.id===target||($('labels').checked&&(!o.vector||names[o.id]||matched.has(o.id))))labels.push({o,x,y:y+21});
       }
       if($('labels').checked)for(const {name,v} of labelsCN){
         const p=project(v);
@@ -152,6 +314,7 @@ const finderTarget=(()=>{
     schedule();
   }
   function tune(open){
+    if(open)clearVision('calibration_changed',true);
     $('tuning').hidden=!open;
     dlg.querySelector('.findBottom').hidden=open;
     $('offset').value=P.delta(offset,0);$('lens').value=fov;
@@ -162,6 +325,7 @@ const finderTarget=(()=>{
     if(!tracking)return;
     const raw=feed.frame();
     if(Math.abs(raw.alt)>85){message(tr('方向接近垂直，请放低手机。','Lower the phone away from vertical.'),3500);return}
+    clearVision('calibration_changed',true);
     offset=P.delta(heading,raw.az);aligned=true;tune(false);
     message(tr('方位已校准','Heading calibrated'),2500);
   }
@@ -169,9 +333,9 @@ const finderTarget=(()=>{
   $('tuneDone').onclick=()=>tune(false);
   $('setNorth').onclick=()=>calibrate(0);
   $('setReference').onclick=()=>{const o=lookup(target);if(valid(o)&&o.alt<85)calibrate(o.az)};
-  $('offset').oninput=e=>{offset=+e.target.value;aligned=true;$('offsetVal').textContent=offset.toFixed(1)+'°';schedule()};
-  $('lens').oninput=e=>{fov=+e.target.value;$('fovVal').textContent=fmt(fov);schedule()};
-  $('resetTune').onclick=()=>{offset=0;aligned=!relative;fov=68;tune(true)};
+  $('offset').oninput=e=>{clearVision('calibration_changed',true);offset=+e.target.value;aligned=true;$('offsetVal').textContent=offset.toFixed(1)+'°';schedule()};
+  $('lens').oninput=e=>{clearVision('calibration_changed',true);fov=+e.target.value;$('fovVal').textContent=fmt(fov);schedule()};
+  $('resetTune').onclick=()=>{clearVision('calibration_changed',true);offset=0;aligned=!relative;fov=68;tune(true)};
   $('findPlace').onclick=()=>$('locationBtn').click();
   $('placeDialog').addEventListener('close',schedule);
   $('findSearch').onclick=()=>$('searchBtn').click();
@@ -180,6 +344,7 @@ const finderTarget=(()=>{
   $('unlock').onclick=()=>choose(null);
   $('aimName').onclick=()=>{if(target!==null)choose(target);else if(near)choose(near.id)};
   function stopVideo(){
+    clearVision();
     token++;
     if(stream)stream.getTracks().forEach(track=>track.stop());
     stream=null;video.srcObject=null;video.hidden=true;
@@ -200,6 +365,7 @@ const finderTarget=(()=>{
       manual(tr('没有方向数据，请检查权限或改用手机浏览器。可拖动手动寻星。','No sensor data. Check permissions or open in a mobile browser. Drag for manual mode.'));
       return;
     }
+    sensorAt=performance.now();sensorSequence++;
     if(!tracking){
       tracking=true;relative=sample.source==='relative';
       aligned=!relative||followSky.aligned;
@@ -242,8 +408,9 @@ const finderTarget=(()=>{
   $('manualMode').onclick=()=>manual();
   $('motionMode').onclick=()=>activate('motion');
   $('arMode').onclick=()=>activate('ar');
-  video.onresize=schedule;
-  window.screen?.orientation?.addEventListener?.('change',schedule);
+  video.onresize=()=>{clearVision('view_changed',true);schedule()};
+  window.screen?.orientation?.addEventListener?.('change',()=>{clearVision('view_changed',true);schedule()});
+  $('language').addEventListener('click',schedule);
   view.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return;
     view.setPointerCapture(e.pointerId);
@@ -295,6 +462,6 @@ const finderTarget=(()=>{
     if(dlg.open&&document.hidden)manual(tr('已暂停。请重新开启体感或 AR。','Paused. Tap Motion or AR to restart.'));
   });
   window.addEventListener('pagehide',()=>{if(dlg.open)manual()});
-  new ResizeObserver(schedule).observe(view);
+  new ResizeObserver(()=>{clearVision('view_changed',true);schedule()}).observe(view);
   return choose;
 })();

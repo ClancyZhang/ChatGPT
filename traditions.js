@@ -24,9 +24,11 @@ const Tradition=(()=>{
     const epoch=wall-zone*3600000;
     return {wall,epoch,local:lunar(wall),china:lunar(epoch+28800000)};
   }
-  function pillars(b){
+  function pillars(b,midnight=0){
     // Exact Li Chun and monthly jie in UTC+8, day boundary at local midnight.
-    const u=LunarUtil,day=b.local.getDayInGanZhi(),dm=day[0],hour=b.local.getTimeZhiIndex();
+    const dt=b.solar?.corrected??b.wall;
+    const localDay=midnight===1&&new Date(dt).getUTCHours()===23?lunar(dt+3600000):b.local;
+    const u=LunarUtil,day=localDay.getDayInGanZhi(),dm=day[0],hour=b.local.getTimeZhiIndex();
     const time=gan[(gan.indexOf(dm)*2+hour)%10]+zhi[hour];
     return [b.china.getYearInGanZhiExact(),b.china.getMonthInGanZhiExact(),day,time].map((pair,i)=>{
       const [g,z]=pair;

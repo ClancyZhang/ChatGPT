@@ -37,6 +37,23 @@ const catalog=stars.map(([id,ra,dec,mag,bv])=>({
   id,mag,get name(){return (typeof eastern!=='undefined'&&eastern&&traditionalNames[id])||tr(names[id],starsEn[id])||'HIP '+id},vector:unit(ra,dec),
   color:bv>1.3?'#ffbb89':bv>0.7?'#ffe3bc':bv<0?'#b7d6ff':'#f0f6ff'
 }));
+// Immutable ENU snapshot for local image matching. Derive from the captured
+// sky matrix rather than catalog.alt/az, which skyAt updates in place. Solar
+// system objects are intentionally excluded from fixed-star correspondences.
+function SkyImageCatalog(snapshot=sky,{maxMagnitude=5.5,minAltitude=8}={}){
+  const matrix=snapshot?.matrix;
+  if(!Array.isArray(matrix)||matrix.length!==3||!matrix.every(row=>
+    Array.isArray(row)&&row.length===3&&row.every(Number.isFinite))||
+    ![maxMagnitude,minAltitude].every(Number.isFinite)||minAltitude<-90||minAltitude>90)return [];
+  const floor=Math.sin(minAltitude*rad),result=[];
+  for(const star of catalog){
+    if(!Number.isFinite(star.mag)||star.mag>maxMagnitude)continue;
+    const [n,w,u]=rotate(matrix,star.vector);
+    if(![n,w,u].every(Number.isFinite)||u<floor)continue;
+    result.push({id:star.id,mag:star.mag,v:[-w,n,u]});
+  }
+  return result;
+}
 const patterns=figures.map(([id,rank,paths])=>({get name(){return tr(cn[id],constellationsEn[id])},rank:+rank,paths:paths.map(path=>path.map(p=>unit(...p)))}));
 const galactic=A.Rotation_GAL_EQJ().rot;
 const band=Array.from({length:180},(_,i)=>rotate(galactic,unit(i*2,0)));
@@ -157,11 +174,11 @@ function draw(){
           const p=project(v);
           if(Math.hypot(p.x,p.y)<r){x+=p.x;y+=p.y;n++}
           if(last&&$('lines').checked&&Math.hypot(last.x-p.x,last.y-p.y)<r*.67)
-            line(c,last.x,last.y,p.x,p.y,isFocus(f)?'#ffe093':eastern?(f.rank===1?'#eebe79bb':'#b7af9960'):f.rank===1?'#84bfff98':'#87b9f362',isFocus(f)?2.6:f.rank===1?1:.8);
+            line(c,last.x,last.y,p.x,p.y,isFocus(f)?'#ffe093':f.zh?(f.rank===1?'#eebe79bb':'#b7af9960'):f.rank===1?'#84bfff98':'#87b9f362',isFocus(f)?2.6:f.rank===1?1:.8);
           last=p;
         }
       }
-      if(n>=(eastern?1:3))constLabels.push({x:x/n,y:y/n,name:groupTitle(f),rank:isFocus(f)?0:f.rank});
+      if(n>=(f.zh?1:3))constLabels.push({x:x/n,y:y/n,name:groupTitle(f),old:!!f.zh,rank:isFocus(f)?0:f.rank});
     }
   }
   const visible=catalog.filter(o=>o.alt>=0);
@@ -202,7 +219,7 @@ function draw(){
       const p=xy(o,r);label(o.name,p.x,p.y,mobile?10:12,'#edf5ff',14);
     }
     for(const p of constLabels.sort((a,b)=>a.rank-b.rank)){
-      if(p.rank<=zoom+(mobile?0:1))label(p.name,p.x,p.y,mobile?10:12,eastern?'#f0ce91':'#91afd4',-19);
+      if(p.rank<=zoom+(mobile?0:1))label(p.name,p.x,p.y,mobile?10:12,p.old?'#f0ce91':'#91afd4',-19);
     }
   }
   guestMark(c,r);

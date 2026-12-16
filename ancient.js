@@ -1,11 +1,12 @@
 // Same world vectors as the modern map. Points are J2000 RA/Dec in degrees.
-let eastern=false,highlight='',guest=null;
+let dual=false,eastern=false,highlight='',guest=null;
 const oldFigures=ancientLines.map(([zh,en,rank,paths])=>({
   zh,get name(){return tr(zh,en||zh)},rank:zh==='北斗'||/^[紫太天][微市][左右]垣$/.test(zh)?1:rank,
   paths:paths.map(path=>path.map(p=>unit(...p)))
 }));
-const charts=()=>eastern?oldFigures:patterns;
-const isFocus=f=>eastern&&highlight&&(f.zh===highlight||f.zh.replace(/[左右]垣$/,'垣')===highlight);
+const bothFigures=[...oldFigures,...patterns];
+const charts=()=>dual?bothFigures:eastern?oldFigures:patterns;
+const isFocus=f=>eastern&&f.zh&&highlight&&(f.zh===highlight||f.zh.replace(/[左右]垣$/,'垣')===highlight);
 const groupTitle=f=>isFocus(f)?tr('◆ ','◆ ')+f.name:f.name;
 const stories=[
   ['1054-07-10T04:20',83.633,22.015,'天关客星','Guest star near Tianguan',

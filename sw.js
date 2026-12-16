@@ -1,14 +1,14 @@
 // build.py refreshes the revision whenever a bundled file or the worker changes.
-const REVISION = '395e01ce273399ae';
+const REVISION = '37ee8e26f2cfdb6b';
 const SCOPE = self.registration.scope;
 const PREFIX = 'star-atlas:' + SCOPE + ':';
 const CACHE = PREFIX + REVISION;
 const FILES = [
-  'vault.js','cycles.js','companion.js','spatial.js',
+  'explore.js','vault.js','cycles.js','companion.js','spatial.js',
   'decor.js','harmonies.js','report.js','studio.js',
   'ancient.js', 'fengshui.js', 'dwelling.js', 'residence.js', 'traditions.js', 'readings.js', 'heritage.js', 'heritage.css',
   'vendor/asterisms.js', 'vendor/lunar.js', 'vendor/changes.js',
-  'index.html', 'style.css', 'i18n.js', 'sky.js', 'guide.js', 'planner.js', 'pointing.js', 'orientation.js', 'finder.js', 'finder.css', 'app.js', 'pwa.js',
+  'index.html', 'style.css', 'i18n.js', 'sky.js', 'guide.js', 'planner.js', 'pointing.js', 'orientation.js', 'starvision.js', 'vision-session.js', 'finder.js', 'finder.css', 'app.js', 'pwa.js',
   'vendor/astronomy.browser.min.js', 'vendor/catalog.js', 'manifest.webmanifest',
   'icons/atlas-180.png', 'icons/atlas-192.png', 'icons/atlas-512.png', 'dist/StarAtlas.html'
 ];

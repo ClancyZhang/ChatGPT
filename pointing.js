@@ -38,6 +38,37 @@ const Pointing = (() => {
     const span=vw&&vh?Math.max(vw,vh)*Math.max(w/vw,h/vh):Math.max(w,h);
     return span/(2*Math.tan(fov*d/2));
   }
+  // Capture the same optical centre and cover crop as the displayed video.
+  // Rounded canvas dimensions must not stretch the camera's square pixels.
+  // A subpixel strip may be cropped, but centred coordinates map exactly by
+  // xCSS = xImage / displayScale (and the same for y and focal length).
+  function coverGeometry(w,h,fov,vw,vh,maxSize=640){
+    if(![w,h,fov,vw,vh,maxSize].every(Number.isFinite)||
+       Math.min(w,h,vw,vh)<=0||fov<=0||fov>=160||maxSize<32||maxSize>1024)return null;
+    const cover=Math.max(w/vw,h/vh);
+    const shrink=Math.min(1,1/cover,maxSize/Math.max(w,h));
+    const width=Math.max(1,Math.round(w*shrink)),height=Math.max(1,Math.round(h*shrink));
+    if(Math.min(width,height)<16)return null;
+    const displayScale=Math.max(width/w,height/h),sample=cover*displayScale;
+    const sw=width/sample,sh=height/sample;
+    return {width,height,sx:(vw-sw)/2,sy:(vh-sh)/2,sw,sh,displayScale,
+      focal:focal(w,h,fov,vw,vh)*displayScale};
+  }
+  // Full orientation distance, including roll; azimuth alone fails at zenith.
+  // Invalid frames fail closed so a stale image correction cannot be retained.
+  function frameDistance(a,b){
+    const axes=['right','up','forward'];
+    if(!a||!b||!axes.every(k=>[a[k],b[k]].every(v=>
+      Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)&&Math.abs(dot(v,v)-1)<1e-3)))return Infinity;
+    for(const frame of [a,b]){
+      const r=frame.right,u=frame.up,f=frame.forward;
+      const cross=[r[1]*u[2]-r[2]*u[1],r[2]*u[0]-r[0]*u[2],r[0]*u[1]-r[1]*u[0]];
+      if(Math.abs(dot(r,u))>=1e-3||Math.abs(dot(r,f))>=1e-3||Math.abs(dot(u,f))>=1e-3||
+         dot(cross,f)>-.999)return Infinity;
+    }
+    const trace=axes.reduce((sum,k)=>sum+dot(a[k],b[k]),0);
+    return Math.acos(Math.max(-1,Math.min(1,(trace-1)/2)))/d;
+  }
   function project(frame,v,f){
     const depth=dot(frame.forward,v);
     if(depth<=0.01)return null;
@@ -54,5 +85,5 @@ const Pointing = (() => {
     const v=Math.abs(frame.up[2])>0.8 ? frame.forward : frame.up;
     return wrap(Math.atan2(v[0],v[1])/d);
   }
-  return {pose,heading,sensor,direction,wrap,delta,project,guide,focal};
+  return {pose,heading,sensor,direction,wrap,delta,project,guide,focal,coverGeometry,frameDistance};
 })();

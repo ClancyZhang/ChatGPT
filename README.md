@@ -16,13 +16,27 @@ A repository specifically for testing GPT
 - 在「月相与日照」旁点「观星时段」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。结果不包含天气、环境光和地形。
 - 新版本准备就绪时，安装入口会显示小圆点。点「刷新并更新」将重载页面。也可关闭该站点所有窗口后重新打开。
 
+### 手机快捷入口与本机识星
+
+- 「观星 → 目标」下方可进入今日、全局搜索和照片识星。搜索天体后点 ☆ 收藏，可在今日和搜索页再次打开。可从「我的 → 设置」选择主题、默认首页、快捷入口、综合解读详细程度和空闲清理。清理会丢弃未保存输入并将观测点恢复为北京。明文档案和本机记录仍可直接查看，敏感档案请单独设置口令。
+- 照片按所选城市的 UTC 偏移解读拍摄时间。填写后置镜头方位、仰角、滚转和长边视场，选择不超过 25 MB 的 JPEG、PNG 或 WebP。计算仅在本机，长边缩小到最多 640 像素，残差按处理后的像素报告。程序不读取 EXIF 位置或自动推断拍摄时间。
+- 实验识星需要至少六颗分散亮星、约 12° 内的姿态先验和接近实际的视场。图像匹配只使用恒星。分数不是概率。强光、低照、镜像、模糊、畸变和不准确的初始方向均可能造成误配或拒绝。点「图层 → 中西叠加」可对照两套连线。星官及星座按连线端点关联，二十八宿按距星赤经区间划分。
+- 「命理 → 命盘」可换算农历生日、填入城市历史时差，八字页可对照换日方式、钟表时和真太阳时。历史时差依赖设备的时区库。内地城市用上海时区，遇到夏令时空缺或重复请核对时差。月令与特殊格局提示只列部分条件。紫微仍按当地日期。
+- 「命理 → 时间轴」对照大运、紫微、年月四化和宅向飞星，可分开记录现实事件、吻合及不吻合的结果。保存复盘会把日期摘要与事件写入本机明文记录，比较仅限该设备的本机记录。
+- 「风水 → 智能布局」按房间及桌面用途选择建议，显示基础匹配、额外理由、取舍和已有物品替代。结合八字、紫微与住宅是传统文化体验，标记不代表实际功效。
+- 手机端首选 HTTPS 网页或主屏幕应用。可选的 [Android 与 iOS 打包配置](mobile/README.md) 复用独立 HTML，不包含签名安装包。
+
+**Quick start** — In Sky, scroll to Targets for Today, Search and Photo match. In My profiles open Settings to select a theme, start page or idle clearing. Idle clearing discards the current session. It does not encrypt journal entries. Under Charts, use Timeline to log outcomes or compare records. Photo matching needs a known site, time, approximate camera orientation and field of view. Only the selected image or explicitly captured frame is processed locally. This feature is experimental.
+
+参考口径包括 [三传九宗门](https://mingge.org/zh-tw/compendium/liuren/method)、[天将](https://verity-seeker.com/architecture/daliuren-tianjiang/)、[月令](https://divinationhub.tw/blog/liuyao/strength/five-strength-states.html) 和 [梅花易数](https://zh.wikisource.org/zh-hans/梅花易数/卷三)。各传本取法可能不同。项目测试验证程序与所选规则的一致性，不验证预测效果。
+
 ### 跟随朝向与实景寻星
 
 1. 确认右上角的城市或应用手机坐标，点「现在」。全天图点「跟随朝向」后，允许读取方向。平持时手机顶边所指的方位会转到上方，竖持时使用后置镜头朝向。文字保持正立，再点方位按钮恢复北朝上。若缺少绝对方向或方位有偏差，将手机平放，顶边朝正北，点「设为北」。
 2. 点「体感寻星」打开当前时刻的局部视野。手动模式可拖动或使用方向键。点「选目标」搜索，或在全天图选中天体后点「实时导航」。点「体感」后将手机背面朝向天空，跟随箭头和转动角度移动。准星附近可锁定天体，有条目的目标可打开图鉴。地平线下的目标会显示负高度。请勿直视或将镜头对准太阳。
 3. 点「AR 实景」后才会尝试调用后置相机。相机预览只在本机显示，不录音、不保存或上传画面。切换到手动或体感、退出寻星、切到后台时停止相机。相机不可用时可用体感，传感器不可用时可手动浏览。
 4. 若方位有偏差，远离磁性配件，打开「校准」。将镜头水平对准正北，或先选中已知亮星，将真实亮星放在准星中心后点对应按钮。可微调方位修正及镜头视角。校准仅对当前会话有效。仅提供相对方向的手机需先校准。
-5. 标注按天文位置和手机姿态估算。磁偏角、传感器漂移和不同镜头视角都可能造成误差，不分析相机中的星点。请优先使用 HTTPS 网站或已安装的应用，单文件版的传感器和相机可用性取决于浏览器。
+5. 标注按天文位置和手机姿态估算。磁偏角、传感器漂移和不同镜头视角都可能造成误差。在 AR 内主动点「本机识星」会分析一帧，成功后短暂修正，移动过大、切换镜头状态或最多 8 秒后撤销。请优先使用 HTTPS 网站或已安装的应用，单文件版的传感器和相机可用性取决于浏览器。
 
 ### 五个手机入口
 
@@ -38,7 +52,7 @@ A repository specifically for testing GPT
 
 本地档案可用至少 10 个字符的口令加密，使用随机盐、PBKDF2-SHA256 600,000 次和 AES-256-GCM。档案编号和时间可见。留空为明文。解锁、覆盖或导入前先输入口令，每份 .atlas 包含一个方案。导入后需另行保存。没有找回口令的服务。旧档案可输入口令并覆盖。手记、PDF、打印和日历文件均不受口令保护。
 
-个人日历按观测地和 UTC 时差计算正午、最长天文黑夜中点的观测目标。导出 .ics 后请导入系统日历。择日只筛选黄历活动。纳甲采用京房八宫、本宫五行定六亲，单动爻标出梅花体用。奇门取 UTC+8 交节、甲己符头分元，天禽寄芮，中五寄坤。日柱取民用日期，时干取农历库默认口径。六壬演示中气换将、月将加时与四课，未排三传天将。传统术数仅供文化探索。
+个人日历按观测地和 UTC 时差计算正午、最长天文黑夜中点的观测目标。导出 .ics 后请导入系统日历。择日先查黄历活动，再对照本命年支、日支及参考五行。纳甲采用京房八宫、本宫五行定六亲，单动爻标出梅花体用。奇门取 UTC+8 交节、甲己符头分元，天禽寄芮，中五寄坤。日柱取民用日期，时干取农历库默认口径。六壬演示中气换将、月将加时、四课、三传与十二天将。三传按本项目选取的简化规则，涉害同深再按孟仲季和课序。传统术数仅供文化探索。
 
 解读助手默认本机匹配关键词。在线 AI 需自备允许跨域的 HTTPS 服务。填写完整端点和模型名，确认后只发送模型名和预览文本，使用非流式 JSON POST（model、messages），读取 choices[0].message.content。不附带凭据，不保存端点，不提供密钥输入。请勿将密钥写入网址或分享隐私。
 
@@ -69,7 +83,7 @@ A repository specifically for testing GPT
 
 ### 排盘口径
 
-- 八字以出生时刻转换到 UTC+8 对照立春与十二节，年柱以立春、月柱以节令切换。日时用当地民用时，零点换日，23 点用当日日干起子时。可填出生经度，改用真太阳时计算日时和紫微农历日期。基础分布只计八个明字，深读另列加权参考。
+- 八字以出生时刻转换到 UTC+8 对照立春与十二节，年柱以立春、月柱以节令切换。默认按当地民用时零点换日，也可选 23 点日界，子时按所选日干起时。可填出生经度，改用真太阳时计算日时和紫微农历日期。基础分布只计八个明字，深读另列加权参考。
 - 紫微按当地公历日查中国农历，以农历年为界，闰月重复本月，子时跨日仍以零点为界。采用命宫纳音定局、十四主星、十四辅煞、十二宫、生年四化与大限虚岁。流年取太岁，斗君起流月，四化用南派表，月干用五虎遁。参考[安星诀](https://docs.iztro.com/learn/setup)。非所有派别的杂曜全集。
 - 七政以 Astronomy Engine 算地心黄经，入宿用当日赤经，按本项目 28 颗宿一参考星的赤经起界，使用现代 360 度制。与其他距星取法可能有差异。罗睺、计都取平升降交点，月孛取平远地点，平根参照 Meeus《Astronomical Algorithms》第 47 章。紫气属虚星，以[十一曜示例](https://profound.fate-craft.com/tools/qizheng) 2026-12-14 03:28 UTC 的 175.902° 为参考，每 28 个回归年匀速一周，用于演示，不作实测或唯一古法。黄历值日宿与天文月宿分开。
 - 时间起卦以年支序、月数、日数之和起上卦，加入时支序起下卦及动爻。双数分别起上下卦，和数起动爻。用先天八卦序，以 8、6 为模，整除取末位。互卦统一用二三四及三四五爻。
@@ -123,7 +137,7 @@ Check the location and tap **Now**. Tap **Follow** to rotate the overhead map wi
 
 Open **Finder** for the current sky or select an object and choose **Find live**. Drag in **Manual**, use **Target** to search, then select **Motion** for arrow guidance or **AR camera** for a rear camera overlay. Use **Calibrate** to align to true north or a known object and adjust the lens field of view. Never aim at the Sun.
 
-Overlay labels use computed positions and sensor readings. Compass errors, magnetic interference and camera optics can shift them. Video is local, with no recording, upload or image recognition. Switching out of AR, closing the finder or hiding the page stops video. Use HTTPS on a supported phone. Manual mode works without permissions.
+Overlay labels use computed positions and sensor readings. Compass errors, magnetic interference and camera optics can shift them. Video stays local. Tap Match stars to analyze one frame. A successful match adjusts the overlay for up to eight seconds. Switching out of AR, closing the finder or hiding the page stops video. Use HTTPS on a supported phone. Manual mode works without permissions.
 
 ### Mobile and offline access
 
@@ -183,3 +197,14 @@ The original Star Atlas code and accompanying documentation are licensed under t
 - 太阳与行星影像来自 NASA 及各任务团队，部分经 Wikimedia Commons 提供。满月照片 [FullMoon2010](https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg) 由 Gregory H. Revera 拍摄，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 许可原样展示。
 - 北极星和天狼星采用 [ESA/Hubble](https://esahubble.org/images/) 的观测影像，参宿四采用 [ESO/M. Montargès et al.](https://www.eso.org/public/images/eso2003b/) 的 VLT/SPHERE 影像。具体作者与资料页见图注。
 - [CDS HiPS2FITS](https://alasky.cds.unistra.fr/hips-image-services/hips2fits) 按需提取 [DSS2 彩色巡天图](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&fmt=html&get=record)。原始资料来自 Palomar 的 Oschin Schmidt 和 UK Schmidt 望远镜。STScI 在 NASA 资助 NAG W-2166 下将底片数字化，CDS（CNRS/Université de Strasbourg）完成彩色合成与 HiPS 处理。
+
+### 完整检查
+
+在仓库根目录用 Python 3 和 Node.js 22 或更高版本运行。
+
+~~~sh
+python3 build.py dist/StarAtlas.html
+for f in test*.cjs; do node "$f" || exit 1; done
+~~~
+
+识星测试使用可重复生成的合成天空。发布手机安装包前还需实测不同镜头、横竖屏、拒绝权限、低光、误配、切到后台及离线重启。

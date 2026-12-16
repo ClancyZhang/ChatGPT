@@ -36,7 +36,7 @@ const Vault=(()=>{
     };
     str(d.name,60);int(d.focus,0,4);int(d.kind,0,3);
     if(d.chart){
-      const c=d.chart;birth(c,c.offset);int(c.year,1901,2200);int(c.month,1,12);str(c.town,60);
+      const c=d.chart;birth(c,c.offset);if(c.midnight!==undefined)int(c.midnight,0,1);int(c.year,1901,2200);int(c.month,1,12);str(c.town,60);
     }
     if(d.home){
       const h=d.home;
@@ -57,7 +57,7 @@ const Vault=(()=>{
     const v=d.settings;
     int(v.room,-1,7);check(v.pin===''||/^(legacy|\d+)-\d+$/.test(v.pin));
     for(const r of [v,...Object.values(v.rooms)]){
-      int(r.light,0,3);int(r.phase,-1,4);int(r.person,0,d.family?.members.length||0);
+      if(r.office!==undefined)int(r.office,0,2);int(r.light,0,3);int(r.phase,-1,4);int(r.person,0,d.family?.members.length||0);
       for(const a of ['safe','noPlant','free'])int(r[a],0,1);
       if(r.scene){
         int(r.scene.v,0,1);check(Array.isArray(r.scene.items)&&r.scene.items.length===2);

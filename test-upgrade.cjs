@@ -20,10 +20,17 @@ const terms=new Set();
 for(let i=0;i<370;i+=2){
   const b=C.board(T.lunar(Date.UTC(2026,0,i+1,i%24)));
   terms.add(b.term);
+  assert.equal(new Set(b.ren.gods).size,12);
+  assert.equal(b.ren.chain.length,3);
+  assert.ok(b.ren.chain.every(s=>T.zhi.includes(s[0])&&!s.includes('undefined')));
+  assert.ok(b.ren.method);
   for(const k of ['star','god','gate','p'])assert.equal(new Set(b.cells.map(v=>v[k])).size,8);
   assert.ok(b.start>=1&&b.start<=9&&b.lessons.length===4&&b.jiang);
 }
 assert.equal(terms.size,24);
+const late=T.birth('2000-08-16T23:30',8);
+assert.notEqual(T.pillars(late,1)[2].pair,T.pillars(late)[2].pair);
+assert.equal(T.pillars(late,1)[2].pair,T.pillars(T.birth('2000-08-17T00:30',8))[2].pair);
 (async()=>{
   const password='example-only-2026';
   const d={name:'test',focus:0,kind:0,chart:{date:'2000-01-01T08:00',offset:8,town:'test',female:true,year:2026,month:1},

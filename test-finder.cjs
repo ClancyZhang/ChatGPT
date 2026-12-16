@@ -108,8 +108,35 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   const act=act=>els.culture.onclick({target:{closest:()=>({dataset:{act}})}});
   const submit=id=>els.culture.onsubmit({preventDefault(){},target:{id}});
   const input=values=>{for(const [id,value] of Object.entries(values))els[id]={...element(),value}};
+  for(const page of ['settings','photo','today','timeline','searchAll']){
+    visit(page);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined|Invalid Date/);
+  }
+  for(const value of ['天狼','木','乾']){
+    els.culture.oninput({target:{id:'globalQuery',value}});
+    assert.doesNotMatch(els.foundAll.innerHTML,/undefined/);
+  }
+  visit('photo');
+  const fixture=require('./tests/starvision-fixtures.cjs');
+  const sample=fixture.render({stars:fixture.realCatalog().filter(s=>s.mag<=3.5&&s.v[2]>.14)}).image;
+  input({photoAz:'131',photoAlt:'44',photoRoll:'0',photoFov:'68',photoTime:'2026-12-15T22:00'});
+  els.nightPhoto.files=[{type:'image/png',size:100000}];els.photoCanvas.isConnected=true;
+  const prevURL=ctx.URL,prevImage=ctx.Image;
+  ctx.URL={createObjectURL:()=>'',revokeObjectURL(){}};
+  ctx.Image=class{async decode(){this.naturalWidth=sample.width;this.naturalHeight=sample.height}};
+  canvas.getImageData=()=>sample;
+  submit('photoForm');await next();
+  assert.match(els.photoStatus.textContent,/RMS/);
+  assert.match(els.photoList.innerHTML,/HIP/);
+  assert.doesNotMatch(els.photoList.innerHTML,/undefined|NaN/);
+  delete canvas.getImageData;ctx.URL=prevURL;ctx.Image=prevImage;
+  visit('chart');
+  input({lunarYear:2024,lunarMonth:0,lunarDay:0,leap:0,born:'',hour:'12:00',birthCity:0,town:'',offsetBirth:0,birthLongitude:0});
+  act('toCivil');assert.equal(els.born.value,'2024-02-10');
+  els.born.value='1990-07-01';act('fillCity');assert.equal(+els.offsetBirth.value,9);
+  input({dayRule:'0'});
   visit('stars');assert.match(els.culture.innerHTML,/心宿/);
   for(let i=0;i<32;i++){act('choose:'+i);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/)}
+  act('both');flush();assert.equal(run('charts().length'),run('oldFigures.length+patterns.length'));
   act('ancient');flush();assert.equal(run('eastern'),true);
   assert.equal(run("matchingObjects('角宿一')[0].id"),65474);
   visit('home');
@@ -199,7 +226,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     setImmediate(()=>request.onsuccess());return request;
   }};
   const settle=async()=>{for(let i=0;i<7;i++)await next()};
-  for(const key of ['daily','pairs','hours','timing','assistant']){
+  for(const key of ['daily','pairs','hours','timing','assistant','timeline','today']){
     visit(key);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
   }
   visit('layout');act('layoutTab:2');assert.match(els.culture.innerHTML,/三维试摆/);
@@ -226,16 +253,28 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   visit('library');assert.match(els.culture.innerHTML,/黄历/);
   act('replay:0');flush();assert.equal(els.date.textContent,'1054.07.10');
   run("setLanguage('en',false)");
-  for(const key of ['oracle','stars','chart','library','mine','layout','daily','timing','assistant','pairs','hours','home']){
+  for(const key of ['today','photo','timeline','searchAll','settings','oracle','stars','chart','library','mine','layout','daily','timing','assistant','pairs','hours','home']){
     visit(key);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined/);
   }
   assert.match(els.culture.innerHTML,/Personal Kua/);
   act('dropHome');visit('chart');assert.doesNotMatch(els.culture.innerHTML,/Back 子/);
-  act('forget');visit('chart');assert.doesNotMatch(els.culture.innerHTML,/2000-08-16/);
+  run("setPlace('深圳',cities['深圳'])");
+  act('forget');assert.equal(run('site'),'北京');assert.equal(run('lon'),116.4074);
+  visit('chart');assert.doesNotMatch(els.culture.innerHTML,/2000-08-16/);
   visit('mine');act('loadProfile:1');await settle();
   assert.match(els.culture.innerHTML,/My layout/i);
   visit('chart');assert.match(els.culture.innerHTML,/2000-08-16/);
   visit('home');assert.match(els.culture.innerHTML,/Back 子/);
+  visit('home');act('removeMember:0');visit('layout');
+  assert.match(els.culture.innerHTML,/value="3" selected>Bright indirect/);
+  visit('chart');input({birthLongitude:'87.60',dayRule:'1'});submit('birthForm');visit('hours');
+  const hourCheck=run("Tradition.pillars(Dwelling.birth('2000-08-16T04:00',8,87.60),1).map(v=>v.pair).join(' ')");
+  assert.ok(els.culture.innerHTML.includes(hourCheck));
+  visit('daily');
+  const checkDate=v=>{els.culture.onchange({target:{id:'dailyDate',value:v,validity:{valid:true}}});return els.dayBody.innerHTML};
+  assert.notEqual(checkDate('2026-04-01').split('Day stem ')[1]?.[0],checkDate('2026-04-02').split('Day stem ')[1]?.[0]);
+  run("setPlace('自定义',[80,10,1])");
+  assert.doesNotMatch(checkDate('2026-06-21'),/data-act="remind"/);
   visit('mine');act('eraseProfile:1');await settle();assert.equal(saved,null);
   console.log('Passed opt-in profile save, clear, restore and delete.');
   console.log('Passed heritage panels, readings, escaping, locale changes and replay.');

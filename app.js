@@ -36,7 +36,7 @@ const cities={
   台北:[25.03,121.56,8],东京:[35.68,139.69,9],首尔:[37.57,126.98,9],新加坡:[1.35,103.82,8]
 };
 const min=60000,hr=60*min;
-let site='北京',lat,lon,zone;
+let site='北京',lat,lon,zone,locationRequest=0;
 [lat,lon,zone]=cities[site];
 let obs=new A.Observer(lat,lon,0),instant=Date.now(),follow=true,timer=null,tab='up',lastDay='';
 const local=(ms=instant)=>new Date(ms+zone*hr).toISOString().slice(0,16);
@@ -54,9 +54,9 @@ function stopPlayback(){
 }
 function change(ms,live=false){stopPlayback();setDate(ms,live)}
 function setPlace(name,coords){
-  site=name;[lat,lon,zone]=coords;
+  locationRequest++;site=name;[lat,lon,zone]=coords;
   obs=new A.Observer(lat,lon,0);lastDay='';
-  $('placeDialog').close();stopPlayback();
+  $('geo').disabled=false;$('placeDialog').close();stopPlayback();
   const year=new Date(instant+zone*hr).getUTCFullYear();
   if(year<1000||year>2100){instant=Date.now();follow=true}
   render();
@@ -268,10 +268,12 @@ $('coords').onsubmit=e=>{
   e.preventDefault();setPlace('自定义',[inputs.lat.valueAsNumber,inputs.lon.valueAsNumber,inputs.zone.valueAsNumber]);
 };
 $('geo').onclick=()=>{
-  const fail=()=>{$('geoMsg').textContent=tr('无法定位。请检查浏览器权限，或选择城市、手动输入坐标。','Location unavailable. Check browser permissions, select a city or enter coordinates.');$('geo').disabled=false};
+  const request=++locationRequest;
+  const fail=()=>{if(request!==locationRequest)return;$('geoMsg').textContent=tr('无法定位。请检查浏览器权限，或选择城市、手动输入坐标。','Location unavailable. Check browser permissions, select a city or enter coordinates.');$('geo').disabled=false};
   if(!navigator.geolocation){fail();return}
   $('geo').disabled=true;$('geoMsg').textContent=tr('正在获取坐标…','Getting location…');
   navigator.geolocation.getCurrentPosition(pos=>{
+    if(request!==locationRequest)return;
     $('geo').disabled=false;
     if(!$('placeDialog').open)return;
     inputs.lat.value=pos.coords.latitude.toFixed(5);inputs.lon.value=pos.coords.longitude.toFixed(5);

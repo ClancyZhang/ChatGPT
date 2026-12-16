@@ -4,11 +4,11 @@ function residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,pha
   const num=(id,min,max,value='',required=false)=>'<input type="number" step="any" id="'+id+'" min="'+min+'" max="'+max+'" value="'+value+'" '+(required?'required':'')+'>';
   const longitude=id=>field(L('真太阳时 · 出生经度（选填）','Solar time · birth longitude (optional)'),num(id,-180,180));
   const solarHint=()=>note(L('东经填正数，西经填负数。留空采用钟表时间。填入后，八字日时与紫微用真太阳时，节气和行星仍用实际出生瞬间。','Positive east, negative west. Leave blank for civil time. Solar time adjusts BaZi day/hour and Zi Wei, preserving solar terms and planetary positions.'));
-  function correction(b){
+  function correction(b,midnight=0){
     if(!b.solar)return '';
     const {corrected,civil,meridian,equation,lon}=b.solar;
     const fmt=n=>(n>0?'+':'')+n.toFixed(1);
-    const before=T.pillars({...b,local:civil}),after=T.pillars(b);
+    const before=T.pillars({...b,solar:null,local:civil},midnight),after=T.pillars(b,midnight);
     const duo=p=>p.slice(2).map(q=>q.pair).join(' ');
     return block(L('真太阳时校正','Apparent solar time'),
       row(lon+'°',L('经度与时差 ','Meridian ')+fmt(meridian)+L(' 分，均时差 ',' min · equation of time ')+fmt(equation)+' min')+

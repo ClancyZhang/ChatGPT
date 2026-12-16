@@ -42,6 +42,7 @@
       <button id="finderBtn" data-icon="target"><span data-en="Finder">体感寻星</span></button>
       <button id="layersBtn" data-icon="layers" aria-expanded="false"><span data-en="Layers">图层</span></button>
       <div id="options" hidden>
+        <label><input type="checkbox" id="dual"><span data-en="Both traditions">中西叠加</span></label>
         <label><input type="checkbox" id="oriental"><span data-en="Chinese sky">中国星官</span></label>
         <label><input type="checkbox" id="lines" checked><span data-en="Constellation lines">星座连线</span></label>
         <label><input type="checkbox" id="labels" checked><span data-en="Labels">名称标注</span></label>
@@ -78,6 +79,7 @@
   </div>
   <div class="targets">
     <h2><i data-icon="star"></i><span data-en="Targets">目标</span><button id="mansionsBtn"><span data-en="Mansions">星宿</span></button><button id="guideBtn" data-icon="book"><span data-en="Atlas">图鉴</span></button><button id="searchBtn" aria-label="搜索天体" data-aria-en="Search objects" data-icon="search"></button></h2>
+    <nav class="skyQuick"><button id="todayBtn" data-en="Today">今日</button><button id="photoBtn" data-en="Photo match">照片识星</button><button id="searchAllBtn" data-en="Search all">全局搜索</button></nav>
     <div class="tabs"><button data-tab="up" class="active"><span data-en="Above horizon">地平线上</span></button><button data-tab="planet"><span data-en="Planets">行星</span></button><button data-tab="star"><span data-en="Bright stars">亮星</span></button></div>
     <div class="cols"><span><span data-en="Object">天体</span></span><span><span data-en="Direction">方位</span></span><span><span data-en="Altitude">高度</span></span></div>
     <div id="list"></div>
@@ -109,6 +111,14 @@
     </div>
     <div class="readings"><button id="findPlace" data-icon="pin"><span id="findCity"></span></button><span id="bearing"></span></div>
     <div id="findMsg" role="status"></div>
+    <section id="visionPanel" hidden aria-label="本机图像识星原型" data-aria-en="On-device star matching prototype">
+      <div class="visionActions">
+        <button id="visionSolve"><span data-en="Match stars locally · Prototype">本机识星（原型）</span></button>
+        <button id="visionReset" hidden><span data-en="Clear correction">清除修正</span></button>
+      </div>
+      <div id="visionStatus" role="status" aria-live="polite"></div>
+      <small data-en="Tap to analyze one frame. Photos are not saved or uploaded. Align first. The heuristic score is not a verified identification probability.">点一次分析当前画面，不保存、不上传照片。请先校准方向。置信评分是启发式分数，不代表已验证的识别概率。</small>
+    </section>
   </div>
   <div class="findBottom">
     <div id="aimCard">
@@ -203,6 +213,7 @@
   <p><span data-en="Under Moon &amp; Sun, choose Plan a night. Use Red light on the map for a dimmer display. Turn it off to see photo colors.">在「月相与日照」旁点「观星时段」可查看夜间时间表。户外可点星图下方的「红光」降低屏幕亮度，查看彩色照片前请切回普通模式。</span></p>
   <h3><span data-en="05　Point your phone">05　体感与 AR 寻星</span></h3>
   <p><span data-en="Check your observing location. Finder uses the current time. Select a target, turn on Motion, then follow the arrow. AR camera overlays calculated positions on rear video, processed locally. To correct drift, center a known bright object and tap Calibrate. Never point at the Sun.">先确认观测地。寻星自动回到当前时间。选目标、开体感，跟随箭头移动手机。AR 实景在本机后置相机画面叠加计算位置。若有偏差，把已知亮星对准准星后点校准。请勿对准太阳。</span></p>
+  <p><span data-en="In AR, Match stars locally analyzes a single rear-camera frame only when tapped. The offline prototype matches light points with the star catalog and your pose prior. Only validated patterns temporarily adjust labels; failed, moved or expired results fall back to orientation estimates. Images stay in temporary memory. Camera exposure, lens calibration and sensor timing still require real-device testing.">在 AR 中点「本机识星」，才会分析一帧后置相机画面。离线原型结合亮点、星表与姿态先验进行匹配，仅在匹配通过检查后暂时修正标注；失败、移动或过期会回退方向估算。图像仅留在临时内存。相机曝光、镜头校准与传感器时序仍需真机验证。</span></p>
   <h3><span data-en="06　Chinese sky and readings">06　星宿、命盘与占卜</span></h3>
   <p><span data-en="Choose Mansions for the Chinese sky in both map and finder. Charts and Oracle include separate and combined readings. Library holds sky replays, classics and saved notes. Readings are cultural prompts only.">在「星宿」启用中国星官，全天图与寻星同步切换。「命盘」与「占卜」可单独使用或合参。「典籍」可回溯客星、查古文及管理本机记录。象征解读仅供文化体验。</span></p>
   <small>Astronomy Engine · XHIP · d3-celestial</small></dialog>
@@ -217,6 +228,8 @@
 <script src="app.js?v=studio1"></script>
 <script src="pointing.js"></script>
 <script src="orientation.js"></script>
+<script src="starvision.js"></script>
+<script src="vision-session.js"></script>
 <script src="finder.js?v=heritage1"></script>
 <script src="vendor/lunar.js"></script>
 <script src="vendor/changes.js"></script>
@@ -233,6 +246,7 @@
 <script src="companion.js"></script>
 <script src="spatial.js"></script>
 <script src="studio.js?v=home2"></script>
+<script src="explore.js"></script>
 <script src="heritage.js?v=home2"></script>
 <!-- online -->
 <script src="pwa.js?v=home2"></script>

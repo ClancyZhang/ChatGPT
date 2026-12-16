@@ -4,18 +4,18 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   const legend=()=>L(['原木、青绿 · 木纹和棉麻','陶红、暖橙 · 小面积暖光','米色、砂岩 · 亚麻和哑光陶面','素白、银灰 · 拉丝金属或浅色布面','墨蓝、灰蓝 · 水纹织物'],['Green · wood grain and linen','Terracotta · a small warm light','Sand · linen and matte clay','White · brushed metal or pale fabric','Navy · wave-pattern textiles']);
   const phases=list=>list.map(phase).join(' · ')||L('暂不取向','No preference');
   const theme=(n)=>L(['扶抑偏弱','扶抑居中','扶抑偏强'][n+1],['Less support','Mixed','More support'][n+1]);
-  const empty=()=>({room:-1,pin:"",rooms:{},phase:-1,light:0,safe:0,free:0,noPlant:0,person:0});
+  const empty=()=>({room:-1,pin:"",rooms:{},phase:-1,light:0,safe:0,free:0,office:0,noPlant:0,person:0});
   let cfg=empty(),tab=0,selected=6,filter=0;
   const pinKey=()=>cfg.pin||'r'+cfg.room;
   function rememberRoom(){
-    const {phase,person,light,safe,free,noPlant,scene}=cfg;
-    cfg.rooms[pinKey()]={phase,person,light,safe,free,noPlant,scene};
+    const {phase,person,light,safe,free,office,noPlant,scene}=cfg;
+    cfg.rooms[pinKey()]={phase,person,light,safe,free,office,noPlant,scene};
   }
   function switchRoom(i){
     rememberRoom();
     const m=advanced.context().marks[i-8];
     cfg.room=m?m.type:i;cfg.pin=m?.uid||'';
-    Object.assign(cfg,{phase:-1,person:0,light:0,safe:0,free:0,noPlant:0,scene:null},cfg.rooms[pinKey()]);
+    Object.assign(cfg,{phase:-1,person:0,light:0,safe:0,free:0,office:0,noPlant:0,scene:null},cfg.rooms[pinKey()]);
   }
   let following=null;
   function state(){
@@ -108,6 +108,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       choose('light',L('现场光线','Observed light'),L(['按窗向估算','有直射','光线较暗','明亮散射光'],['Use window estimate','Direct sun','Dim','Bright indirect']))+
       choose('safe',L('儿童或宠物','Children or pets'),L(['常规','活动范围内'],['Standard','Within reach']))+
       choose('free',L('购置偏好','Purchases'),L(['给出备选','只用现有物品'],['Show options','Reuse only']))+
+      choose('office',L('桌面用途','Desk use'),L(['居家','书房学习','办公工位'],['Home','Study','Office']))+
       choose('noPlant',L('绿植','Plants'),L(['散射光时可选','不要绿植'],['If indirect light','No plants']))+'</div>'+
       note(L('更改即更新。窗向估算只适用于已测房间。只有确认明亮散射光且未勾选限制时才推荐绿植。','Updates immediately. Sun estimate applies only to the submitted room. Plants require confirmed indirect light and no exclusions.')),'hero');
   }
@@ -138,11 +139,15 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     if(flight&&[flight.monthly,flight.annual].some(n=>[2,5].includes(n)))checks.push(L('所看宫位年星或月星遇二黑、五黄。仅作整理提醒，不为此移动重家具。','A two or five appears in this period. Treat it as a tidying prompt only.'));
     if(!checks.length)checks.push(L('在现有信息里没有明显分歧。缺少的资料不参加判断。','No clear disagreement in the supplied information. Missing inputs are omitted.'));
     return block(name+' · '+phase(target),'<div class="tone" style="--tone:'+hues[target]+'">'+legend()[target]+'</div>'+note(method)+why+zi+
+      row(L('随身小物','Personal accent'),legend()[target]+' · '+L('可选已有的笔记本、卡套或布袋。','Reuse a notebook, card holder or bag.'))+
+      (cfg.office?row(cfg.office===2?L('办公室','Office'):L('书房','Study'),(cfg.office===2?
+        L('工位边界内放一件低矮小物，避开共享桌面、屏幕和散热口。','One low item inside your work area. Keep shared surfaces, screens and vents clear.'):
+        L('保留整块阅读区，笔筒放惯用手一侧。','Keep a clear reading area, pen holder on your dominant side.'))+' '+L(s.picks.at(-1).tip,s.picks.at(-1).placement)):'')+
       row(L('家具与动线','Furniture'),furniture()[room])+row(L('光线','Light'),where+light)+
       row(L('方位参考','Sector'),place+(flight?'<br>'+L('年星 ','Year ')+flight.annual+L(' · 月星 ',' · Month ')+flight.monthly+' · '+advanced.themes()[flight.monthly]:''))+
       (chart?row(L('个人方位','Personal'),s.gua.name+' · '+F.sectors.filter(v=>v.east===s.gua.east).map(g=>compass(g.az)).join(' / ')):'')+
       (home?row(L('宅向','Facing'),compass(home.face.az)+' '+home.face.az+'° · '+home.seat.gua.name+L('宅',' house')):'')
-    )+block(L('摆件与零购置替代','Decor and reuse'),s.picks.map(d=>mini(d)+note([L('房间及配色匹配','Room & palette'),...L(['常用空间','家庭或飞星提示优先简洁','紫微主题偏静','暗处补光','散射光适配'],['Primary use','Simpler family / star preference','Quiet Zi Wei theme','Task light','Indirect light']).filter((_,i)=>s.reasons(d)[i])].join(' · '))).join('')+
+    )+block(L('摆件与零购置替代','Decor and reuse'),s.picks.map(d=>mini(d)+note([s.reasons(d).some(Boolean)?L('多项适合','Extra match'):L('基本适合','Basic match'),L('房间及配色匹配','Room & palette'),...L(['常用空间','家庭或飞星提示优先简洁','紫微主题偏静','暗处补光','散射光适配'],['Primary use','Simpler family / star preference','Quiet Zi Wei theme','Task light','Indirect light']).filter((_,i)=>s.reasons(d)[i])].join(' · '))).join('')+
       note(L('五行按示例材质与颜色归类。优先复用现有物品，居住安全与通行优先。','Phases reflect materials and colours. Reuse items first and keep routes clear.')))+
       block(L('多体系合参 · 如何取舍','Resolving differences'),checks.map(v=>'<p>'+v+'</p>').join('')+
       '<div class="insight">'+L('先试三天。只改一处，早晚比较眩光、动线和使用者感受，再决定是否保留。','Trial one change for three days. Compare glare, movement and comfort morning and night.')+'</div>');
@@ -231,7 +236,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   function snapshot(){
     state();const {chart,home,focus}=read(),includePhoto=!!$('keepPlan')?.checked;
     rememberRoom();return {time:Date.now(),kind:+$('profileType').value,focus,settings:{...cfg},
-      chart:chart?{date:chart.date,offset:chart.offset,female:chart.female,town:chart.town,year:chart.year,month:chart.month,lon:chart.b.solar?.lon}:null,
+      chart:chart?{date:chart.date,offset:chart.offset,female:chart.female,town:chart.town,year:chart.year,month:chart.month,lon:chart.b.solar?.lon,midnight:chart.midnight||0}:null,
       home:home?{period:home.period,siteName:home.siteName,latitude:home.latitude,longitude:home.longitude,offset:home.offset,date:home.date,room:home.room,facing:home.facing,windowAz:home.windowAz}:null,
       family:home?advanced.snapshot(includePhoto):null};
   }
@@ -285,7 +290,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       '<button class="gold" type="submit">'+L('保存为新档案','Save new profile')+'</button></form>'+
       btn('backupVault',L('导出本次加密备份','Encrypt & export session'))+
       field(L('选择 .atlas 备份','Select an .atlas backup'),'<input type="file" id="vaultFile" accept=".atlas,application/json">')+btn('importVault',L('解密并导入','Decrypt & import'))+
-      note(L('解锁、覆盖或导入前在上方填写口令。忘记口令无法恢复。旧档案需填入口令并覆盖才会加密。解锁后可点清空本次输入。手记、PDF 不加密。','Enter the password above before unlock, replace or import. No password recovery. Overwrite legacy entries with a password to encrypt. Clear session when done. Journal and PDF stay unencrypted.'))+
+      note(L('解锁、覆盖或导入前在上方填写口令。忘记口令无法恢复。旧档案需填入口令并覆盖才会加密。解锁后可点清空本次输入并重置地点。手记、PDF 不加密。','Enter the password above before unlock, replace or import. No password recovery. Overwrite legacy entries with a password to encrypt. Clear and reset location when done. Journal and PDF stay unencrypted.'))+
       '<p id="profileMsg"  role="status"></p>'+note(L('档案只保存在本机此浏览器。清除网站数据将删除档案。共享设备请勿保存隐私资料。','Local to this browser. Clearing site data removes profiles. Avoid saving private details on shared devices.')),'hero')+
       block(L('我的档案','Profiles'),'<div id="savedProfiles"></div>')+
       block(L('导出本次报告','Export current reading'),note(L('报告包括本次命盘、合参、卦象、家庭成员与布局。选中下方选项才会带上户型原图。','Includes chart, synthesis, casts, members and layout. The original floor plan is opt-in.'))+
@@ -293,7 +298,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
         btn('previewReport',L('预览报告','Preview'))+btn('downloadReport',L('下载 PDF','Download PDF'),'gold')+
         btn('printReport',L('打印 / 存为 PDF','Print / Save PDF'))+'<p id="pdfMsg" role="status"></p>')+
       block(L('居住体验','Home trial'),'<textarea id="trialText" maxlength="1000" placeholder="'+L('调整了什么？三天后比较动线、反光与舒适度。','Compare movement, glare and comfort after three days.')+'"></textarea>'+btn('logTrial',L('保存到明文手记','Save unencrypted note'))+'<p id="trialMsg"></p>')+
-      btn('forget',L('清空本次输入','Clear session'))+'<div id="paper" hidden></div>';
+      btn('forget',L('清空本次输入并重置地点','Clear and reset location'))+'<div id="paper" hidden></div>';
   }
   function paper(){
     const el=$('paper'),s=state();
@@ -351,6 +356,14 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
     repaint();
     if(action==='usePhase')window.scrollTo(0,0);
   }
+  function removeMember(index){
+    // Member zero is always the main chart. Only shift higher member indexes.
+    for(const v of [cfg,...Object.values(cfg.rooms)]){
+      if(v.person===index+1)v.person=0;
+      else if(v.person>index+1)v.person--;
+    }
+    following=null;
+  }
   function reset(){following=null;cfg=empty();tab=0}
-  return {mount,state,layout,mine,click,change,list,depth,summary,reset};
+  return {removeMember,mount,state,layout,mine,click,change,list,depth,summary,reset};
 }

@@ -23,6 +23,16 @@ body:has(#finder[open]){overflow:hidden}
 #findPlace svg{width:15px}
 #findMsg{display:inline-block;margin:6px auto 0;max-width:100%;padding:5px 10px;background:#071429d9;color:#e2ebff;border-radius:10px;font-size:13px;text-align:center;white-space:pre-line}
 #findMsg:empty{display:none}
+#visionPanel{margin:8px auto 0;padding:6px 9px 9px;max-width:400px;background:#071429eb;border:1px solid #42566e;border-radius:12px;text-align:left}
+#visionPanel[hidden]{display:none}
+.visionActions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#visionSolve{color:#b9ebdf;font-size:13px;min-height:36px;padding:0 7px}
+#visionSolve:disabled{opacity:.5}
+#visionReset{font-size:12px;padding:0 7px;color:#c1d4e8}
+#visionStatus{font-size:12px;color:#d5e5fa;white-space:pre-line;line-height:1.45;margin:2px 6px 5px}
+#visionStatus[data-state=corrected]{color:#9af1cc}
+#visionStatus[data-state=fallback]{color:#f4d0a4}
+#visionPanel small{display:block;color:#9fb2ca;font-size:11px;line-height:1.4;margin:0 6px}
 #aimCard{position:relative;margin-bottom:8px;padding:6px 36px 12px}
 #aimName{font-size:17px;color:var(--gold);font-weight:600}
 #aimName:disabled{opacity:1;color:#d3e1ee}
