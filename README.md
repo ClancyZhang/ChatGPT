@@ -19,14 +19,14 @@ A repository specifically for testing GPT
 ### 手机快捷入口与本机识星
 
 - 「观星 → 目标」下方可进入今日、全局搜索和照片识星。搜索天体后点 ☆ 收藏，可在今日和搜索页再次打开。可从「我的 → 设置」选择主题、默认首页、快捷入口、综合解读详细程度和空闲清理。清理会丢弃未保存输入并将观测点恢复为北京。明文档案和本机记录仍可直接查看，敏感档案请单独设置口令。
-- 照片按所选城市的 UTC 偏移解读拍摄时间。填写后置镜头方位、仰角、滚转和长边视场，选择不超过 25 MB 的 JPEG、PNG 或 WebP。计算仅在本机，长边缩小到最多 640 像素，残差按处理后的像素报告。程序不读取 EXIF 位置或自动推断拍摄时间。
-- 实验识星需要至少六颗分散亮星、约 12° 内的姿态先验和接近实际的视场。图像匹配只使用恒星。分数不是概率。强光、低照、镜像、模糊、畸变和不准确的初始方向均可能造成误配或拒绝。点「图层 → 中西叠加」可对照两套连线。星官及星座按连线端点关联，二十八宿按距星赤经区间划分。
-- 「命理 → 命盘」可换算农历生日、填入城市历史时差，八字页可对照换日方式、钟表时和真太阳时。历史时差依赖设备的时区库。内地城市用上海时区，遇到夏令时空缺或重复请核对时差。月令与特殊格局提示只列部分条件。紫微仍按当地日期。
+- 照片按所选城市的 UTC 偏移解读拍摄时间。填写后置镜头方位、仰角、滚转和长边视场，选择不超过 25 MB 的 JPEG、PNG 或 WebP。计算仅在本机，长边缩小到最多 640 像素，残差按处理后的像素报告。JPEG 文件头中如有 EXIF 拍摄时间、时差或 35mm 等效焦距，会先预览，点「采用照片参数」后填入。不会读取 GPS 位置。无时差时请核实照片的当地时间。裁剪、超广角和数码变焦会影响视场估计。
+- 实验识星需要至少六颗分散亮星。「已知朝向」需要约 12° 内的方向和接近实际的视场。「点选两颗亮星」允许直接用两颗已知恒星的星名或 HIP 编号，依次点它们在图中的位置，再点「离线匹配」。两点尽量分开，至少相隔图像长边的 18%。两点推算初始方向和视场后，仍需其余星点验证。方位与仰角依赖拍摄地和时间。图像匹配只使用恒星。分数不是概率。强光、低照、镜像、模糊、畸变和不准确的初始方向均可能造成误配或拒绝。点「图层 → 中西叠加」可对照两套连线。星官及星座按连线端点关联，二十八宿按距星赤经区间划分。
+- 「命理 → 命盘」可换算农历生日、填入城市历史时差，八字页可对照换日方式、钟表时和真太阳时。八字页同时比较记录时间前后 30 分钟的三个采样盘。历史时差依赖设备的时区库。内地城市用上海时区，遇到夏令时空缺或重复请核对时差。月令与特殊格局提示只列部分条件。紫微仍按当地日期。
 - 「命理 → 时间轴」对照大运、紫微、年月四化和宅向飞星，可分开记录现实事件、吻合及不吻合的结果。保存复盘会把日期摘要与事件写入本机明文记录，比较仅限该设备的本机记录。
 - 「风水 → 智能布局」按房间及桌面用途选择建议，显示基础匹配、额外理由、取舍和已有物品替代。结合八字、紫微与住宅是传统文化体验，标记不代表实际功效。
 - 手机端首选 HTTPS 网页或主屏幕应用。可选的 [Android 与 iOS 打包配置](mobile/README.md) 复用独立 HTML，不包含签名安装包。
 
-**Quick start** — In Sky, scroll to Targets for Today, Search and Photo match. In My profiles open Settings to select a theme, start page or idle clearing. Idle clearing discards the current session. It does not encrypt journal entries. Under Charts, use Timeline to log outcomes or compare records. Photo matching needs a known site, time, approximate camera orientation and field of view. Only the selected image or explicitly captured frame is processed locally. This feature is experimental.
+**Quick start** — In Sky, scroll to Targets for Today, Search and Photo match. In My profiles open Settings to select a theme, start page or idle clearing. Idle clearing discards the current session. It does not encrypt journal entries. Under Charts, use Timeline to log outcomes or compare records. Check the site and time. Either enter approximate camera orientation and lens field of view or mark two known stars. JPEG time and equivalent focal length can be previewed and applied locally. Only the selected image or explicitly captured frame is processed locally. This feature is experimental.
 
 参考口径包括 [三传九宗门](https://mingge.org/zh-tw/compendium/liuren/method)、[天将](https://verity-seeker.com/architecture/daliuren-tianjiang/)、[月令](https://divinationhub.tw/blog/liuyao/strength/five-strength-states.html) 和 [梅花易数](https://zh.wikisource.org/zh-hans/梅花易数/卷三)。各传本取法可能不同。项目测试验证程序与所选规则的一致性，不验证预测效果。
 
@@ -52,7 +52,7 @@ A repository specifically for testing GPT
 
 本地档案可用至少 10 个字符的口令加密，使用随机盐、PBKDF2-SHA256 600,000 次和 AES-256-GCM。档案编号和时间可见。留空为明文。解锁、覆盖或导入前先输入口令，每份 .atlas 包含一个方案。导入后需另行保存。没有找回口令的服务。旧档案可输入口令并覆盖。手记、PDF、打印和日历文件均不受口令保护。
 
-个人日历按观测地和 UTC 时差计算正午、最长天文黑夜中点的观测目标。导出 .ics 后请导入系统日历。择日先查黄历活动，再对照本命年支、日支及参考五行。纳甲采用京房八宫、本宫五行定六亲，单动爻标出梅花体用。奇门取 UTC+8 交节、甲己符头分元，天禽寄芮，中五寄坤。日柱取民用日期，时干取农历库默认口径。六壬演示中气换将、月将加时、四课、三传与十二天将。三传按本项目选取的简化规则，涉害同深再按孟仲季和课序。传统术数仅供文化探索。
+个人日历按观测地和 UTC 时差计算正午、最长天文黑夜中点的观测目标。导出 .ics 后请导入系统日历。择日先查黄历活动，再对照本命年支、日支及参考五行。纳甲采用京房八宫、本宫五行定六亲，单动爻标出梅花体用。奇门取 UTC+8 交节、甲己符头分元，天禽寄芮，中五寄坤。奇门和六壬日界可选 00:00 或 23:00，时干与日柱按同一日界推算。23 点时段展示另一日界的结果。六爻按起卦时区换算交节瞬间，日期取起卦民用日。六壬演示中气换将、月将加时、四课、三传与十二天将。三传按本项目选取的简化规则，涉害同深再按孟仲季和课序。传统术数仅供文化探索。
 
 解读助手默认本机匹配关键词。在线 AI 需自备允许跨域的 HTTPS 服务。填写完整端点和模型名，确认后只发送模型名和预览文本，使用非流式 JSON POST（model、messages），读取 choices[0].message.content。不附带凭据，不保存端点，不提供密钥输入。请勿将密钥写入网址或分享隐私。
 
@@ -208,3 +208,6 @@ for f in test*.cjs; do node "$f" || exit 1; done
 ~~~
 
 识星测试使用可重复生成的合成天空。发布手机安装包前还需实测不同镜头、横竖屏、拒绝权限、低光、误配、切到后台及离线重启。
+
+
+手工回归可用 Till Credner 的 [OrionCC.jpg](https://commons.wikimedia.org/wiki/File:OrionCC.jpg)。原图有辅助线，测试中以毕宿五（HIP 21421）和参宿七（HIP 24436）为参考，在 451 × 640 原图依次点约 (284, 62) 和 (328, 331)。可用北京 2026-12-15 22:00 模拟该星区在地平线上方的时刻，只核对星间几何关系。该时地并非照片元数据，不能用来验证原图实际拍摄方向。项目不分发这张测试照片。

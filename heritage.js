@@ -509,13 +509,13 @@
 
   function setCast(result,method){
     const question=$('question').value.trim();
-    cast={...result,clock:style===1?$('askTime').value:stampNow(),method,question,when:stampNow().replace('T',' ')};
+    cast={...result,offset:zone,clock:style===1?$('askTime').value:stampNow(),method,question,when:stampNow().replace('T',' ')};
     six=[];showResult();
   }
   root.onsubmit=e=>{
     e.preventDefault();
     if(e.target.id==='photoForm'){extra.matchPhoto();return}
-    if(e.target.id==='boardForm'){$('boardResult').innerHTML=plus.boards($('boardAt').value);return}
+    if(e.target.id==='boardForm'){$('boardResult').innerHTML=plus.boards($('boardAt').value,+$('boardRule')?.value||0);return}
     if(e.target.id==='profileForm'){studio.click('saveProfile');return}
     if(e.target.id==='birthForm'){
       focus=+$('focus').value;
@@ -576,6 +576,8 @@
       case 'fillCity':extra.fillCity();break;
       case 'saveFact':{const msg=extra.review();paint();$('journalMsg').textContent=msg;break}
       case 'focusGroup':toggleSky(true,oldFigures[i].zh);break;
+      case 'resetPair':extra.resetPair();break;
+      case 'useExif':extra.useExif();break;
       case 'favourite':{
         const ok=extra.favourite(arg);
         if(page==='searchAll')$('foundAll').innerHTML=extra.results($('globalQuery').value);else paint();
@@ -676,7 +678,7 @@
     dual=$('dual').checked=false;eastern=e.target.checked;highlight='';render();
   };
   $('language').addEventListener('click',()=>{if(page!=='sky'){remember();paint()}});
-  $('placeDialog').addEventListener('close',()=>{if(page!=='sky'){remember();paint()}});
+  $('placeDialog').addEventListener('close',()=>{if(page==='photo'){extra.refreshSite();return}if(page!=='sky'){remember();paint()}});
   $('guideLocate').addEventListener('click',()=>{if(page!=='sky')setPage('sky')});
   extra.init();
 })();

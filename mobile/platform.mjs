@@ -1,4 +1,4 @@
-import {existsSync,readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const platform=process.argv[2];
 if(!['ios','android'].includes(platform))throw Error('Unknown platform');
@@ -8,6 +8,39 @@ const android=platform==='android';
 const file=android?'android/app/src/main/AndroidManifest.xml':'ios/App/App/Info.plist';
 let xml=readFileSync(file,'utf8');
 if(android){
+  const main='android/app/src/main',java=main+'/java/io/github/clancyzhang/staratlas';
+  xml=xml.replace('android:allowBackup="true"','android:allowBackup="false"')
+    .replaceAll(/@mipmap\/ic_launcher(_round)?"/g,'@drawable/atlas"');
+  copyFileSync('../icons/atlas-512.png',main+'/res/drawable/atlas.png');
+  const styles=main+'/res/values/styles.xml';
+  writeFileSync(styles,readFileSync(styles,'utf8').replace('@drawable/splash','#070e19'));
+  copyFileSync('AtlasFiles.java',java+'/AtlasFiles.java');
+  const activity=java+'/MainActivity.java';
+  let source=readFileSync(activity,'utf8');
+  if(!source.includes('registerPlugin(AtlasFiles.class)')){
+    if(source.includes('void onCreate('))throw Error('Register AtlasFiles before super.onCreate in the existing activity');
+    source=source.replace('extends BridgeActivity {',`extends BridgeActivity {
+    @Override
+    protected void onCreate(android.os.Bundle state) {
+        registerPlugin(AtlasFiles.class);
+        super.onCreate(state);
+    }
+`);
+    writeFileSync(activity,source);
+  }
+  const gradle='android/app/build.gradle';
+  const build=readFileSync(gradle,'utf8');
+  if(!build.includes("buildTypes.create('preview')"))writeFileSync(gradle,build+`
+android.buildTypes.create('preview') {
+    initWith android.buildTypes.release
+    matchingFallbacks = ['release']
+    applicationIdSuffix '.preview'
+    versionNameSuffix '-preview'
+    signingConfig android.signingConfigs.debug
+    debuggable false
+}
+`);
+
   for(const name of ['CAMERA','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION']){
     const permission='android.permission.'+name;
     if(!xml.includes('"'+permission+'"'))xml=xml.replace('</manifest>','    <uses-permission android:name="'+permission+'" />\n</manifest>');

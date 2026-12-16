@@ -5,7 +5,7 @@ const Cycles=(()=>{
   const index60=pair=>Array.from({length:60},(_,i)=>i).find(i=>gan[i%10]===pair[0]&&zhi[i%12]===pair[1]);
   const triples=bits=>[0,3].map(n=>7-4*bits[n]-2*bits[n+1]-bits[n+2]);
   const relatives=['兄弟','子孙','妻财','官鬼','父母'];
-  function six(cast,l){
+  function six(cast,l,solarClock=l){
     const bits=cast.rows.map(n=>n%2),after=bits.map((x,i)=>cast.moves.includes(i)?1-x:x);
     const day=l.getDayInGanZhi(),d=index60(day);
     const spirits=['青龙','朱雀','勾陈','螣蛇','白虎','玄武'];
@@ -27,7 +27,7 @@ const Cycles=(()=>{
     for(const line of lines)if(lines.some(v=>v.kin===line.hidden.kin))line.hidden=null;
     const [lower,upper]=triples(bits),use=cast.moves[0]<3?lower:upper,body=use===lower?upper:lower;
     const n=Math.floor(d/10);
-    const month=l.getMonthInGanZhiExact()[1],season=elements.indexOf(LunarUtil.WU_XING_ZHI[month]);
+    const month=solarClock.getMonthInGanZhiExact()[1],season=elements.indexOf(LunarUtil.WU_XING_ZHI[month]);
     const clash=(a,b)=>mod(zhi.indexOf(a)-zhi.indexOf(b))===6;
     for(const v of lines){
       const [,z,e]=v.text;
@@ -99,10 +99,14 @@ const Cycles=(()=>{
       return result('别责',odd?mod(b+4):above(home[(stem+5)%10]),above(a),above(a));
     return odd?result('昴星',mod(9-shift),above(a),above(b)):result('昴星',above(9),above(b),above(a));
   }
-  function board(l){
+  function board(l,rollover=0){
     const term=l.getPrevJieQi(false).getName(),j=terms.indexOf(term);
     if(j<0)throw Error('term');
-    const day=l.getDayInGanZhi(),hour=l.getTimeInGanZhi();
+    // Keep the selected day and the stem used to derive its hour in sync.
+    // The library's default hour stems always roll at 23:00.
+    const day=rollover===1?l.getDayInGanZhiExact():l.getDayInGanZhi();
+    const hourIndex=l.getTimeZhiIndex();
+    const hour=gan[(gan.indexOf(day[0])*2+hourIndex)%10]+zhi[hourIndex];
     const d=index60(day),h=index60(hour),dir=j<12?1:-1;
     const yuan=Math.floor(d/5)%3;
     const start=nine([1,8,3,4,9,2,7,6][Math.floor(j/3)]+dir*(j%3+6*yuan));

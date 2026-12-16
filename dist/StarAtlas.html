@@ -549,7 +549,7 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 .skyQuick,.quickNav{display:flex;gap:6px;flex-wrap:wrap}
 .skyQuick{padding:10px 0 4px}
 .skyQuick button{flex:auto;min-height:42px;padding:6px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--gold)}
-#photoCanvas{width:100%;height:auto;max-height:70dvh;object-fit:contain;background:#050910;border-radius:14px}
+#photoCanvas{width:100%;height:auto;max-width:100%;touch-action:manipulation;background:#050910;border-radius:14px}
 #culture .historyPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #culture .historyPair article{padding:12px;max-height:58dvh;overflow:auto;white-space:pre-line}
 #culture :is(#actual,#globalQuery){margin-block:10px;width:100%}
@@ -584,6 +584,12 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 #culture .starLink{display:inline-flex;max-width:100%;align-items:stretch;vertical-align:middle}
 #culture .starLink button:first-child{margin-right:0;border-radius:10px 0 0 10px}
 #culture .starLink button+button{min-width:42px;color:var(--gold);border-radius:0 10px 10px 0;border-left:0}
+
+#photoForm #directInputs{margin:0;padding:0;border:0;min-width:0}
+#photoForm #photoCanvas{margin-block:12px}
+#photoForm #pairInputs:not([hidden])~#photoCanvas{cursor:crosshair}
+#photoForm #markCount{font-variant-numeric:tabular-nums;color:var(--jade)}
+#photoForm #nightPhoto{width:100%;max-width:100%;padding-block:12px}
 
 </style>
 </head>
@@ -2518,6 +2524,7 @@ const StarVision = (() => {
       image.width<32||image.height<32||!image.data||image.data.length!==image.width*image.height*4)return fail('invalid_image');
     const w=image.width,h=image.height,n=w*h;
     if(n>MAX_PIXELS||w>2048||h>2048)return fail('image_too_large');
+    const floor=options.densePair?24:10;
     const lum=new Float32Array(n),hist=new Uint32Array(256);
     let bright=0;
     for(let i=0;i<n;i++){
@@ -2558,7 +2565,7 @@ const StarVision = (() => {
         const value=lum[k]-(bgRow[a]+(bgRow[b]-bgRow[a])*t);
         const threshold=5*(noiseRow[a]+(noiseRow[b]-noiseRow[a])*t);
         signal[k]=value>0?value:0;
-        if(value>=(threshold>10?threshold:10))mask[k]=1;
+        if(value>=Math.max(threshold,floor))mask[k]=1;
       }
     }
     const points=[];
@@ -2583,7 +2590,7 @@ const StarVision = (() => {
       // A star needs a resolved compact PSF. One-pixel hot pixels, long trails,
       // extended lamps/Moon, clipped edges and heavily saturated blobs are out.
       if(tail<3||tail>120||maxX-minX>15||maxY-minY>15||minX<3||minY<3||maxX>w-4||maxY>h-4||
-        minor<.16||major>9||major/Math.max(.01,minor)>4||saturated>3||peak<14){diagnostics.rejected++;continue;}
+        minor<.16||major>9||major/Math.max(.01,minor)>4||saturated>(options.densePair?12:3)||peak<14){diagnostics.rejected++;continue;}
       points.push({x:x+.5,y:y+.5,flux,peak,area:tail,sigma:Math.sqrt((xx+yy)/2)});
     }
     points.sort((a,b)=>b.flux-a.flux);
@@ -2759,7 +2766,50 @@ const StarVision = (() => {
       matches:best.matches.map(m=>({id:candidates[m.j].id,x:points[m.i].x,y:points[m.i].y,errorPx:m.errorPx})),
       inliers:best.matches.length,rmsPx:best.rms,diagnostics};
   }
-  return {extract,solve,correctFrame,frameDistance};
+  // Fit a rectilinear camera to two identified fixed stars, then require
+  // independent consensus on the rest of the frame. Never used by live AR.
+  function solvePair({image,stars,anchors}){
+    // A second pass isolates bright cores in crowded photos. Retain
+    // the same geometric and consensus checks. Never relax live AR.
+    let extracted=extract(image);
+    const densePair=extracted.diagnostics.detected>160;
+    if(densePair)extracted=extract(image,{densePair});
+    const fail=reason=>({accepted:false,reason,matches:[],diagnostics:extracted.diagnostics});
+    if(extracted.reason)return fail(extracted.reason);
+    if(anchors?.length!==2||!Array.isArray(stars))return fail('anchor_missing');
+    const {width:w,height:h}=image;
+    const refs=anchors.map(a=>stars.find(v=>v.id===a.id));
+    if(!refs.every(s=>s&&finiteVector(s.v))||refs[0]===refs[1])return fail('anchor_missing');
+    const snapped=anchors.map(a=>{
+      let best=null,dist=Math.max(7,Math.max(w,h)*.022);
+      for(const p of extracted.points){
+        const d=Math.hypot(p.x-a.x,p.y-a.y);
+        if(d<dist){best=p;dist=d}
+      }
+      return best;
+    });
+    if(!snapped.every(Boolean)||snapped[0]===snapped[1])return fail('anchor_snap');
+    const [a,b]=snapped;
+    if(Math.hypot(a.x-b.x,a.y-b.y)<Math.max(w,h)*.18)return fail('anchor_close');
+    const initial=frameOf([1,0,0],[0,0,1],[0,1,0]);
+    const [left,right]=refs.map(s=>s.v),arc=angle(left,right);
+    const rays=f=>snapped.map(p=>ray(initial,p,f,w,h));
+    const diff=f=>angle(...rays(f))-arc;
+    const span=Math.max(w,h)/2;
+    let lo=span/Math.tan(60*DEG),hi=span/Math.tan(7.5*DEG);
+    if(diff(lo)<0||diff(hi)>0)return fail('anchor_fov');
+    for(let i=0;i<32;i++){
+      const f=(lo+hi)/2;
+      if(diff(f)>0)lo=f;else hi=f;
+    }
+    const focal=(lo+hi)/2,frame=pairFrame(initial,...rays(focal),left,right);
+    if(!frame)return fail('anchor_close');
+    const result=solve({image,stars,frame,focal,options:{maxCorrectionDeg:3,densePair}});
+    if(!result.accepted)return result;
+    if(!refs.every((s,i)=>result.matches.some(m=>m.id===s.id&&Math.hypot(m.x-snapped[i].x,m.y-snapped[i].y)<1)))return fail('anchor_mismatch');
+    return {...result,fov:2*Math.atan(span/(focal*result.focalScale))/DEG};
+  }
+  return {extract,solve,solvePair,correctFrame,frameDistance};
 })();
 
 </script>
@@ -13072,6 +13122,31 @@ const Harmony=(()=>{
 
 </script>
 <script>
+// All exports are explicit user actions. Use a document picker in Android.
+async function saveAtlasFile(blob,name){
+  const cap=globalThis.Capacitor;
+  if(cap?.getPlatform?.()==='android'){
+    if(!cap.Plugins?.AtlasFiles?.save)throw Error('Missing Android exporter');
+    const data=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result.split(',')[1]);
+      reader.onerror=()=>reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    return cap.Plugins.AtlasFiles.save({name,data});
+  }
+  if(cap?.getPlatform?.()==='ios'&&navigator.share&&navigator.canShare&&navigator.userActivation?.isActive){
+    const files=[new File([blob],name,{type:blob.type})];
+    if(navigator.canShare({files}))return navigator.share({files});
+  }
+  const link=document.createElement('a'),url=URL.createObjectURL(blob);
+  link.href=url;link.download=name;
+  try{document.body.append(link);link.click()}
+  finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+}
+
+</script>
+<script>
 // Standalone PDF download. Use browser glyph shaping on a reusable A4
 // canvas, avoiding any external font or service. Print offers selectable text.
 const AtlasPDF=(()=>{
@@ -13190,10 +13265,7 @@ const AtlasPDF=(()=>{
     return assemble(pages,w,h);
   }
   async function download(el){
-    const pdf=await render(el),link=document.createElement('a');
-    const url=URL.createObjectURL(pdf);
-    link.href=url;link.download='StarAtlas-'+new Date().toISOString().slice(0,10)+'.pdf';
-    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    return saveAtlasFile(await render(el),'StarAtlas-'+new Date().toISOString().slice(0,10)+'.pdf');
   }
   return {download,assemble};
 })();
@@ -13287,9 +13359,7 @@ const Vault=(()=>{
     return d;
   }
   function backup(box){
-    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(box)],{type:'application/json'}));
-    a.href=url;a.download='StarAtlas-'+Date.now()+'.atlas';document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    return saveAtlasFile(new Blob([JSON.stringify(box)],{type:'application/json'}),'StarAtlas-'+Date.now()+'.atlas');
   }
   return {open,seal,backup};
 })();
@@ -13303,7 +13373,7 @@ const Cycles=(()=>{
   const index60=pair=>Array.from({length:60},(_,i)=>i).find(i=>gan[i%10]===pair[0]&&zhi[i%12]===pair[1]);
   const triples=bits=>[0,3].map(n=>7-4*bits[n]-2*bits[n+1]-bits[n+2]);
   const relatives=['兄弟','子孙','妻财','官鬼','父母'];
-  function six(cast,l){
+  function six(cast,l,solarClock=l){
     const bits=cast.rows.map(n=>n%2),after=bits.map((x,i)=>cast.moves.includes(i)?1-x:x);
     const day=l.getDayInGanZhi(),d=index60(day);
     const spirits=['青龙','朱雀','勾陈','螣蛇','白虎','玄武'];
@@ -13325,7 +13395,7 @@ const Cycles=(()=>{
     for(const line of lines)if(lines.some(v=>v.kin===line.hidden.kin))line.hidden=null;
     const [lower,upper]=triples(bits),use=cast.moves[0]<3?lower:upper,body=use===lower?upper:lower;
     const n=Math.floor(d/10);
-    const month=l.getMonthInGanZhiExact()[1],season=elements.indexOf(LunarUtil.WU_XING_ZHI[month]);
+    const month=solarClock.getMonthInGanZhiExact()[1],season=elements.indexOf(LunarUtil.WU_XING_ZHI[month]);
     const clash=(a,b)=>mod(zhi.indexOf(a)-zhi.indexOf(b))===6;
     for(const v of lines){
       const [,z,e]=v.text;
@@ -13397,10 +13467,14 @@ const Cycles=(()=>{
       return result('别责',odd?mod(b+4):above(home[(stem+5)%10]),above(a),above(a));
     return odd?result('昴星',mod(9-shift),above(a),above(b)):result('昴星',above(9),above(b),above(a));
   }
-  function board(l){
+  function board(l,rollover=0){
     const term=l.getPrevJieQi(false).getName(),j=terms.indexOf(term);
     if(j<0)throw Error('term');
-    const day=l.getDayInGanZhi(),hour=l.getTimeInGanZhi();
+    // Keep the selected day and the stem used to derive its hour in sync.
+    // The library's default hour stems always roll at 23:00.
+    const day=rollover===1?l.getDayInGanZhiExact():l.getDayInGanZhi();
+    const hourIndex=l.getTimeZhiIndex();
+    const hour=gan[(gan.indexOf(day[0])*2+hourIndex)%10]+zhi[hourIndex];
     const d=index60(day),h=index60(hour),dir=j<12?1:-1;
     const yuan=Math.floor(d/5)%3;
     const start=nine([1,8,3,4,9,2,7,6][Math.floor(j/3)]+dir*(j%3+6*yuan));
@@ -13441,17 +13515,21 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
     }).join('');
     return rows||note(L('本盘未列出此类爻。','No matching line here.'));
   }
-  function chooseLine(c,k){return focusLine(Cycles.six(c,civil(c.clock)),k)}
+  function castTiming(c){
+    const solar=T.lunar(Date.parse(c.clock+'Z')+(8-(c.offset??8))*hr);
+    return {solar,x:Cycles.six(c,civil(c.clock),solar)};
+  }
+  function chooseLine(c,k){return focusLine(castTiming(c).x,k)}
   function six(c,focus=0){
     const k=[0,5,6,4,1][focus];
-    const l=civil(c.clock),x=Cycles.six(c,l);
-    return block(L('六爻纳甲 · 京房八宫','Na Jia · eight palaces'),note(c.clock.replace('T',' ')+' · '+l.getMonthInGanZhiExact()+'月 · '+x.day+'日 · '+x.palace+' · '+['本宫','一世','二世','三世','四世','五世','游魂','归魂'][x.step]+' · '+L('旬空 ','Void ')+x.voids)+
+    const {solar:l,x}=castTiming(c);
+    return block(L('六爻纳甲 · 京房八宫','Na Jia · eight palaces'),note(c.clock.replace('T',' ')+' UTC'+(c.offset>=0?'+':'')+c.offset+' · '+l.getMonthInGanZhiExact()+'月 · '+x.day+'日 · '+x.palace+' · '+['本宫','一世','二世','三世','四世','五世','游魂','归魂'][x.step]+' · '+L('旬空 ','Void ')+x.voids)+
       field(L('用神 · 可按问题切换','Focus by question'),selectBox('lineFocus',L(['世 · 自身','父母 · 文书住所','兄弟 · 同辈','子孙 · 成果','妻财 · 资源','官鬼 · 事务','应 · 对方'],['Self','Documents / home','Peers','Output','Resources','Duties','Other']),k))+
       '<div id="focusResult">'+focusLine(x,k)+'</div>'+
       x.lines.map((v,i)=>row((i+1)+' · '+v.spirit+' '+v.role,(c.rows[i]%2?'⚊ ':'⚋ ')+v.kin+' '+v.text+' · '+v.signs.join(' · ')+
         (c.moves.includes(i)?' → '+v.change.kin+' '+v.change.text+' · '+v.feedback:'')+
         (v.hidden?'<br>'+L('伏神 ','Hidden ')+v.hidden.kin+v.hidden.text:''))).reverse().join('')+
-      note(L('从下往上读，世为自身，应为对方。按起卦钟表日期取日柱，零点换日，月柱按同名北京时间近似。','Read upwards. 世 self, 应 counterpart. Civil day starts at midnight, month approximated in China time.'))+
+      note(L('从下往上读，世为自身，应为对方。按起卦钟表日期取日柱，零点换日，月令按起卦时区换算至北京时间交节。','Read upwards. 世 self, 应 counterpart. Civil day starts at midnight, solar month uses the equivalent instant in China time.'))+
       note(L('旺相休囚死按月支五行生克简列。月破与日冲单独标记，不据此断成败。','Relative strength follows month branch phase. Day and month clashes are separate prompts.'))+
       (c.moves.length===1?row(L('梅花 · 体用','Plum blossom'),L('体 ','Body ')+x.body+' · '+L('用 ','Use ')+x.use+' · '+['比和','体生用','体克用','用克体','用生体'][x.interaction])+
       row(L('互卦 · 下 / 上','Inner · lower / upper'),x.inner.join(' / '))+
@@ -13466,10 +13544,15 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
         stars['蓬任冲辅英芮柱心'.indexOf(v.star[1])]+(v.star.includes('禽')?L(' / 统筹',' / Coordinate'):'')+' · '+doors['休生伤杜景死惊开'.indexOf(v.gate[0])])).join('')+
         note(L('伏吟指归本宫，反吟指到对宫。用作复核惯性与变化的线索。','Return to original or opposite sectors suggests reviewing repetition and changes.')));
   }
-  function boards(time){
-    const x=Cycles.board(civil(time));
+  function boards(time,rollover=0){
+    const clock=civil(time),x=Cycles.board(clock,rollover);
+    const alt=time.slice(11,13)==='23'?Cycles.board(clock,rollover?0:1):null;
+    const explain=row(L('日界','Day boundary'),rollover?'23:00':'00:00')+
+      (alt?fold(L('另一日界下的结果','Alternate day boundary'),row(rollover?'00:00':'23:00',alt.day+'日 '+alt.hour+'时 · '+alt.start+'局')+
+       row(L('三传','Transmissions'),alt.ren.chain.join(' → '))+
+       note(L('两种日界分别取当日和次日日干起子时。节气仍按原时刻。','Day and hour stems change together. Solar terms keep the entered instant.'))):'');
     return block(L('奇门遁甲 · 时家转盘','Qi Men · rotating board'),'<p class="insight">'+x.term+' · '+x.day+'日 '+x.hour+'时 · '+(x.dir>0?'阳遁':'阴遁')+x.start+'局 · '+'上中下'[x.yuan]+'元 · 旬首遁'+x.head+'</p>'+
-      qiDetail(x)+row(L('值符 / 值使','Chief / envoy'),x.chief+' / '+x.gate)+
+      explain+qiDetail(x)+row(L('值符 / 值使','Chief / envoy'),x.chief+' / '+x.gate)+
       '<div class="qBoard">'+[4,9,2,3,5,7,8,1,6].map(p=>{
         const v=x.cells.find(c=>c.p===p);
         return '<div><b>'+p+' · '+(v?v.god:'中宫')+'</b><br>'+(v?v.star+' '+v.gate+'<br>'+v.sky+' / '+v.ground:x.centre)+'</div>';
@@ -13481,7 +13564,7 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
   }
   function timing(){
     const t=local(Date.now()+hr*(8-zone));
-    return block(L('时家奇门与六壬','Time charts'),'<form id="boardForm">'+dateField('boardAt',L('北京时间 · UTC+8','China time · UTC+8'),t)+'<button type="submit">'+L('按此时间起局','Calculate')+'</button></form>')+
+    return block(L('时家奇门与六壬','Time charts'),'<form id="boardForm">'+dateField('boardAt',L('北京时间 · UTC+8','China time · UTC+8'),t)+field(L('日界','Day boundary'),selectBox('boardRule',['00:00','23:00'],0))+'<button type="submit">'+L('按此时间起局','Calculate')+'</button></form>')+
       '<div id="boardResult">'+boards(t)+'</div>'+
       fold(L('铁板神数 · 如何读条文','Iron Plate · reading notes'),note(L('这类术数以生辰起数，部分传本用亲属经历核对出生刻分，再按编号查条文。比较传本时，记录哪些线索在提问之前就已知，哪些是在回答之后才选出的。本站不收集亲属经历来校时。','Some lineages match birth data with numbered texts and refine time using family stories. Separate prior facts from details chosen afterwards. No family history is requested here.')));
   }
@@ -13531,7 +13614,8 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
     const l=civil(date+'T12:00');
     const info=[...l.getFestivals(),l.getJieQi(),L('星野','Star Atlas'),best?L('观星','Stargazing'):L('日历','Calendar')].filter(Boolean).join(' ');
     const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Star Atlas//Calendar//EN','BEGIN:VEVENT','UID:'+Date.now()+'@star-atlas.local','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(ms),'DTEND:'+utc(Math.min(best.end,ms+1800000)),'SUMMARY:'+info,'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Star Atlas','END:VALARM','END:VEVENT','END:VCALENDAR',''];
-    const a=document.createElement('a');a.download=date+'.ics';a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    saveAtlasFile(new Blob([lines.join('\r\n')],{type:'text/calendar'}),date+'.ics')
+      .catch(()=>{const msg=$('journalMsg');if(msg)msg.textContent=L('已取消或无法导出日历。','Calendar export cancelled or unavailable.')});
   }
   function scan(date){
     const {chart}=read(),model=chart&&H.pattern(chart.p);
@@ -14028,7 +14112,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       const fresh={...snapshot(),name:name||L('未命名','Untitled')};
       const stored=id?await storeRecord('get',id):null;
       if(id&&!stored){await list();return}
-      if(action==='backupStored'){Vault.backup(stored);return}
+      if(action==='backupStored'){await Vault.backup(stored);return}
       if(action==='eraseProfile'){
         if(!confirm(L('删除本机档案 #','Delete local profile #')+id+'?'))return;
         await storeRecord('delete',id);
@@ -14048,7 +14132,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
         if(action==='backupVault'||pass||stored?.vault){
           status(L('正在加密…','Encrypting…'));
           const sealed=await Vault.seal(fresh,pass);
-          if(action==='backupVault'){Vault.backup(sealed);status(L('已请求下载加密备份。','Backup requested.'));return}
+          if(action==='backupVault'){await Vault.backup(sealed);status(L('已请求下载加密备份。','Backup requested.'));return}
           await storeRecord(id?'put':'add',id?{...sealed,id}:sealed);
         }else await storeRecord(id?'put':'add',id?{...fresh,id}:fresh);
         $('profileName').value='';
@@ -14068,7 +14152,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       field(L('档案口令 · 至少 10 字符，留空明文保存','Password · 10+ characters, blank stores plaintext'),'<input autocomplete="new-password" type="password" id="vaultPass" minlength="10" maxlength="256">')+
       '<button class="gold" type="submit">'+L('保存为新档案','Save new profile')+'</button></form>'+
       btn('backupVault',L('导出本次加密备份','Encrypt & export session'))+
-      field(L('选择 .atlas 备份','Select an .atlas backup'),'<input type="file" id="vaultFile" accept=".atlas,application/json">')+btn('importVault',L('解密并导入','Decrypt & import'))+
+      field(L('选择 .atlas 备份','Select an .atlas backup'),'<input type="file" id="vaultFile" accept=".atlas,application/json,application/octet-stream">')+btn('importVault',L('解密并导入','Decrypt & import'))+
       note(L('解锁、覆盖或导入前在上方填写口令。忘记口令无法恢复。旧档案需填入口令并覆盖才会加密。解锁后可点清空本次输入并重置地点。手记、PDF 不加密。','Enter the password above before unlock, replace or import. No password recovery. Overwrite legacy entries with a password to encrypt. Clear and reset location when done. Journal and PDF stay unencrypted.'))+
       '<p id="profileMsg"  role="status"></p>'+note(L('档案只保存在本机此浏览器。清除网站数据将删除档案。共享设备请勿保存隐私资料。','Local to this browser. Clearing site data removes profiles. Avoid saving private details on shared devices.')),'hero')+
       block(L('我的档案','Profiles'),'<div id="savedProfiles"></div>')+
@@ -14146,6 +14230,63 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   function reset(){following=null;cfg=empty();tab=0}
   return {removeMember,mount,state,layout,mine,click,change,list,depth,summary,reset};
 }
+
+</script>
+<script>
+// Read only two EXIF fields and the timezone offset. No GPS IFD traversal.
+const PhotoMeta=(()=>{
+  function read(buffer){
+    const view=new DataView(buffer);
+    if(view.byteLength<12||view.getUint16(0)!==0xffd8)return {};
+    for(let pos=2;pos+10<=view.byteLength;){
+      const marker=view.getUint16(pos),size=view.getUint16(pos+2);
+      if(marker===0xffda||size<2||pos+size+2>view.byteLength)break;
+      if(marker===0xffe1&&size>16&&view.getUint32(pos+4)===0x45786966&&view.getUint16(pos+8)===0){
+        try{return parse(new DataView(buffer,pos+10,size-8))}catch{return {}}
+      }
+      pos+=2+size;
+    }
+    return {};
+  }
+  function parse(t){
+    const little=t.getUint16(0)===0x4949;
+    if(!little&&t.getUint16(0)!==0x4d4d)return {};
+    const u16=p=>t.getUint16(p,little),u32=p=>t.getUint32(p,little);
+    if(u16(2)!==42)return {};
+    function tag(base,id,type,count){
+      const entries=u16(base);
+      if(entries>1024||base+2+entries*12>t.byteLength)return;
+      for(let i=0;i<entries;i++){
+        const p=base+2+i*12;
+        if(u16(p)!==id||u16(p+2)!==type||u32(p+4)!==count)continue;
+        if(type===3)return u16(p+8);
+        const at=u32(p+8);
+        if(type===4)return at;
+        if(at+count>t.byteLength)return;
+        return String.fromCharCode(...new Uint8Array(t.buffer,t.byteOffset+at,count-1));
+      }
+    }
+    const base=tag(u32(4),0x8769,4,1);
+    if(!base)return {};
+    const d=tag(base,0x9003,2,20),z=tag(base,0x9011,2,7),f=tag(base,0xa405,3,1);
+    const info={};
+    if(d&&/^\d{4}:\d\d:\d\d \d\d:\d\d:\d\d$/.test(d)){
+      const stamp=d.slice(0,10).replaceAll(':','-')+'T'+d.slice(11);
+      const epoch=Date.parse(stamp+'Z');
+      if(Number.isFinite(epoch)&&new Date(epoch).toISOString().startsWith(stamp)){
+        info.stamp=stamp.slice(0,16);
+        if(z&&/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(z)&&Math.abs(epoch-Date.parse(stamp+z))<=14*3600000)info.epoch=Date.parse(stamp+z);
+      }
+    }
+    if(f>=10&&f<=140)info.mm=f;
+    return info;
+  }
+  function fov(mm,w,h){
+    const span=Math.max(w,h)*Math.hypot(36,24)/Math.hypot(w,h);
+    return Math.round(3600/Math.PI*Math.atan(span/(2*mm)))/10;
+  }
+  return {read,fov};
+})();
 
 </script>
 <script>
@@ -14253,40 +14394,134 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
     return [name&&name!==star.name?name:'',old.length?L('星官 ','Asterism ')+old.join(' / '):'',
       west.length?L('星座 ','Constellation ')+west.join(' / '):'',L('宿区 ','RA sector ')+T.mansions[i]+'宿'].filter(Boolean).join(' · ');
   };
+  const pairMode=()=>$('pairMode')?.value==='1';
   function photo(){
     const num=(name,title,v,min,max)=>field(title,'<input type="number" step="any" required id="'+name+'" min="'+min+'" max="'+max+'" value="'+v+'">');
+    const options=catalog.filter(o=>names[o.id]||o.mag<2.5).sort((a,b)=>a.mag-b.mag)
+      .map(o=>'<option value="'+o.id+'">'+esc(o.name)+' · HIP '+o.id+'</option>').join('');
+    const anchor=i=>field(L('参考星 ','Reference ')+i,'<input type="text" list="starOptions" autocomplete="off" id="anchor'+i+'" placeholder="'+L('星名或 HIP 编号','Name or HIP')+'">');
     return block(L('本机照片识星 · 实验','Local photo match · beta'),
-      note(L('适用于未镜像、星点清楚的广角夜空。先核对地点、拍摄时间和大致方向，姿态误差需在约 12° 内。至少六颗分散亮星。','Use an unmirrored sky image with at least six spread-out stars. Check time and site. Orientation must be within about 12°.'))+
-      '<b>'+esc(cityName(site))+' · '+zoneName()+'</b>'+btn('homePlace',L('更改地点','Change site'))+
+      note(L('选未镜像、至少有六颗分散亮星的夜空照片。先核对地点和拍摄时间。','Choose an unmirrored photo showing at least six spread-out stars. Check the place and time.'))+
+      '<b id="photoSite">'+esc(cityName(site))+' · '+zoneName()+'</b>'+btn('homePlace',L('更改地点','Change site'))+
       '<form id="photoForm"><input type="file" accept="image/jpeg,image/png,image/webp" id="nightPhoto" required>'+
-      '<div class="fieldGrid">'+dateField('photoTime',L('拍摄当地时间','Local capture time'),local())+
+      '<div id="photoMeta"></div>'+dateField('photoTime',L('拍摄当地时间','Local capture time'),local())+
+      field(L('如何定位画面','Alignment'),selectBox('pairMode',L(['已知朝向','点选两颗亮星'],['Approximate direction','Identify two stars']),0))+
+      '<fieldset id="directInputs"><div class="fieldGrid">'+
       num('photoAz',L('镜头方位 °','Azimuth °'),180,0,360)+num('photoAlt',L('仰角 °','Altitude °'),45,0,90)+
       num('photoRoll',L('画面滚转 °','Roll °'),0,-180,180)+num('photoFov',L('长边视场 °','Long-side FOV °'),68,15,120)+'</div>'+
-      '<button type="submit" class="gold">'+L('离线匹配','Match offline')+'</button></form>'+
-      note(L('仅读取本机图片，不保存、不上传。曝光和镜头畸变会影响匹配。评分不代表真实概率。','Local only, no saving or uploading. Exposure and distortion affect matching. Scores are not probabilities.'))+
-      '<p role="status" id="photoStatus"></p><canvas id="photoCanvas" hidden></canvas><div id="photoList"></div>');
+      note(L('姿态误差需在约 12° 内，视场需接近实际。','Keep orientation within about 12° and check the lens field of view.'))+'</fieldset>'+
+      '<div id="pairInputs" hidden>'+note(L('依次选两颗星，在预览图点出相同的两颗星。尽量选距离远的两颗，避开行星。','Choose two widely separated stars and tap the same stars on the preview in order. Exclude planets.'))+
+      '<datalist id="starOptions">'+options+'</datalist><div class="fieldGrid">'+anchor(1)+anchor(2)+'</div>'+
+      btn('resetPair',L('重新标记','Clear points'))+'<span id="markCount"></span></div>'+
+      '<canvas id="photoCanvas" hidden></canvas><button type="submit" class="gold">'+L('离线匹配','Match offline')+'</button></form>'+
+      '<p role="status" id="photoStatus"></p><div id="photoList"></div>'+
+      note(L('图片只在本机处理，不保存或上传。曝光和镜头畸变会影响匹配。评分不代表真实概率。','Local only, no saving or uploading. Exposure and distortion affect matching. Scores are not probabilities.')));
   }
-  async function matchPhoto(){
-    const job=++photoJob,file=$('nightPhoto').files[0],canvas=$('photoCanvas'),msg=$('photoStatus'),list=$('photoList');
-    canvas.hidden=true;canvas.width=1;list.innerHTML='';
-    if(!file||file.size>25*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){
-      msg.textContent=L('限 25 MB 内 JPEG、PNG、WebP。','Choose JPEG, PNG or WebP up to 25 MB.');return;
+  // Keep pixels and points on the current preview only. Navigation drops them.
+  function resetPair(clear=true){
+    const canvas=$('photoCanvas');
+    if(!canvas)return;
+    if(clear)canvas.marks=[];
+    if(canvas.raw)canvas.getContext('2d').putImageData(canvas.raw,0,0);
+    const marks=canvas.marks||[];
+    const c=canvas.getContext('2d');
+    for(const [i,p] of marks.entries()){
+      c.strokeStyle=c.fillStyle=i?'#ffd479':'#96f6ee';c.lineWidth=2;c.font='bold 18px sans-serif';
+      c.beginPath();c.arc(p.x,p.y,10,0,Math.PI*2);c.stroke();c.fillText(String(i+1),p.x+12,p.y);
     }
-    msg.textContent=L('正在匹配…','Matching…');
-    const at=new Date(fromLocal($('photoTime').value)),frame=Pointing.pose(-$('photoAz').value,90+(+$('photoAlt').value),0,+$('photoRoll').value);
+    if($('markCount'))$('markCount').textContent=marks.length+' / 2';
+    $('photoList').innerHTML='';$('photoStatus').textContent='';
+  }
+  function refreshSite(){
+    if(!$('photoSite'))return;
+    $('photoSite').textContent=cityName(site)+' · '+zoneName();
+    resetPair(false);showMetadata();
+  }
+  function showMetadata(){
+    const c=$('photoCanvas'),m=c.meta;
+    const info=$('photoMeta');
+    if(!info)return;
+    info.innerHTML='';
+    if(!m)return;
+    const date=m.epoch!=null?local(m.epoch):m.stamp;
+    const fov=m.mm&&PhotoMeta.fov(m.mm,c.width,c.height);
+    const parts=[];
+    if(date&&date>='1901'&&date<'2100')parts.push(date.replace('T',' ')+(m.epoch==null?L(' · 时区未知',' · offset unknown'):' '+zoneName()));
+    if(fov>=15&&fov<=120)parts.push(m.mm+' mm ≈ '+fov+'°');
+    if(parts.length)info.innerHTML=note('EXIF · '+parts.join(' · '))+btn('useExif',L('采用照片参数','Apply photo settings'));
+  }
+  function useExif(){
+    const c=$('photoCanvas'),m=c.meta;if(!m)return;
+    const date=m.epoch!=null?local(m.epoch):m.stamp;
+    if(date&&date>='1901'&&date<'2100')$('photoTime').value=date;
+    const f=m.mm&&PhotoMeta.fov(m.mm,c.width,c.height);
+    if(f>=15&&f<=120)$('photoFov').value=f;
+    resetPair(false);
+  }
+  async function preview(){
+    const job=++photoJob,file=$('nightPhoto').files[0],canvas=$('photoCanvas'),msg=$('photoStatus');
+    canvas.hidden=true;canvas.width=1;canvas.raw=canvas.meta=canvas.source=null;resetPair();showMetadata();
+    if(!file||file.size>25*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){
+      msg.textContent=L('限 25 MB 内 JPEG、PNG、WebP。','Choose JPEG, PNG or WebP up to 25 MB.');return false;
+    }
     const url=URL.createObjectURL(file),img=new Image();
     try{
       img.src=url;await img.decode();
-      if(job!==photoJob||!canvas.isConnected)return;
+      if(job!==photoJob||!canvas.isConnected)return false;
       const ratio=Math.min(1,640/Math.max(img.naturalWidth,img.naturalHeight));
       const w=canvas.width=Math.round(img.naturalWidth*ratio),h=canvas.height=Math.round(img.naturalHeight*ratio);
       const c=canvas.getContext('2d');c.drawImage(img,0,0,w,h);canvas.hidden=false;
-      const stars=SkyImageCatalog({matrix:A.Rotation_EQJ_HOR(at,obs).rot});
-      const result=StarVision.solve({image:c.getImageData(0,0,w,h),stars,frame,focal:Pointing.focal(w,h,+$('photoFov').value)});
-      if(!result.accepted){
-        msg.textContent=L('未能确认匹配。检测点数 ','No reliable match. Detected ')+result.diagnostics.detected+L('。请核实拍摄时间、滚转和视场。','. Check time, roll and FOV.');return;
+      canvas.raw=c.getImageData(0,0,w,h);canvas.source=file;
+      canvas.onclick=e=>{
+        if(!pairMode())return;
+        const r=canvas.getBoundingClientRect();
+        if(canvas.marks.length===2)canvas.marks=[];
+        canvas.marks.push({x:(e.clientX-r.left)*w/r.width,y:(e.clientY-r.top)*h/r.height});resetPair(false);
+      };
+      if(file.type==='image/jpeg'&&file.slice){
+        const header=await file.slice(0,262144).arrayBuffer();
+        if(job!==photoJob||!canvas.isConnected)return false;
+        canvas.meta=PhotoMeta.read(header);showMetadata();
       }
-      msg.textContent=L('匹配 ','Matched ')+result.inliers+L(' 星 · 评分 ',' stars · score ')+Math.round(100*result.confidence)+'/100 · RMS '+result.rmsPx.toFixed(2)+' px · '+result.frame.az.toFixed(1)+'° / '+result.frame.alt.toFixed(1)+'°';
+      return true;
+    }catch{if(job===photoJob)msg.textContent=L('图片读取失败。','Could not read this image.');return false}
+    finally{URL.revokeObjectURL(url)}
+  }
+  function starId(value){
+    const q=value.trim();
+    if(!q)return;
+    if(/^(hip\s*)?\d+$/i.test(q))return +q.replace(/^hip\s*/i,'');
+    return matchingObjects(q).find(o=>o.vector&&[o.name,names[o.id],traditionalNames[o.id],starsEn[o.id]].some(n=>n&&normalizeName(q)===normalizeName(n)))?.id;
+  }
+  async function matchPhoto(){
+    const canvas=$('photoCanvas'),msg=$('photoStatus'),list=$('photoList');
+    if(!canvas.raw||canvas.source!==$('nightPhoto').files[0])if(!await preview())return;
+    if(!canvas.isConnected)return;
+    resetPair(false);
+    msg.textContent=L('正在匹配…','Matching…');
+    const at=new Date(fromLocal($('photoTime').value)),w=canvas.width,h=canvas.height,c=canvas.getContext('2d');
+    try{
+      const stars=SkyImageCatalog({matrix:A.Rotation_EQJ_HOR(at,obs).rot});
+      const frame=Pointing.pose(-$('photoAz').value,90+(+$('photoAlt').value),0,+$('photoRoll').value);
+      const result=pairMode()?StarVision.solvePair({image:canvas.raw,stars,anchors:canvas.marks.map((p,i)=>({...p,id:starId($('anchor'+(i+1)).value)}))}):
+        StarVision.solve({image:canvas.raw,stars,frame,focal:Pointing.focal(w,h,+$('photoFov').value)});
+      if(!result.accepted){
+        const why={
+          too_bright:['背景太亮，换一张曝光更低的照片。','Background too bright. Try a darker exposure.'],
+          too_few_points:['星点不足，检查对焦和云层。','Too few points. Check focus and clouds.'],
+          weak_geometry:['星点分布过于集中。','Points too clustered.'],
+          anchor_missing:['请标两点，并选择两颗不同的、拍摄时高度超过 8° 的恒星。','Mark two different stars above 8° at capture time.'],
+          anchor_close:['两点过近，请选更远的亮星。','Pick stars farther apart.'],
+          anchor_snap:['标记旁找不到独立亮点，请重新点选。','No distinct dot near each mark. Try again.'],
+          anchor_fov:['星距不符，请核对两颗星。','Separation mismatch. Check the stars.'],
+          anchor_mismatch:['其他星点未能印证所选两星。','The other stars do not confirm the pair.']
+        };
+        msg.textContent=L('未能确认匹配。检测点数 ','No reliable match. Detected ')+result.diagnostics.detected+' · '+
+          (why[result.reason]?L(...why[result.reason]):pairMode()?L('请检查标记顺序、时间和地点。','Check mark order, time and location.'):L('核实方向和视场，或改用双星校准。','Check direction and FOV or use two stars.'));
+        return;
+      }
+      c.putImageData(canvas.raw,0,0);
+      msg.textContent=L('匹配 ','Matched ')+result.inliers+L(' 星 · 评分 ',' stars · score ')+Math.round(100*result.confidence)+'/100 · RMS '+result.rmsPx.toFixed(2)+' px · '+result.frame.az.toFixed(1)+'° / '+result.frame.alt.toFixed(1)+'°'+(result.fov?L(' · 视场 ',' · FOV ')+result.fov.toFixed(1)+'°':'');
       c.lineWidth=1.5;c.font='bold 14px sans-serif';c.strokeStyle='#ffd58d';c.fillStyle='#a2fff0';c.shadowColor='#000';c.shadowBlur=3;
       list.innerHTML=result.matches.map(({id,x,y,errorPx},i)=>{
         c.beginPath();c.arc(x,y,6,0,2*Math.PI);c.stroke();c.fillText(String(i+1),x+7,y-5);
@@ -14294,7 +14529,6 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
         return row((i+1)+' · '+esc(star.name),esc(describeStar(star,at))+' · HIP '+id+' · '+errorPx.toFixed(1)+' px');
       }).join('')+note(L('星座名按连线端点关联，宿名按距星赤经区间。','Constellations by line endpoints, mansions by RA intervals.'));
     }catch{msg.textContent=L('图片读取或匹配失败。','Could not read or match this image.')}
-    finally{URL.revokeObjectURL(url)}
   }
 
   const birthPlaces={...cities,乌鲁木齐:[43.8256,87.6168,8]};
@@ -14348,10 +14582,21 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
     const idx=T.gan.indexOf(p[2].pair[0]),m=T.zhi.indexOf(p[1].pair[1]);
     const lu=[2,3,5,6,5,6,8,9,11,0][idx],same=p.flatMap(v=>[...v.wx]).filter(v=>v===p[2].wx[0]).length;
     const flag=m===lu?'建禄 · Jian Lu':idx%2===0&&m===T.mod(lu+1)?'阳刃 · Yang Ren':p[1].hidden[0][1];
+    const variants=[-30,0,30].map(minutes=>{
+      const date=T.stamp(b.wall+minutes*60000);
+      if(date<'1901'||date>='2100')return null;
+      const candidate=Dwelling.birth(date,c.offset,b.solar?.lon);
+      return {date,chart:show(candidate,c.midnight)};
+    }).filter(Boolean);
+    const changed=new Set(variants.map(v=>v.chart)).size>1;
+    const uncertainty=fold(L('出生时间前后半小时','Birth time ±30 minutes'),
+      variants.map(v=>row(v.date.replace('T',' '),v.chart)).join('')+
+      note(L('固定出生时差，比较三个采样时刻。若跨夏令时切换需另行核实。','Three samples at the same UTC offset. Verify daylight saving changes separately.')),changed);
     return block(L('排盘口径 · 四柱与命宫','Conventions · pillars and Life'),
       row(L('钟表时','Civil'),show({...b,solar:null,local:h},c.midnight))+
       (b.solar?row(L('真太阳时','Solar'),show(b,c.midnight)):'')+
       row(L('另一日界','Alternate')+' '+(c.midnight?'00:00':'23:00'),show(b,c.midnight?0:1))+
+      row(L('出生时间敏感性','Time sensitivity'),changed?L('前后半小时有差异，请核对出生时间。','Differences found. Check birth time.'):L('所列时刻结果相同。','The sampled charts agree.'))+uncertainty+
       row(L('月令线索','Month branch'),flag+(same>=6?L(' · 同行集中，复核专旺条件',' · concentrated phase, check dominance'):'') )+
       note(L('建禄取日干临月禄，阳刃只取阳干，其他列月支本气十神。特殊格局还需复核根气、透藏与合化。','Month stem relations use the primary hidden stem except for Lu and yang blade. Special patterns need further review.')));
   }
@@ -14432,6 +14677,12 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
     return save(date.value+' · '+outcome,$('actual').value.trim()+'\n'+$('trendView').innerText);
   }
   function update(el){
+    if(el.id==='nightPhoto')preview();
+    if(el.id==='pairMode'){
+      $('directInputs').hidden=$('directInputs').disabled=pairMode();$('pairInputs').hidden=!pairMode();
+      resetPair();
+    }
+    if(['photoTime','photoAz','photoAlt','photoRoll','photoFov','anchor1','anchor2'].includes(el.id))resetPair(false);
     if(el.id?.startsWith('pref_'))preference(el);
     if(el.id==='trendDay'&&el.value&&el.validity.valid)$('trendView').innerHTML=trend(el.value);
     if(el.id==='logA'||el.id==='logB')$('logPair').innerHTML=compareLogs(+$('logA').value,+$('logB').value);
@@ -14450,7 +14701,7 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
     if(['today','photo','timeline','settings'].includes(route))go(route);
     else if(prefs.start===1)go('today');
   }
-  return {favourite,pages:{photo,timeline,settings,today,searchAll},labels,init,results,update,review,matchPhoto,birthUI,fillCity,toCivil,compare,housePrompt,skyNotes};
+  return {resetPair,useExif,refreshSite,favourite,pages:{photo,timeline,settings,today,searchAll},labels,init,results,update,review,matchPhoto,birthUI,fillCity,toCivil,compare,housePrompt,skyNotes};
 }
 
 </script>
@@ -14966,13 +15217,13 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
 
   function setCast(result,method){
     const question=$('question').value.trim();
-    cast={...result,clock:style===1?$('askTime').value:stampNow(),method,question,when:stampNow().replace('T',' ')};
+    cast={...result,offset:zone,clock:style===1?$('askTime').value:stampNow(),method,question,when:stampNow().replace('T',' ')};
     six=[];showResult();
   }
   root.onsubmit=e=>{
     e.preventDefault();
     if(e.target.id==='photoForm'){extra.matchPhoto();return}
-    if(e.target.id==='boardForm'){$('boardResult').innerHTML=plus.boards($('boardAt').value);return}
+    if(e.target.id==='boardForm'){$('boardResult').innerHTML=plus.boards($('boardAt').value,+$('boardRule')?.value||0);return}
     if(e.target.id==='profileForm'){studio.click('saveProfile');return}
     if(e.target.id==='birthForm'){
       focus=+$('focus').value;
@@ -15033,6 +15284,8 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
       case 'fillCity':extra.fillCity();break;
       case 'saveFact':{const msg=extra.review();paint();$('journalMsg').textContent=msg;break}
       case 'focusGroup':toggleSky(true,oldFigures[i].zh);break;
+      case 'resetPair':extra.resetPair();break;
+      case 'useExif':extra.useExif();break;
       case 'favourite':{
         const ok=extra.favourite(arg);
         if(page==='searchAll')$('foundAll').innerHTML=extra.results($('globalQuery').value);else paint();
@@ -15133,7 +15386,7 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
     dual=$('dual').checked=false;eastern=e.target.checked;highlight='';render();
   };
   $('language').addEventListener('click',()=>{if(page!=='sky'){remember();paint()}});
-  $('placeDialog').addEventListener('close',()=>{if(page!=='sky'){remember();paint()}});
+  $('placeDialog').addEventListener('close',()=>{if(page==='photo'){extra.refreshSite();return}if(page!=='sky'){remember();paint()}});
   $('guideLocate').addEventListener('click',()=>{if(page!=='sky')setPage('sky')});
   extra.init();
 })();

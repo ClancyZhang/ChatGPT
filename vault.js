@@ -85,9 +85,7 @@ const Vault=(()=>{
     return d;
   }
   function backup(box){
-    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(box)],{type:'application/json'}));
-    a.href=url;a.download='StarAtlas-'+Date.now()+'.atlas';document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    return saveAtlasFile(new Blob([JSON.stringify(box)],{type:'application/json'}),'StarAtlas-'+Date.now()+'.atlas');
   }
   return {open,seal,backup};
 })();

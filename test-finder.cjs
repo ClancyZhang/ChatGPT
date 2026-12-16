@@ -128,6 +128,12 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   assert.match(els.photoStatus.textContent,/RMS/);
   assert.match(els.photoList.innerHTML,/HIP/);
   assert.doesNotMatch(els.photoList.innerHTML,/undefined|NaN/);
+  input({pairMode:'1',anchor1:'参宿七',anchor2:'HIP 37279'});
+  els.photoCanvas.marks=[{x:317,y:223},{x:67,y:294}];
+  submit('photoForm');await next();
+  assert.match(els.photoStatus.textContent,/视场 68/);
+  els.anchor2.value='24436';submit('photoForm');await next();
+  assert.match(els.photoStatus.textContent,/未能确认/);assert.equal(els.photoList.innerHTML,'');
   delete canvas.getImageData;ctx.URL=prevURL;ctx.Image=prevImage;
   visit('chart');
   input({lunarYear:2024,lunarMonth:0,lunarDay:0,leap:0,born:'',hour:'12:00',birthCity:0,town:'',offsetBirth:0,birthLongitude:0});

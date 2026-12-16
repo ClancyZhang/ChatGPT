@@ -116,10 +116,7 @@ const AtlasPDF=(()=>{
     return assemble(pages,w,h);
   }
   async function download(el){
-    const pdf=await render(el),link=document.createElement('a');
-    const url=URL.createObjectURL(pdf);
-    link.href=url;link.download='StarAtlas-'+new Date().toISOString().slice(0,10)+'.pdf';
-    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    return saveAtlasFile(await render(el),'StarAtlas-'+new Date().toISOString().slice(0,10)+'.pdf');
   }
   return {download,assemble};
 })();

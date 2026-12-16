@@ -249,7 +249,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       const fresh={...snapshot(),name:name||L('未命名','Untitled')};
       const stored=id?await storeRecord('get',id):null;
       if(id&&!stored){await list();return}
-      if(action==='backupStored'){Vault.backup(stored);return}
+      if(action==='backupStored'){await Vault.backup(stored);return}
       if(action==='eraseProfile'){
         if(!confirm(L('删除本机档案 #','Delete local profile #')+id+'?'))return;
         await storeRecord('delete',id);
@@ -269,7 +269,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
         if(action==='backupVault'||pass||stored?.vault){
           status(L('正在加密…','Encrypting…'));
           const sealed=await Vault.seal(fresh,pass);
-          if(action==='backupVault'){Vault.backup(sealed);status(L('已请求下载加密备份。','Backup requested.'));return}
+          if(action==='backupVault'){await Vault.backup(sealed);status(L('已请求下载加密备份。','Backup requested.'));return}
           await storeRecord(id?'put':'add',id?{...sealed,id}:sealed);
         }else await storeRecord(id?'put':'add',id?{...fresh,id}:fresh);
         $('profileName').value='';
@@ -289,7 +289,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       field(L('档案口令 · 至少 10 字符，留空明文保存','Password · 10+ characters, blank stores plaintext'),'<input autocomplete="new-password" type="password" id="vaultPass" minlength="10" maxlength="256">')+
       '<button class="gold" type="submit">'+L('保存为新档案','Save new profile')+'</button></form>'+
       btn('backupVault',L('导出本次加密备份','Encrypt & export session'))+
-      field(L('选择 .atlas 备份','Select an .atlas backup'),'<input type="file" id="vaultFile" accept=".atlas,application/json">')+btn('importVault',L('解密并导入','Decrypt & import'))+
+      field(L('选择 .atlas 备份','Select an .atlas backup'),'<input type="file" id="vaultFile" accept=".atlas,application/json,application/octet-stream">')+btn('importVault',L('解密并导入','Decrypt & import'))+
       note(L('解锁、覆盖或导入前在上方填写口令。忘记口令无法恢复。旧档案需填入口令并覆盖才会加密。解锁后可点清空本次输入并重置地点。手记、PDF 不加密。','Enter the password above before unlock, replace or import. No password recovery. Overwrite legacy entries with a password to encrypt. Clear and reset location when done. Journal and PDF stay unencrypted.'))+
       '<p id="profileMsg"  role="status"></p>'+note(L('档案只保存在本机此浏览器。清除网站数据将删除档案。共享设备请勿保存隐私资料。','Local to this browser. Clearing site data removes profiles. Avoid saving private details on shared devices.')),'hero')+
       block(L('我的档案','Profiles'),'<div id="savedProfiles"></div>')+

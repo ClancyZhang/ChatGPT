@@ -11,17 +11,21 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
     }).join('');
     return rows||note(L('本盘未列出此类爻。','No matching line here.'));
   }
-  function chooseLine(c,k){return focusLine(Cycles.six(c,civil(c.clock)),k)}
+  function castTiming(c){
+    const solar=T.lunar(Date.parse(c.clock+'Z')+(8-(c.offset??8))*hr);
+    return {solar,x:Cycles.six(c,civil(c.clock),solar)};
+  }
+  function chooseLine(c,k){return focusLine(castTiming(c).x,k)}
   function six(c,focus=0){
     const k=[0,5,6,4,1][focus];
-    const l=civil(c.clock),x=Cycles.six(c,l);
-    return block(L('六爻纳甲 · 京房八宫','Na Jia · eight palaces'),note(c.clock.replace('T',' ')+' · '+l.getMonthInGanZhiExact()+'月 · '+x.day+'日 · '+x.palace+' · '+['本宫','一世','二世','三世','四世','五世','游魂','归魂'][x.step]+' · '+L('旬空 ','Void ')+x.voids)+
+    const {solar:l,x}=castTiming(c);
+    return block(L('六爻纳甲 · 京房八宫','Na Jia · eight palaces'),note(c.clock.replace('T',' ')+' UTC'+(c.offset>=0?'+':'')+c.offset+' · '+l.getMonthInGanZhiExact()+'月 · '+x.day+'日 · '+x.palace+' · '+['本宫','一世','二世','三世','四世','五世','游魂','归魂'][x.step]+' · '+L('旬空 ','Void ')+x.voids)+
       field(L('用神 · 可按问题切换','Focus by question'),selectBox('lineFocus',L(['世 · 自身','父母 · 文书住所','兄弟 · 同辈','子孙 · 成果','妻财 · 资源','官鬼 · 事务','应 · 对方'],['Self','Documents / home','Peers','Output','Resources','Duties','Other']),k))+
       '<div id="focusResult">'+focusLine(x,k)+'</div>'+
       x.lines.map((v,i)=>row((i+1)+' · '+v.spirit+' '+v.role,(c.rows[i]%2?'⚊ ':'⚋ ')+v.kin+' '+v.text+' · '+v.signs.join(' · ')+
         (c.moves.includes(i)?' → '+v.change.kin+' '+v.change.text+' · '+v.feedback:'')+
         (v.hidden?'<br>'+L('伏神 ','Hidden ')+v.hidden.kin+v.hidden.text:''))).reverse().join('')+
-      note(L('从下往上读，世为自身，应为对方。按起卦钟表日期取日柱，零点换日，月柱按同名北京时间近似。','Read upwards. 世 self, 应 counterpart. Civil day starts at midnight, month approximated in China time.'))+
+      note(L('从下往上读，世为自身，应为对方。按起卦钟表日期取日柱，零点换日，月令按起卦时区换算至北京时间交节。','Read upwards. 世 self, 应 counterpart. Civil day starts at midnight, solar month uses the equivalent instant in China time.'))+
       note(L('旺相休囚死按月支五行生克简列。月破与日冲单独标记，不据此断成败。','Relative strength follows month branch phase. Day and month clashes are separate prompts.'))+
       (c.moves.length===1?row(L('梅花 · 体用','Plum blossom'),L('体 ','Body ')+x.body+' · '+L('用 ','Use ')+x.use+' · '+['比和','体生用','体克用','用克体','用生体'][x.interaction])+
       row(L('互卦 · 下 / 上','Inner · lower / upper'),x.inner.join(' / '))+
@@ -36,10 +40,15 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
         stars['蓬任冲辅英芮柱心'.indexOf(v.star[1])]+(v.star.includes('禽')?L(' / 统筹',' / Coordinate'):'')+' · '+doors['休生伤杜景死惊开'.indexOf(v.gate[0])])).join('')+
         note(L('伏吟指归本宫，反吟指到对宫。用作复核惯性与变化的线索。','Return to original or opposite sectors suggests reviewing repetition and changes.')));
   }
-  function boards(time){
-    const x=Cycles.board(civil(time));
+  function boards(time,rollover=0){
+    const clock=civil(time),x=Cycles.board(clock,rollover);
+    const alt=time.slice(11,13)==='23'?Cycles.board(clock,rollover?0:1):null;
+    const explain=row(L('日界','Day boundary'),rollover?'23:00':'00:00')+
+      (alt?fold(L('另一日界下的结果','Alternate day boundary'),row(rollover?'00:00':'23:00',alt.day+'日 '+alt.hour+'时 · '+alt.start+'局')+
+       row(L('三传','Transmissions'),alt.ren.chain.join(' → '))+
+       note(L('两种日界分别取当日和次日日干起子时。节气仍按原时刻。','Day and hour stems change together. Solar terms keep the entered instant.'))):'');
     return block(L('奇门遁甲 · 时家转盘','Qi Men · rotating board'),'<p class="insight">'+x.term+' · '+x.day+'日 '+x.hour+'时 · '+(x.dir>0?'阳遁':'阴遁')+x.start+'局 · '+'上中下'[x.yuan]+'元 · 旬首遁'+x.head+'</p>'+
-      qiDetail(x)+row(L('值符 / 值使','Chief / envoy'),x.chief+' / '+x.gate)+
+      explain+qiDetail(x)+row(L('值符 / 值使','Chief / envoy'),x.chief+' / '+x.gate)+
       '<div class="qBoard">'+[4,9,2,3,5,7,8,1,6].map(p=>{
         const v=x.cells.find(c=>c.p===p);
         return '<div><b>'+p+' · '+(v?v.god:'中宫')+'</b><br>'+(v?v.star+' '+v.gate+'<br>'+v.sky+' / '+v.ground:x.centre)+'</div>';
@@ -51,7 +60,7 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
   }
   function timing(){
     const t=local(Date.now()+hr*(8-zone));
-    return block(L('时家奇门与六壬','Time charts'),'<form id="boardForm">'+dateField('boardAt',L('北京时间 · UTC+8','China time · UTC+8'),t)+'<button type="submit">'+L('按此时间起局','Calculate')+'</button></form>')+
+    return block(L('时家奇门与六壬','Time charts'),'<form id="boardForm">'+dateField('boardAt',L('北京时间 · UTC+8','China time · UTC+8'),t)+field(L('日界','Day boundary'),selectBox('boardRule',['00:00','23:00'],0))+'<button type="submit">'+L('按此时间起局','Calculate')+'</button></form>')+
       '<div id="boardResult">'+boards(t)+'</div>'+
       fold(L('铁板神数 · 如何读条文','Iron Plate · reading notes'),note(L('这类术数以生辰起数，部分传本用亲属经历核对出生刻分，再按编号查条文。比较传本时，记录哪些线索在提问之前就已知，哪些是在回答之后才选出的。本站不收集亲属经历来校时。','Some lineages match birth data with numbered texts and refine time using family stories. Separate prior facts from details chosen afterwards. No family history is requested here.')));
   }
@@ -101,7 +110,8 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
     const l=civil(date+'T12:00');
     const info=[...l.getFestivals(),l.getJieQi(),L('星野','Star Atlas'),best?L('观星','Stargazing'):L('日历','Calendar')].filter(Boolean).join(' ');
     const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Star Atlas//Calendar//EN','BEGIN:VEVENT','UID:'+Date.now()+'@star-atlas.local','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(ms),'DTEND:'+utc(Math.min(best.end,ms+1800000)),'SUMMARY:'+info,'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Star Atlas','END:VALARM','END:VEVENT','END:VCALENDAR',''];
-    const a=document.createElement('a');a.download=date+'.ics';a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    saveAtlasFile(new Blob([lines.join('\r\n')],{type:'text/calendar'}),date+'.ics')
+      .catch(()=>{const msg=$('journalMsg');if(msg)msg.textContent=L('已取消或无法导出日历。','Calendar export cancelled or unavailable.')});
   }
   function scan(date){
     const {chart}=read(),model=chart&&H.pattern(chart.p);

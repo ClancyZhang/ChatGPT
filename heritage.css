@@ -219,7 +219,7 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 .skyQuick,.quickNav{display:flex;gap:6px;flex-wrap:wrap}
 .skyQuick{padding:10px 0 4px}
 .skyQuick button{flex:auto;min-height:42px;padding:6px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--gold)}
-#photoCanvas{width:100%;height:auto;max-height:70dvh;object-fit:contain;background:#050910;border-radius:14px}
+#photoCanvas{width:100%;height:auto;max-width:100%;touch-action:manipulation;background:#050910;border-radius:14px}
 #culture .historyPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #culture .historyPair article{padding:12px;max-height:58dvh;overflow:auto;white-space:pre-line}
 #culture :is(#actual,#globalQuery){margin-block:10px;width:100%}
@@ -254,3 +254,9 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 #culture .starLink{display:inline-flex;max-width:100%;align-items:stretch;vertical-align:middle}
 #culture .starLink button:first-child{margin-right:0;border-radius:10px 0 0 10px}
 #culture .starLink button+button{min-width:42px;color:var(--gold);border-radius:0 10px 10px 0;border-left:0}
+
+#photoForm #directInputs{margin:0;padding:0;border:0;min-width:0}
+#photoForm #photoCanvas{margin-block:12px}
+#photoForm #pairInputs:not([hidden])~#photoCanvas{cursor:crosshair}
+#photoForm #markCount{font-variant-numeric:tabular-nums;color:var(--jade)}
+#photoForm #nightPhoto{width:100%;max-width:100%;padding-block:12px}

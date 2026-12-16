@@ -54,6 +54,7 @@ const StarVision = (() => {
       image.width<32||image.height<32||!image.data||image.data.length!==image.width*image.height*4)return fail('invalid_image');
     const w=image.width,h=image.height,n=w*h;
     if(n>MAX_PIXELS||w>2048||h>2048)return fail('image_too_large');
+    const floor=options.densePair?24:10;
     const lum=new Float32Array(n),hist=new Uint32Array(256);
     let bright=0;
     for(let i=0;i<n;i++){
@@ -94,7 +95,7 @@ const StarVision = (() => {
         const value=lum[k]-(bgRow[a]+(bgRow[b]-bgRow[a])*t);
         const threshold=5*(noiseRow[a]+(noiseRow[b]-noiseRow[a])*t);
         signal[k]=value>0?value:0;
-        if(value>=(threshold>10?threshold:10))mask[k]=1;
+        if(value>=Math.max(threshold,floor))mask[k]=1;
       }
     }
     const points=[];
@@ -119,7 +120,7 @@ const StarVision = (() => {
       // A star needs a resolved compact PSF. One-pixel hot pixels, long trails,
       // extended lamps/Moon, clipped edges and heavily saturated blobs are out.
       if(tail<3||tail>120||maxX-minX>15||maxY-minY>15||minX<3||minY<3||maxX>w-4||maxY>h-4||
-        minor<.16||major>9||major/Math.max(.01,minor)>4||saturated>3||peak<14){diagnostics.rejected++;continue;}
+        minor<.16||major>9||major/Math.max(.01,minor)>4||saturated>(options.densePair?12:3)||peak<14){diagnostics.rejected++;continue;}
       points.push({x:x+.5,y:y+.5,flux,peak,area:tail,sigma:Math.sqrt((xx+yy)/2)});
     }
     points.sort((a,b)=>b.flux-a.flux);
@@ -295,5 +296,48 @@ const StarVision = (() => {
       matches:best.matches.map(m=>({id:candidates[m.j].id,x:points[m.i].x,y:points[m.i].y,errorPx:m.errorPx})),
       inliers:best.matches.length,rmsPx:best.rms,diagnostics};
   }
-  return {extract,solve,correctFrame,frameDistance};
+  // Fit a rectilinear camera to two identified fixed stars, then require
+  // independent consensus on the rest of the frame. Never used by live AR.
+  function solvePair({image,stars,anchors}){
+    // A second pass isolates bright cores in crowded photos. Retain
+    // the same geometric and consensus checks. Never relax live AR.
+    let extracted=extract(image);
+    const densePair=extracted.diagnostics.detected>160;
+    if(densePair)extracted=extract(image,{densePair});
+    const fail=reason=>({accepted:false,reason,matches:[],diagnostics:extracted.diagnostics});
+    if(extracted.reason)return fail(extracted.reason);
+    if(anchors?.length!==2||!Array.isArray(stars))return fail('anchor_missing');
+    const {width:w,height:h}=image;
+    const refs=anchors.map(a=>stars.find(v=>v.id===a.id));
+    if(!refs.every(s=>s&&finiteVector(s.v))||refs[0]===refs[1])return fail('anchor_missing');
+    const snapped=anchors.map(a=>{
+      let best=null,dist=Math.max(7,Math.max(w,h)*.022);
+      for(const p of extracted.points){
+        const d=Math.hypot(p.x-a.x,p.y-a.y);
+        if(d<dist){best=p;dist=d}
+      }
+      return best;
+    });
+    if(!snapped.every(Boolean)||snapped[0]===snapped[1])return fail('anchor_snap');
+    const [a,b]=snapped;
+    if(Math.hypot(a.x-b.x,a.y-b.y)<Math.max(w,h)*.18)return fail('anchor_close');
+    const initial=frameOf([1,0,0],[0,0,1],[0,1,0]);
+    const [left,right]=refs.map(s=>s.v),arc=angle(left,right);
+    const rays=f=>snapped.map(p=>ray(initial,p,f,w,h));
+    const diff=f=>angle(...rays(f))-arc;
+    const span=Math.max(w,h)/2;
+    let lo=span/Math.tan(60*DEG),hi=span/Math.tan(7.5*DEG);
+    if(diff(lo)<0||diff(hi)>0)return fail('anchor_fov');
+    for(let i=0;i<32;i++){
+      const f=(lo+hi)/2;
+      if(diff(f)>0)lo=f;else hi=f;
+    }
+    const focal=(lo+hi)/2,frame=pairFrame(initial,...rays(focal),left,right);
+    if(!frame)return fail('anchor_close');
+    const result=solve({image,stars,frame,focal,options:{maxCorrectionDeg:3,densePair}});
+    if(!result.accepted)return result;
+    if(!refs.every((s,i)=>result.matches.some(m=>m.id===s.id&&Math.hypot(m.x-snapped[i].x,m.y-snapped[i].y)<1)))return fail('anchor_mismatch');
+    return {...result,fov:2*Math.atan(span/(focal*result.focalScale))/DEG};
+  }
+  return {extract,solve,solvePair,correctFrame,frameDistance};
 })();

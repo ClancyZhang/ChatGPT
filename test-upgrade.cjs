@@ -28,6 +28,22 @@ for(let i=0;i<370;i+=2){
   assert.ok(b.start>=1&&b.start<=9&&b.lessons.length===4&&b.jiang);
 }
 assert.equal(terms.size,24);
+for(let i=0;i<60;i++){
+  for(const hour of [0,22,23]){
+    const wall=Date.UTC(2026,0,1+i,hour,20);
+    const chart=T.birth(T.stamp(wall),8);
+    for(const rule of [0,1]){
+      const columns=T.pillars(chart,rule),board=C.board(chart.local,rule);
+      assert.equal(board.day,columns[2].pair);
+      assert.equal(board.hour,columns[3].pair);
+      assert.equal(new Set(board.ren.gods).size,12);
+    }
+  }
+}
+const cast=T.readLines([7,7,7,7,7,7]);
+const spring=T.birth('2026-02-03T20:00',-8);
+assert.notEqual(spring.local.getMonthInGanZhiExact(),spring.china.getMonthInGanZhiExact());
+assert.notDeepEqual(C.six(cast,spring.local,spring.china).lines[0].signs,C.six(cast,spring.local).lines[0].signs);
 const late=T.birth('2000-08-16T23:30',8);
 assert.notEqual(T.pillars(late,1)[2].pair,T.pillars(late)[2].pair);
 assert.equal(T.pillars(late,1)[2].pair,T.pillars(T.birth('2000-08-17T00:30',8))[2].pair);

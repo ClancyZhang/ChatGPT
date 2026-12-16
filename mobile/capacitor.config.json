@@ -1,5 +1,6 @@
 {
   "appId": "io.github.clancyzhang.staratlas",
   "appName": "星野",
-  "webDir": "www"
+  "webDir": "www",
+  "loggingBehavior": "none"
 }
