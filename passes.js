@@ -110,6 +110,13 @@ const Passages=(()=>{
       }
     }
   }
+  function freshness(){
+    const needsUpdate=records.some(item=>Math.abs(Date.now()-item.epoch)>=span-12*3600000);
+    $('passBtn').classList.toggle('stale',needsUpdate);
+  }
+  freshness();
+  document.addEventListener('visibilitychange',freshness);
+  setInterval(freshness,3600000);
   $('passBtn').onclick=()=>{openDialog('passDialog');render()};
   $('passDialog').addEventListener('close',()=>{serial++;controller?.abort();$('updateOrbit').disabled=false});
   $('updateOrbit').onclick=async()=>{
@@ -130,7 +137,7 @@ const Passages=(()=>{
     if(ticket!==serial)return;
     const count=attempts.filter(a=>a.status==='fulfilled').length;
     msg.textContent=tr('已核验 '+count+'/2 组。失败时保留原轨道。',count+'/2 verified. Failed updates keep the earlier data.');
-    button.disabled=false;render();
+    button.disabled=false;freshness();render();
   };
   function paint(c,project){
     if(!active)return;

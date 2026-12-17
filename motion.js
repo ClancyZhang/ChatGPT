@@ -96,6 +96,7 @@ const motionMap=(()=>{
         labels.push({x:x/n,y:y/n,name:groupTitle(g),priority:focus?-2:rank+3,color:tint});
     }
     aim=null;hits=[];
+    Depth.paint(c,o=>project(o.direction),X,Y,w,h);
     let best=Infinity;
     const radius=Math.min(32,Math.max(16,f*Math.tan(3*rad)));
     for(let i=points.length-1;i>=0;i--){

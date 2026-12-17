@@ -165,15 +165,15 @@ const guideStars=new Map(stars.map(([id,ra,dec])=>
   [id,{ra:(ra+360)%360,dec}]));
 function photosFor(id){
   const deep=typeof Cosmos!=='undefined'&&Cosmos.get(id);
-  if(deep)return [{url:deep.url,credit:'Hubble · NASA / ESA · '+tr('完整署名','Full credits'),source:deep.source,survey:false}];
+  if(deep&&!deep.survey)return [{url:deep.url,credit:'Hubble · NASA / ESA · '+tr('完整署名','Full credits'),source:deep.source,survey:false}];
   const images=[];
   if(archiveImages[id]){
     const [credit,source]=imageCredits[id];
     images.push({url:archiveImages[id],credit,source,survey:false});
   }
-  if(guideStars.has(id)){
+  if(deep||guideStars.has(id)){
     // Only the catalog's equatorial coordinates go to the survey service.
-    const {ra,dec}=guideStars.get(id);
+    const {ra,dec}=deep||guideStars.get(id);
     const query='?hips=CDS%2FP%2FDSS2%2Fcolor&width=640&height=640&fov=1.5&projection=TAN&coordsys=icrs&ra='+
       ra.toFixed(4)+'&dec='+dec.toFixed(4)+'&format=jpg';
     for(const server of ['alasky','alaskybis']){
@@ -206,9 +206,10 @@ function photoLabel(id,image){
   if(id==='Venus')return tr('水手十号 · 云层影像','Mariner 10 · cloud cover');
   return tr('历史观测影像','Archival observation');
 }
-let photoVersion=0,photoTimeout;
+let photoVersion=0,photoTimeout,cachedPhoto;
 function cancelPhoto(){
   photoVersion++;
+  if(cachedPhoto){URL.revokeObjectURL(cachedPhoto);cachedPhoto=null}
   clearTimeout(photoTimeout);
   $('photoFrame').replaceChildren();
 }
@@ -246,9 +247,19 @@ function displayPhoto(o,index=0){
   };
   img.onerror=failed;
   $('photoFrame').append(img);
-  if(globalThis.navigator?.onLine===false){failed();return}
-  photoTimeout=setTimeout(failed,14000);
-  img.src=data.url;
+  function load(saved){
+    if(version!==photoVersion)return;
+    if(saved&&saved.type?.startsWith('image/')){
+      cachedPhoto=URL.createObjectURL(saved);
+      Inspector.photo({...data,url:cachedPhoto});
+      img.src=cachedPhoto;return;
+    }
+    if(globalThis.navigator?.onLine===false){failed();return}
+    photoTimeout=setTimeout(failed,14000);
+    img.src=data.url;
+  }
+  if(!index&&globalThis.indexedDB)Album.access('images','get',o.id).then(load,()=>load());
+  else load();
 }
 function showGuideEntry(o){
   $('guideChoose').value=String(o.id);Inspector.show(o);
@@ -257,13 +268,13 @@ function showGuideEntry(o){
   $('guidePosition').textContent=compass(o.az)+' '+o.az.toFixed(1)+'° · '+tr('高度 ','Alt ')+o.alt.toFixed(1)+'°'+
     (o.alt<0?tr(' · 地平线下',' · Below horizon'):'');
   $('guideLocate').textContent=tr('在星图中选中','Select on map');
-  $('guideLocate').onclick=()=>{$('guideDialog').close();select(o)};
+  $('guideLocate').onclick=()=>{$('guideDialog').close();if($('tour')?.open)$('tour').close();select(o)};
   displayPhoto(o);
   $('guideDialog').scrollTop=0;
 }
 function openGuide(id,saved=false){
   const objects=[...guideObjects(),...Cosmos.objects];
-  const faint=catalog.find(o=>o.id===id&&!names[id]);
+  const faint=names[id]?null:catalog.find(o=>o.id===id)||Depth.get(id);
   if(faint)objects.push(faint);
   Inspector.filter(objects,saved);
   const picker=$('guideChoose');

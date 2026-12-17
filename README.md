@@ -7,13 +7,26 @@ A repository specifically for testing GPT
 
 默认中文。点击页顶 **EN** 切换至英文，点击 **中文** 切回。浏览器允许本地存储时会记住选择。两种界面均可搜索中文星名、英文星名和 HIP 编号，例如“北极星”、Polaris 或 HIP 11767。
 
+### 星野 2.0 快速上手
+
+- **星图**　调时间后再跟随朝向或选星导航，预览会保留到点「现在」。到「图层」调防抖和响应速度。实时下用不同亮星分别居中，再点「校星」合并方位偏差。只校方位，不能替代相机标定。实时寻星与 AR 仍使用当前时刻。
+- **探索**　点太阳系、木星系、近邻恒星或银河系。拖动旋转，双指缩放，点目标居中。日心与木心位置按 Astronomy Engine 计算，轨迹线为打开时附近一个周期的采样。距离压缩时地月间隔放大，天体尺寸为示意。近邻图按星表距离显示 281 颗近邻与亮星，银河系旋臂为艺术示意。
+- **天象**　输入月份（1901–2099），点月相、合月、冲日、日月食或流星雨预览，导出的 .ics 需导入日历并核对提醒。采用观测地固定 UTC 偏移，夏令时需调整。合月采用地心黄经相同的时刻。流星雨按 [IMO 2027 年历表 5](https://www.imo.net/files/data/calendar/cal2027.pdf) 的常年峰值太阳黄经估算九个主要流星群，不保证当年峰值或本地可见。全球日食与本地食甚分列说明。「天体轨迹」展示未来一天的几何升落、中天与每 10 分钟高度采样。地平线以天体中心 0° 为准，不含折射和地景修正。轨道即将到期或过期时「卫星彗星」有圆点提示，点开后手动联网更新。
+- **星册**　自填或读取本次命盘生辰，核对地点与历史时差。选配色和星官连线，保存 1080 × 1440 PNG，默认不印坐标。日志文字和可选单张照片（至多 15 MB）保存在本机 IndexedDB，文字可单独导出。未纳入加密档案，清除站点数据会删除。离线图库可按目标保存、移除照片，须来源允许跨站请求且本机有余量。
+- **星册 → 设备摄影**　选星后按镜筒、目镜参数试算倍率、视场与出瞳。图中只绘制有限星表和示意角径。用 400 法则估试拍曝光，查询未来一天银心在天文黑夜的最高无遮挡采样，或打开外部光污染地图。八向地景仰角用于轨迹提示、推荐和摄影，换地点重置。自选 [ASCOM Alpaca](https://ascom-standards.org/) 接口可读连接、跟踪、赤经和赤纬，另行确认后可请求停止转动。没有自动指向。浏览器可能限制跨域、局域网和非 HTTPS 请求。
+- **东方文化 → 堪舆**　同一墙面记录 3–5 次方向，可取圆周均值。跨越二十四山分界时提示，最大偏差超过 8° 时需重测。分析住宅后，输入另一扇窗朝向与两侧遮挡仰角，比较所选日期和 3、6、9、12 月 21 日的直射时长。按垂直窗与固定遮挡角估算，不代表室内照度。与生辰、方位有关的民俗解读仅供文化体验。点底栏「观星」返回星图。
+
+**数据许可**　新增 12,173 颗 6 至 7.1 等之间的补充恒星与梅西耶索引来自 [d3-celestial](https://github.com/ofrohn/d3-celestial)，见 vendor/sky-extension.js 文件头。近邻图使用 David Nash 的 [HYG 4.1](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT)，筛选 HIP 记录、转换距离并取整坐标精度。vendor/neighborhood.js 中改编数据按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 共享。照片与外部数据沿用各自的许可。
+
+**English quick start**　Choose **Explore** for the Solar System, the four Galilean moons, nearby stars and a schematic Milky Way. Drag, pinch or tap a body. **Events** previews a monthly calendar and a 24-hour path for the selected object. Import the exported calendar to receive reminders. Meteor peaks are estimates. In **Journal**, create a birth sky PNG, save local observing notes, cache individual photos and set an eight-direction skyline. Journal data are local and separate from encrypted profiles. Photo caching depends on the host. Telescope controls require a compatible endpoint and only support status reads and a separately confirmed stop request. Under **Heritage → Home**, average compass readings and compare direct sunlight at two vertical windows. Cultural interpretations are separate from the daylight estimates.
+
 ### 手机安装与观测
 
 - 在手机浏览器打开上方网址，点顶部的下载图标（安装与离线）。等待「星图与图鉴文字已可离线使用」。如果浏览器支持应用内安装，可直接点「安装星野」。
 - Android Chrome 可使用菜单中的「添加到主屏幕」，iPhone 可从 Safari 的分享菜单添加到主屏幕。首次从主屏幕启动时，建议联网确认缓存状态。浏览器清理站点数据会删除缓存。
-- 同一面板可下载独立的 HTML 文件作为备用。星图、计算、图鉴文字和观星时段可离线使用。照片按需联网获取，应用不会主动缓存第三方照片。
-- 星图和寻星视野支持双指及 ＋／− 缩放（1–6 倍），点倍率复位。全天星图放大后可单指拖动。点「红光」切换显示颜色，查看照片原色时请关闭。
-- 在「月相与日照」旁点「观星推荐」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。时间条只计算日月。推荐每半小时采样，按亮度、高度、月光和手选光污染排序，未计入山体或建筑遮挡。仅点「联网查天气」才将保留一位小数的经纬度发送至 [Open-Meteo](https://open-meteo.com/)，使用云量和降水概率重新排序。免费接口限非商业用途，数据采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，天气失效可离线计算。
+- 同一面板可下载独立的 HTML 文件作为备用。下载版使用浏览器内置的 DecompressionStream 在本地解压，建议使用新版浏览器。旧浏览器可用 python3 build.py 生成未压缩的 StarAtlas.html。星图、计算、图鉴文字和观星时段可离线使用。照片按需联网获取，应用不会主动缓存第三方照片。
+- 星图和寻星视野支持双指及 ＋／− 缩放（1–12 倍），点倍率复位。全天星图放大后可单指拖动。点「红光」切换显示颜色，查看照片原色时请关闭。
+- 在「月相与日照」旁点「观星推荐」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。时间条只计算日月。推荐每半小时采样，按亮度、高度、月光和手选光污染排序，可手填山体或建筑遮挡。仅点「联网查天气」才将保留一位小数的经纬度发送至 [Open-Meteo](https://open-meteo.com/)，使用云量和降水概率重新排序。免费接口限非商业用途，数据采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，天气失效可离线计算。
 - 选中目标点「星图导航」，跟随中心箭头，点距离退出。「沉浸」隐藏工具栏，保留缩放与退出。「时光机」按所选间隔前进或后退，沿最后方向播放。先打开时光机再点跟随可保留预览时刻。「图层」可开关原创神话图案（西方五个星座和中国四象，随星区投影，仅为意象）以及星系、星云、星团。
 - 「卫星彗星」用 [CelesTrak](https://celestrak.org/NORAD/elements/) 的国际空间站、天宫轨道和 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js)（MIT，许可见文件头）在本地计算。2026-12-17 的内置数据和手动联网刷新均限历元前后 72 小时，联网刷新只发送卫星编号。按 15 秒步长筛选未来 48 小时中高度至少 10°、太阳低于 −6°、圆柱地影外的采样点。结果可能受轨道机动、大气和地影近似影响。
 - 彗星采用 [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 在 2026-12-17 提供的四组地心逐日星历，2026-11-01 至 2027-06-01 UTC，观测量 1、9、20、23。按赤经短弧和赤纬线性插值，未计周日视差。只显示所选夜晚天文黑夜中距太阳至少 30°、高于地平线的最高采样。预报星等有误差，不能保证目视可见。
@@ -35,7 +48,7 @@ A repository specifically for testing GPT
 
 ### 跟随朝向与实景寻星
 
-1. 确认观测地点，点首页「跟随朝向」并允许读取方向。收到数据后会切回当前时间。手机背面指向哪里，准星就指向那片天空，转身、抬头、侧倾都能跟随，无需相机。若提示校准或方位有偏差，将手机屏幕朝上平放，顶边指向正北，点「设为北」。对准亮星后点准星下的名称查看详情。点「定格」锁住视角，点「继续」恢复跟随。再点方位读数可返回原来的全天图和缩放。请勿对准太阳。
+1. 确认观测地点，点首页「跟随朝向」并允许读取方向。手动设定的预览时间会保留。手机背面指向哪里，准星就指向那片天空，转身、抬头、侧倾都能跟随，无需相机。若提示校准或方位有偏差，将手机屏幕朝上平放，顶边指向正北，点「设为北」。对准亮星后点准星下的名称查看详情。点「定格」锁住视角，点「继续」恢复跟随。再点方位读数可返回原来的全天图和缩放。请勿对准太阳。
 2. 点「体感寻星」打开当前时刻的局部视野。手动模式可拖动或使用方向键。点「选目标」搜索，或在全天图选中天体后点「实时导航」。点「体感」后将手机背面朝向天空，跟随箭头和转动角度移动。准星附近可锁定天体，有条目的目标可打开图鉴。地平线下的目标会显示负高度。请勿直视或将镜头对准太阳。
 3. 点「AR 实景」后才会尝试调用后置相机。相机预览只在本机显示，不录音、不保存或上传画面。切换到手动或体感、退出寻星、切到后台时停止相机。相机不可用时可用体感，传感器不可用时可手动浏览。
 4. 若方位有偏差，远离磁性配件，打开「校准」。将镜头水平对准正北，或先选中已知亮星，将真实亮星放在准星中心后点对应按钮。可微调方位修正及镜头视角。校准仅对当前会话有效。仅提供相对方向的手机需先校准。
@@ -122,9 +135,9 @@ Enter birth longitude (east positive) for apparent solar time. In Feng Shui use 
 
 ### 天体图鉴
 
-点击「观测目标」旁的「图鉴」，从下拉框选择天体，或用左右箭头翻阅。也可点选星图上的目标，再点「详情」。图鉴包括原有 65 项与 10 个[哈勃梅西耶目标](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/)。其余 HIP 星点提供坐标、星表沿革、观测资料和巡天影像。选择「测角起点」后切换天体可查看角距离。收藏只在当前设备保存目标编号，点击「已收藏」可删除。照片支持双指缩放和拖动。恒星和太阳系天体支持拖动和自动环绕，采用程序生成的示意纹理，不代表天体真实表面。
+点击「观测目标」旁的「图鉴」，从下拉框选择天体，或用左右箭头翻阅。也可点选星图上的目标，再点「详情」。图鉴包括原有 65 项与 M1–M110 全部目标，其中 10 个重点条目配有[哈勃影像](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/)。其余 HIP 星点提供坐标、星表沿革、观测资料和巡天影像。选择「测角起点」后切换天体可查看角距离。收藏只在当前设备保存目标编号，点击「已收藏」可删除。照片支持双指缩放和拖动。恒星和太阳系天体支持拖动和自动环绕，采用程序生成的示意纹理，不代表天体真实表面。
 
-中英文简介、星图和位置计算均可离线使用。打开图鉴时才会向图片提供方请求当前条目的历史照片。照片拍摄时间与星图选择的时间无关。恒星巡天照片以星表坐标为中心，视场为 1.5°，亮星可能因曝光而显得较大，不能据此判断星体实际直径。照片下方可打开来源和署名。
+中英文简介、星图和位置计算均可离线使用。打开未缓存的条目或主动保存离线照片时，会向图片提供方请求历史影像。照片拍摄时间与星图选择的时间无关。恒星巡天照片以星表坐标为中心，视场为 1.5°，亮星可能因曝光而显得较大，不能据此判断星体实际直径。照片下方可打开来源和署名。
 
 ### Quick start
 
@@ -132,7 +145,7 @@ Download the standalone HTML, then open it in a modern browser. Alternatively, d
 
 Choose a city or enter coordinates and a UTC offset, including daylight saving if applicable. Tap **Now** for live positions, or set a date and time. The overhead map places east on the left. Tap a star for its direction and altitude. Search accepts Chinese names, English names and HIP numbers. The chart represents geometric positions. Actual visibility depends on terrain, weather and light pollution. Never look directly at the Sun.
 
-Tap **Atlas** next to Observing targets, or select a named object and choose **Details**. Use the arrows or the object menu to browse 65 familiar objects and 10 deep-sky entries. Use Save for a local list or Measure to compare two directions. The 3D view is illustrative. Pinch or tap +/− to zoom, then tap the map scale to reset. Plan a night uses a manual skyglow setting. Only Get forecast sends coordinates rounded to 0.1° to Open-Meteo. Station predictions expire 72 hours after the orbital epoch. The four comet tables span 2026-11-01 to 2027-06-01 UTC. Photos are archival. Survey images show a 1.5° field centered on the catalog position. Apparent star sizes in the photographs depend on exposure.
+Tap **Atlas** next to Observing targets, or select a named object and choose **Details**. Use the arrows or the object menu to browse 65 familiar objects and all 110 Messier entries. Use Save for a local list or Measure to compare two directions. The 3D view is illustrative. Pinch or tap +/− to zoom, then tap the map scale to reset. Plan a night uses a manual skyglow setting. Only Get forecast sends coordinates rounded to 0.1° to Open-Meteo. Station predictions expire 72 hours after the orbital epoch. The four comet tables span 2026-11-01 to 2027-06-01 UTC. Photos are archival. Survey images show a 1.5° field centered on the catalog position. Apparent star sizes in the photographs depend on exposure.
 
 ### Follow and AR finder
 

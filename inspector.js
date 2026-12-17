@@ -9,6 +9,7 @@ const Inspector=(()=>{
   let only=false,anchor=null,item,data;
   function filter(objects,saved){
     for(const o of catalog)if(liked.has(o.id)&&!objects.includes(o))objects.push(o);
+    for(const id of liked){const o=Depth.get(id);if(o&&!objects.includes(o))objects.push(o)}
     const keep=objects.filter(o=>liked.has(o.id));
     only=!!saved&&keep.length>0;
     if(only)objects.splice(0,objects.length,...keep);

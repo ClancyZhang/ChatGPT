@@ -148,3 +148,7 @@ body.quiet .zoom{opacity:.75;bottom:max(16px,env(safe-area-inset-bottom))}
 body.quiet #field #routeBadge{bottom:68px}
 @media(max-height:540px) and (orientation:landscape){.finderScale{top:var(--top);left:51%;right:auto;transform:none;display:flex}}
 @media(max-width:355px){.skyTools{left:calc(50% + 12px)}}
+
+#options #motionGain{width:82px;margin-left:auto;accent-color:#ffda92}
+#passBtn.stale{position:relative}
+#passBtn.stale::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:#ffc467}

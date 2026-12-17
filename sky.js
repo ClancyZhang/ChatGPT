@@ -131,7 +131,7 @@ function draw(){
   canvas.style.touchAction='none';
   const magnification=Number(zoom.toFixed(1))+'×';
   if($('reset').textContent!==magnification)$('reset').textContent=magnification;
-  $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=6;
+  $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=12;
   if(motionPose){motionMap.render(canvas,c,w,h);return}
   const ratio=Math.min(3,window.devicePixelRatio||1),mobile=w<580;
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
@@ -185,6 +185,7 @@ function draw(){
       if(n>=(f.zh?1:3))constLabels.push({x:x/n,y:y/n,name:groupTitle(f),old:!!f.zh,rank:isFocus(f)?0:f.rank});
     }
   }
+  Depth.paint(c,o=>xy(o,r),cx,cy,w,h);
   const visible=catalog.filter(o=>o.alt>=0);
   for(let i=visible.length-1;i>=0;i--){
     const o=visible[i],{x,y}=xy(o,r),s=Math.max(.42,1.98-o.mag*.29)*Math.min(1.5,Math.sqrt(zoom))*(mobile?.84:1);

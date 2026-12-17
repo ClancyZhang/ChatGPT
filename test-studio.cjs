@@ -3,7 +3,7 @@ const ctx=vm.createContext({console,Date,Astronomy:require('./vendor/astronomy.b
 const run=source=>vm.runInContext(source,ctx);
 for(const file of ['vendor/lunar','vendor/catalog','i18n','sky','pointing','traditions','fengshui','dwelling','decor','harmonies','report'])run(fs.readFileSync(__dirname+'/'+file+'.js','utf8'));
 const stars=run('stars');
-const copy=fs.readFileSync(__dirname+'/dist/StarAtlas.html','utf8');
+const copy=require('./standalone.cjs')(fs.readFileSync(__dirname+'/dist/StarAtlas.html','utf8'));
 const catalog=copy.split('const stars = ')[1].split('const figures =')[0];
 assert.equal(JSON.stringify(stars),vm.runInNewContext('const stars = '+catalog+';JSON.stringify(stars)'));
 const {Harmony:H,Decor:D,Tradition:T,FengShui:F,AtlasPDF}=run('({Harmony,Decor,Tradition,FengShui,AtlasPDF})');

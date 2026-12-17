@@ -37,6 +37,7 @@
   const extra=createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField,read:()=>({chart,home,journal}),save,go:setPage,almanac,studio,advanced,plus,clear:resetSession});
   const transient=el=>['photo','timeline','settings','searchAll','today','assistant','daily','timing','pairs'].includes(page)||el.closest?.('#modelBox,#camBox')||['sceneItem','sceneVersion','viewAngle','artSize'].includes(el.id)||el.id==='lineFocus'||el.id==='carryHome'||el.type==='password'||el.type==='file'||el.id?.startsWith('opt_')||el.closest?.('#homeTools,#profileForm,#paper')||page==='mine';
   function restoreProfile(d){
+    HomeCheck.reset();
     const c=d.chart,h=d.home;
     let natal=null;
     if(c){
@@ -63,7 +64,7 @@
   }
   function resetSession(auto){
     for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
-    guest=null;
+    HomeCheck.reset();guest=null;
         clearLocation();
         advanced.reset();studio.reset();home=chart=cast=slip=null;six=[];focus=house=style=0;pane='summary';
         for(const key of Object.keys(draft))delete draft[key];
@@ -83,6 +84,7 @@
     Spatial.close();stopMeasurement();
     advanced.cancel();if(page!=='sky')remember();
     stopPlayback();page=key;
+    dock.classList.toggle('eastMode',key!=='sky');
     for(const b of dock.querySelectorAll('[data-page]'))b.setAttribute('aria-current',groupKey(key)===b.dataset.page?'page':'false');
     $('atlasMain').hidden=key!=='sky';root.hidden=key==='sky';
     if(key!=='sky'&&follow)change(Date.now(),true);
@@ -100,7 +102,7 @@
     const menu='<nav class="pathBar">'+sections[groupKey(page)].map(k=>btn('route:'+k,k==='mine'?L('档案','Profiles'):heads()[k],k===page?'on':'')).join('')+'</nav>';
     root.innerHTML=menu+top+(['layout','mine','chart'].includes(page)&&stale?'<div class="insight">'+L('观测地点已变，住宅结果仍使用 ','Observation site changed. Home still uses ')+esc(cityName(home.siteName))+btn('toHome',L('重新分析','Recalculate'))+'</div>':'')+({...extra.pages,hours:plus.hours,pairs:plus.pairs,assistant:plus.askPage,timing:plus.timing,daily:plus.datesPage,layout:studio.layout,mine:studio.mine,stars:starPage,home:homePage,chart:chartPage,oracle:oraclePage,library:libraryPage}[page])()+'<div id="journalMsg" role="status"></div>';
     for(const el of root.querySelectorAll('input,select,textarea'))if(!transient(el)&&Object.hasOwn(draft,el.id))el.value=draft[el.id];
-    if(page==='home'&&home)advanced.mount();
+    if(page==='home'){HomeCheck.mount(home,setFacing);if(home)advanced.mount()}
     if(page==='mine')studio.list();
     if(page==='layout')studio.mount();
   }
@@ -198,7 +200,7 @@
     const result=chart?`<div id="readingStart"><div class="subtabs">${['summary','eight','purple','seven'].map((k,i)=>btn('pane:'+k,L(['综合解读','八字','紫微斗数','七政四余'][i],['Synthesis','BaZi','Zi Wei','Luminaries'][i]),pane===k?'on':'')).join('')}</div>${note(esc(chart.town)+' '+chart.date.replace('T',' ')+' · UTC'+(chart.offset>=0?'+':'')+chart.offset+' · '+chart.b.local.toString()+' '+chart.b.local.getTimeZhi()+'时')}
     <div id="report">${advanced.correction(chart.b,chart.midnight)}${({summary:synthesis,eight:()=>eightPage()+extra.compare(chart)+studio.depth(chart),purple:ziPage,seven:sevenPage}[pane])()}</div>
     ${btn('saveReport',L('保存本页解读到本机','Save reading locally'))}${btn('mine',L('档案与 PDF','Profiles & PDF'))}</div>`:'';
-    return block(L('生辰 · 四柱与星盘','Birth details'),chart?fold(L('修改出生资料与流年','Edit birth & reference dates'),input):input,'hero')+result+disclaimer();
+    return (chart?btn('birthPoster',L('生成出生星空海报','Make a birth sky poster'),'gold'):'')+block(L('生辰 · 四柱与星盘','Birth details'),chart?fold(L('修改出生资料与流年','Edit birth & reference dates'),input):input,'hero')+result+disclaimer();
   }
   function eightPage(){
     const {p,b}=chart;
@@ -294,7 +296,7 @@
       <div class="choices">${F.sectors.map(g=>btn('turn:'+g.az,compass(g.az))).join('')}</div>
       ${note(L('从屋内面向住宅正面，正北为 0°，顺时针量。金色指向，青色指坐。','Face out from the front of the home. Measure clockwise from true north. Gold marks front, jade marks back.'))}
       <div class="fieldGrid">${field(L('住宅朝向 °','Facing °'),degree('homeAz',true))}${field(L('窗户朝向 ° · 选填','Window ° · optional'),degree('windowAz',false))}</div>
-      ${btn('measure',L('手机测宅向','Measure facing'))}${btn('roomAR',L('AR 实景罗盘','AR compass'))}<span id="sensorNote" role="status"></span>
+      ${btn('measure',L('手机测宅向','Measure facing'))}${btn('roomAR',L('AR 实景罗盘','AR compass'))}<span id="sensorNote" role="status"></span><div id="headingReview"></div>
       ${note(L('平放手机，屏幕上沿朝外。磁偏角、金属和磁吸壳可能影响读数，请复核真北。','Hold flat with the top of the screen pointing out. Magnetic north and nearby metal may shift the result. Check true north.'))}
       </div></div>
       <div class="fieldGrid">${field(L('关注空间','Room'),selectBox('roomType',rooms(),0))}
@@ -305,7 +307,7 @@
       ${home?btn('dropHome',L('移除住宅与成员','Clear home & members')):''}</form>`;
     const result=home?`<div id="readingStart">${note(L('以下为上次计算结果，修改输入后请点「更新风水合参」。','Last calculated reading. Update after editing inputs.'))}<div class="actions">${btn('jumpFlight',L('查看飞星','Flying stars'))}${btn('jumpTools',L('户型 · 家人 · 地形','Plan · People · Map'))}</div>
       ${btn('layout',L('查看智能布局','Open layout studio'),'gold')}${btn('mine',L('档案与导出','Profiles & PDF'))}${advanced.panel(home)}
-      <div id="report">${homeReport()}<div id="flying">${advanced.flyingPanel(home)}</div><div id="extras"></div></div>${btn('saveReport',L('保存本页解读到本机','Save reading locally'))}${btn('mine',L('档案与 PDF','Profiles & PDF'))}</div>`:'';
+      <div id="lightStudy"></div><div id="report">${homeReport()}<div id="flying">${advanced.flyingPanel(home)}</div><div id="extras"></div></div>${btn('saveReport',L('保存本页解读到本机','Save reading locally'))}${btn('mine',L('档案与 PDF','Profiles & PDF'))}</div>`:'';
     return block(L('住宅罗盘 · 二十四山','Home compass · 24 mountains'),form,'hero')+result+
       (chart?btn('toChart',L('查看命盘合参','View chart synthesis')):btn('toChart',L('补充生辰合参','Add birth chart')))+
       fold(L('推算方式与限制','Method & limitations'),note(L('按坐山定宅卦，按立春年排命卦，五黄男寄坤、女寄艮。八字取日干与向方卦的五行关系，紫微取田宅宫及空间相关宫位。组合提示为本站编写，流派有别，不据此断吉凶。','House trigram uses the back. Personal trigram uses the solar year at Li Chun, with five assigned to Kun for men or Gen for women. Day stem and facing phases are compared alongside Zi Wei houses. Reflections are editorial, not forecasts.')))+disclaimer();
@@ -327,6 +329,7 @@
       $('sensorNote').textContent=L('请屏幕朝上平放后重测。','Lay flat, screen up, and retry.');return;
     }
     setFacing(Math.round(Pointing.heading(frame)*10)/10%360);
+    HomeCheck.add(+$("homeAz").value);
     $('sensorNote').textContent=L('已填入设备读数，请核对。','Device reading added. Please check.');
   }
   function setFacing(value){
@@ -605,6 +608,7 @@
         $('sensorNote').textContent=L('读取中，再点取消…','Reading, tap again to cancel…');
         orientationFeed.start(onHeading);break;
       case 'dropHome':
+        HomeCheck.reset();
         advanced.reset();studio.reset();home=null;remember();
         for(const id of ['homeAz','windowAz','sunDay','roomType','housePeriod'])delete draft[id];
         paint();if(page==='home')window.scrollTo(0,0);break;
@@ -615,6 +619,7 @@
         const id=chosen<28?T.anchors[chosen]:[11767,57632,84345,54061][chosen-28];
         toggleSky(true,keys()[chosen]);select(catalog.find(o=>o.id===id));$('finderBtn').click();break;
       }
+      case 'birthPoster':$('albumBtn').click();$('postBirth').click();break;
       case 'guide':openGuide(i);break;
       case 'pane':pane=arg;showResult();break;
       case 'house':house=i;rerender();break;
@@ -681,5 +686,7 @@
   $('language').addEventListener('click',()=>{if(page!=='sky'){remember();paint()}});
   $('placeDialog').addEventListener('close',()=>{if(page==='photo'){extra.refreshSite();return}if(page!=='sky'){remember();paint()}});
   $('guideLocate').addEventListener('click',()=>{if(page!=='sky')setPage('sky')});
+  $('skyHome').onclick=()=>{setPage('sky');$('field').scrollIntoView({block:'start'})};
+  window.currentBirth=()=>chart&&({time:chart.date,offset:chart.offset,town:chart.town,lon:chart.lon});
   extra.init();
 })();

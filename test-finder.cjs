@@ -1,6 +1,6 @@
 // Standalone deterministic simulation. No physical device or camera required.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync(__dirname+'/dist/StarAtlas.html','utf8');
+const html=require('./standalone.cjs')(fs.readFileSync(__dirname+'/dist/StarAtlas.html','utf8'));
 const timers=new Map(),frames=new Map(),els={};
 let key=0,now=0;
 function target(){
@@ -20,7 +20,7 @@ function element(){
   return {...target(),children:[],dataset:{},style:{setProperty(){}},checked:true,
     clientWidth:390,clientHeight:750,width:80,height:80,
     classList:{toggle(){},contains(){return false}},
-    getContext:()=>canvas,scrollIntoView(){},setAttribute(k,v){this[k]=v},append(b){this.children.push(b)},
+    getContext:()=>canvas,reportValidity:()=>true,scrollIntoView(){},setAttribute(k,v){this[k]=v},append(b){this.children.push(b)},
     replaceChildren(){this.children=[]},querySelector:()=>element(),click(){this.onclick?.()},
     showModal(){this.open=true},close(){this.open=false;this.onclose?.();this.emit('close')},
     getBoundingClientRect:()=>({top:0,left:0,width:390,height:750}),focus(){},async play(){}
@@ -147,7 +147,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   run("finderTarget('Sun')");flush();assert.match(els.directions.textContent,/请勿/);els.finder.close();
   assert.equal(run("matchingObjects('创世之柱')[0].id"),'M16');
   assert.equal(run("matchingObjects('Pillars of Creation')[0].kind"),'nebula');
-  assert.equal(run("Cosmos.objects.length"),10);
+  assert.equal(run("Cosmos.objects.length"),110);
   run("select(Cosmos.get('M16'))");els.entryBtn.click();
   assert.match(els.guideNote.textContent,/尘埃/);
   assert.equal(els.orbitView.hidden,true);
@@ -170,6 +170,21 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   assert.ok(run('Outlook.rank(slots,1,null,0).length===3'));
   assert.equal(run('Outlook.rank(slots,1,new Map(slots.map(s=>[Math.floor(s.time/hr)*hr,{cloud:99,rain:0}])),0).length'),0);
   console.log('Passed AR zoom, home navigation, deep sky, time travel, orbital bounds and weather filters.');
+  assert.ok(run("Cosmos.objects.every(o=>Number.isFinite(o.alt+o.az+o.mag)&&photosFor(o.id).length>0)"));
+  assert.equal(run("new Set(Cosmos.objects.map(o=>o.id)).size"),110);
+  assert.ok(run("Depth.visible(4).length>1000"));
+  assert.ok(run("Depth.field(12).length>Depth.field(2).length && Depth.field(1,Depth.visible(4)[0].id).length===1"));
+  assert.ok(run("Math.abs(Pointing.delta(HomeCheck.stats([359,0,1]).mean,0))<.01"));
+  assert.ok(run("HomeCheck.stats([6,7,9]).split"));
+  assert.ok(run("Events.calendar('2027-02').some(e=>e.title.includes('月食'))"));
+  assert.ok(run("Events.ics(Events.calendar('2027-08')).includes('英仙座流星雨')"));
+  assert.ok(run("Tour.jovian(instant).every((v,i)=>Math.abs(Math.hypot(...v)-[0,422000,671000,1070000,1883000][i])<42000)"));
+  assert.ok(run("Math.abs(Math.hypot(...Tour.solar('Earth',instant))-1)<.02"));
+  assert.ok(run("[catalog[0],Cosmos.get('M1'),{id:'Sun'}].every(o=>{const t=Events.transit(o,instant);return t>=instant&&t<=instant+24*hr&&Math.abs(Math.sin(Events.position(o,t).az*rad))<.001})"));
+  els.travelBtn.click();els.travelAhead.click();const planned=run('instant');
+  run('select(catalog[0])');els.skyRoute.click();await next();signal(270,120);flush();
+  assert.equal(run('instant'),planned);els.routeBadge.click();els.followHeading.click();els.live.click();flush();
+  console.log('Passed 2.0 catalog, transit, eclipse, shower, compass, orbit and time retention checks.');
   // Exercise the offline interface in both locales without saving private data.
   ctx.scrollTo=()=>{};
   els.culture.querySelectorAll=els.dock.querySelectorAll=()=>[];
@@ -215,7 +230,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   act('ancient');flush();assert.equal(run('eastern'),true);
   assert.equal(run("matchingObjects('角宿一')[0].id"),65474);
   visit('home');
-  input({housePeriod:'9',planNorth:0,planTool:0,homeAz:'',windowAz:'270',sunDay:'2026-12-15',roomType:'2',sensorNote:'',luopan:''});
+  input({winB:0,shadeA:0,shadeB:0,housePeriod:'9',planNorth:0,planTool:0,homeAz:'',windowAz:'270',sunDay:'2026-12-15',roomType:'2',sensorNote:'',luopan:''});
   act('measure');await next();signal(270,0,false);timeout(650);
   assert.match(els.sensorNote.textContent,/无绝对方向/);
   act('measure');await next();signal(270,80);

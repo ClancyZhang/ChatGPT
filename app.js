@@ -38,7 +38,7 @@ const cities={
 const min=60000,hr=60*min;
 let site='北京',lat,lon,zone,locationRequest=0;
 [lat,lon,zone]=cities[site];
-let skyTools;
+let skyTools,previewPinned=false;
 let obs=new A.Observer(lat,lon,0),instant=Date.now(),follow=true,timer=null,tab='up',lastDay='';
 const local=(ms=instant)=>new Date(ms+zone*hr).toISOString().slice(0,16);
 const fromLocal=str=>Date.parse(str+'Z')-zone*hr;
@@ -53,8 +53,9 @@ function stopPlayback(){
   clearInterval(timer);timer=null;skyTools?.sync();
   $('play').innerHTML=icon('play');$('play').setAttribute('aria-label',tr('播放时间','Play'));
 }
-function change(ms,live=false){stopPlayback();setDate(ms,live)}
+function change(ms,live=false){stopPlayback();previewPinned=!live;setDate(ms,live)}
 function setPlace(name,coords){
+  if(lat!==coords[0]||lon!==coords[1])Events.mask.fill(0);
   locationRequest++;site=name;[lat,lon,zone]=coords;
   obs=new A.Observer(lat,lon,0);lastDay='';
   $('geo').disabled=false;$('placeDialog').close();stopPlayback();
@@ -74,6 +75,7 @@ function solarTimes(){
 function describe(o){
   $('info').hidden=!o;
   $('skyRoute').hidden=!o||o.id==='Sun';
+  $('alignStar').hidden=!motionPose||!follow||!o||o.id==='Sun'||o.kind||o.alt<5||o.alt>80;
   const key=traditionalNames[o?.id]||'';
   const mansion=key[1]==='宿'?'角亢氐房心尾箕斗牛女虚危室壁奎娄胃昴毕觜参井鬼柳星张翼轸'.indexOf(key[0]):-1;
   $('storyBtn').hidden=mansion<0;
@@ -92,7 +94,7 @@ function select(o,resetView=true){
   if(o){skyTools?.endRoute();if(skyTools?.traveling)skyTools.travel(false)}
   selected=o?.id??null;
   describe(o);
-  if(o&&resetView&&!motionPose){
+  if(o&&resetView&&!motionPose&&!o.faint){
     panX=panY=0;zoom=1;
     if($('field').getBoundingClientRect().top<0)$('field').scrollIntoView({block:'start'});
   }
@@ -152,7 +154,7 @@ function render(){
   const m=sky.planets[0];
   $('moonAlt').textContent=(m.alt<0?tr('地平线下','Below horizon'):compass(m.az))+' · '+m.alt.toFixed(1)+'°';
   solarTimes();targets();
-  describe(sky.planets.find(o=>o.id===selected)||catalog.find(o=>o.id===selected)||Cosmos.get(selected));
+  describe(mapObject(selected));
   draw();
 }
 $('guideBtn').onclick=()=>openGuide(selected);
@@ -194,7 +196,7 @@ function queueDraw(){
   if(frame===null)frame=requestAnimationFrame(()=>{frame=null;draw()});
 }
 function viewFromGesture(g,scale,x,y){
-  zoom=Math.max(1,Math.min(6,g.zoom*scale));
+  zoom=Math.max(1,Math.min(12,g.zoom*scale));
   if(motionPose){panX=panY=0;return}
   const factor=zoom/g.zoom;
   panX=x-(g.x-g.panX)*factor;
@@ -264,6 +266,7 @@ $('play').onclick=()=>{
   startPlayback(()=>5*min,250);
 };
 function startPlayback(step,delay){
+  previewPinned=true;
   $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label',tr('暂停','Pause'));
   timer=setInterval(()=>setDate(instant+step()),delay);
   skyTools?.sync();
@@ -308,6 +311,8 @@ const normalizeName=name=>String(name).trim().toLowerCase().replace(/\s+/g,'');
 function matchingObjects(query){
   const q=normalizeName(query);
   const objects=[...sky.planets,...catalog,...Cosmos.objects];
+  const hip=/^(?:hip)?(\d+)$/.exec(q);
+  if(hip){const extra=Depth.get(+hip[1]);if(extra)objects.push(extra)}
   if(!q)return objects.filter(o=>!o.vector||o.kind||names[o.id]);
   const exact=[],partial=[];
   for(const o of objects){
@@ -334,6 +339,6 @@ $('language').onclick=()=>{
 };
 setLanguage(readLanguage(),false);
 const sunNow=A.Equator('Sun',new Date(instant),obs,true,true);
-if(A.Horizon(new Date(instant),obs,sunNow.ra,sunNow.dec).altitude>=0)tonight();else render();
+if(A.Horizon(new Date(instant),obs,sunNow.ra,sunNow.dec).altitude>=0){tonight();previewPinned=false}else render();
 new ResizeObserver(draw).observe($('field'));
 setInterval(()=>{if(follow&&!timer&&!$('atlasMain').hidden&&!document.querySelector('dialog[open]'))setDate(Date.now(),true)},15000);

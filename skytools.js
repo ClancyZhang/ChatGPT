@@ -17,7 +17,7 @@ skyTools=(()=>{
   badge.onclick=()=>{endRoute();queueDraw()};
   function arrow(c,pose,X,Y){
     if(target===null)return;
-    const o=sky.planets.find(x=>x.id===target)||catalog.find(x=>x.id===target)||Cosmos.get(target);
+    const o=mapObject(target);
     if(!o){endRoute();return}
     const {angle,separation}=Pointing.guide(pose,o);
     const below=o.alt<0,found=separation<=2;

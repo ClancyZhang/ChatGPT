@@ -8,7 +8,7 @@ const finderTarget=(()=>{
   let mode='manual',aligned=false,relative=false,tracking=false,stream=null,token=0;
   let clock,frame,drag,notice='',noticeTimer,scheduled=0;
   let sensorAt=-Infinity,sensorSequence=0,captureJob=null,visionWork=null,visionExpiry;
-  const lookup=id=>sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id)||(typeof Cosmos!=='undefined'&&Cosmos.get(id));
+  const lookup=id=>typeof mapObject==='function'?mapObject(id):sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id)||(typeof Cosmos!=='undefined'&&Cosmos.get(id));
   const fmt=x=>Math.round(x)+'°';
   const place=o=>compass(o.az)+' '+fmt(Math.round(o.az)%360)+' · '+tr('高度 ','Alt ')+fmt(o.alt);
   const frameNow=()=>tracking?feed.frame(offset):P.pose(-az,90+alt,0);
@@ -172,6 +172,9 @@ const finderTarget=(()=>{
   function rebuild(){
     scene=sky;
     objects=[...sky.planets,...catalog,...(typeof Cosmos==='undefined'?[]:Cosmos.objects)].filter(valid).map(o=>({o,v:P.direction(o.az,o.alt)}));
+    if(typeof Depth!=='undefined'){
+      for(const o of Depth.field(viewZoom,target))objects.push({o,v:o.direction});
+    }
     segments=[];labelsCN=[];
     for(const pattern of charts()){
       const centre=[0,0,0];
@@ -310,7 +313,7 @@ const finderTarget=(()=>{
     return place(goal)+(steps.length?'\n'+steps.join(' · '):'');
   }
   function choose(id){
-    target=id;
+    target=id;scene=null;
     const o=lookup(id);
     if(mode==='manual'&&valid(o)){az=o.az;alt=o.alt}
     schedule();
@@ -418,9 +421,9 @@ const finderTarget=(()=>{
   let viewZoom=1,pinch=0,initialZoom=1;
   const touches=new Map();
   function setScale(value){
-    viewZoom=Math.max(1,Math.min(6,value));
+    viewZoom=Math.max(1,Math.min(12,value));scene=null;
     $('findReset').textContent=Number(viewZoom.toFixed(1))+'×';
-    $('findMinus').disabled=viewZoom<=1;$('findPlus').disabled=viewZoom>=6;
+    $('findMinus').disabled=viewZoom<=1;$('findPlus').disabled=viewZoom>=12;
     video.style.transform='scale('+viewZoom+')';schedule();
   }
   $('findPlus').onclick=()=>setScale(viewZoom*1.45);

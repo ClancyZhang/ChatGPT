@@ -53,6 +53,7 @@ const Cosmos=(()=>{
     aliases:[zh,en,...types[kind],...(n===16?['创世之柱','鹰星云','NGC 6611']:[])],
     note:[cnNote,enNote],history:[history,event],source:base+n+'/',url:images[n]
   }));
+  extendMessier(objects);
   const get=id=>objects.find(o=>o.id===id);
   function update(){
     for(const o of objects)Object.assign(o,horizontal(sky.matrix,o.vector));
@@ -66,9 +67,10 @@ const Cosmos=(()=>{
       c.save();c.translate(p.x,p.y);c.strokeStyle=o.color;c.lineWidth=1.6;
       if(o.kind==='galaxy'){c.beginPath();c.ellipse(0,0,9,4,-.6,0,tau);c.stroke()}
       if(o.kind==='cluster'){c.setLineDash([2,2]);ring(c,0,0,7,o.color,1.8);c.setLineDash([])}
+      if(o.kind==='other')ring(c,0,0,6,o.color,1.5);
       if(o.kind==='nebula')c.strokeRect(-5,-5,10,10);
       if(selected===o.id)ring(c,0,0,13,'#ffdc90',1.6);
-      if($('labels').checked){
+      if($('labels').checked&&(selected===o.id||zoom>=2.5||o.mag<7||!o.survey)){
         c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle=o.color;
         c.strokeStyle='#071627';c.lineWidth=3;c.strokeText(o.id,0,-15);c.fillText(o.id,0,-15);
       }
@@ -115,7 +117,8 @@ const Dossier=(()=>{
     if(o.vector){
       const {ra,dec}=o.kind?o:guideStars.get(o.id);
       row('p','J2000 · '+tr('赤经 ','RA ')+(ra/15).toFixed(3)+'h · '+tr('赤纬 ','Dec ')+dec.toFixed(2)+'°');
-      if(o.kind){
+      if(o.survey)row('p',tr('DSS2 巡天图，星等为整个目标的总亮度。','DSS2 survey. Magnitude is integrated over the target.'));
+      else if(o.kind){
         row('p',tr('距离约 ','Around ')+o.ly.toLocaleString('en-US')+tr(' 光年。星等为整个天体的总亮度，照片可能仅展示局部，目视难以分辨同样的色彩和细节。',' light-years. Magnitude is integrated. Images can show a small region and colors that are difficult to see by eye.'));
       }else{
         const traditional=traditionalNames[o.id];

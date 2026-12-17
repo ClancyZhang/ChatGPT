@@ -26,7 +26,7 @@ const FengShui=(()=>{
     const order='木火土金水';
     return Tradition.mod(order.indexOf(sector)-order.indexOf(day),5);
   }
-  function sunlight({date,latitude,longitude,offset,windowAz}){
+  function sunlight({date,latitude,longitude,offset,windowAz,obstruction=0}){
     const start=Date.parse(date+'T00:00Z')-offset*3600000;
     const observer=new A.Observer(latitude,longitude,0),windows=[],slots=[];
     let minutes=0;
@@ -36,7 +36,7 @@ const FengShui=(()=>{
       const at=new Date(start+(t+5)*60000);
       const eq=A.Equator('Sun',at,observer,true,true);
       const h=A.Horizon(at,observer,eq.ra,eq.dec);
-      const lit=h.altitude>0 && Math.abs(Pointing.delta(h.azimuth,windowAz))<90;
+      const lit=h.altitude>obstruction && Math.abs(Pointing.delta(h.azimuth,windowAz))<90;
       slots.push(lit?2:h.altitude>0?1:0);
       if(!lit)continue;
       minutes+=10;
@@ -50,5 +50,5 @@ const FengShui=(()=>{
     const windowAz=bearing(data.windowAz??face.az).az;
     return {...data,face,seat,windowAz,sun:sunlight({...data,windowAz})};
   }
-  return {mountains,sectors,bearing,person,interaction,analyze};
+  return {mountains,sectors,bearing,person,interaction,sunlight,analyze};
 })();

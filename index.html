@@ -23,7 +23,7 @@
   </filter>
 </defs></svg>
 <header>
-  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span></div>
+  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span><small class="edition">2.0</small></div>
   <nav>
     <button id="language" aria-label="Switch to English">EN</button>
     <button id="locationBtn" data-icon="pin"><span id="city"></span><i data-icon="down"></i></button>
@@ -44,12 +44,15 @@
       <div id="options" hidden>
         <label><input type="checkbox" id="dual"><span data-en="Both traditions">中西叠加</span></label>
         <label><input type="checkbox" id="oriental"><span data-en="Chinese sky">中国星官</span></label>
+        <label><input type="checkbox" id="smoothView" checked><span data-en="Stabilize motion">体感防抖</span></label>
+        <label><span data-en="Response">响应速度</span><input type="range" id="motionGain" min="8" max="90" value="24" step="2"></label>
         <label><input type="checkbox" id="myths"><span data-en="Mythic figures">神话插画</span></label>
         <label><input type="checkbox" id="lines" checked><span data-en="Constellation lines">星座连线</span></label>
         <label><input type="checkbox" id="labels" checked><span data-en="Labels">名称标注</span></label>
         <label><input type="checkbox" id="nebulaLayer"><span data-en="Nebulae">深空 · 星云</span></label>
         <label><input type="checkbox" id="galaxyLayer"><span data-en="Galaxies">深空 · 星系</span></label>
         <label><input type="checkbox" id="clusterLayer"><span data-en="Clusters">深空 · 星团</span></label>
+        <label><input type="checkbox" id="otherLayer"><span data-en="Other Messier">深空 · 其他</span></label>
         <label><input type="checkbox" id="grid" checked><span data-en="Horizon grid">地平网格</span></label>
         <label><input type="checkbox" id="galaxy" checked><span data-en="Milky Way">银河示意</span></label>
       </div>
@@ -83,7 +86,7 @@
     </div>
     <button id="redMode" data-icon="moon" aria-label="红光模式" data-aria-en="Red light mode" aria-pressed="false"><span data-en="Red light">红光</span></button>
     <button id="expand" data-icon="expand" aria-label="切换大图" data-aria-en="Toggle large map"></button>
-    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><p id="brief"></p><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="skyRoute"><span data-en="Guide here">星图导航</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Details">详情</span></button></div>
+    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><p id="brief"></p><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="pathBtn" data-en="Path">轨迹</button><button id="alignStar" hidden data-en="Align">校星</button><button id="skyRoute"><span data-en="Guide here">星图导航</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Details">详情</span></button></div>
   </div>
   <div class="timeline">
     <div class="control">
@@ -114,12 +117,51 @@
 </main>
 <section id="culture" hidden></section>
 <footer id="dock">
+ <button id="skyHome" aria-current="page"><i data-icon="star"></i><span data-en="Sky">星图</span></button>
+ <button id="tourBtn"><i data-icon="asterism"></i><span data-en="Explore">探索</span></button>
+ <button id="eventsBtn"><i data-icon="clock"></i><span data-en="Events">天象</span></button>
+ <button id="albumBtn"><i data-icon="book"></i><span data-en="Journal">星册</span></button>
+ <button id="eastBtn" data-page="stars"><i data-icon="wheel"></i><span data-en="Heritage">东方文化</span></button>
  <button data-page="sky" aria-current="page"><i data-icon="star"></i><span data-en="Sky">观星</span></button>
  <button data-page="chart"><i data-icon="wheel"></i><span data-en="Charts">命理</span></button>
  <button data-page="home"><i data-icon="home"></i><span data-en="Home">堪舆</span></button>
  <button data-page="oracle"><i data-icon="changes"></i><span data-en="Oracle">问卜</span></button>
  <button data-page="mine"><i data-icon="user"></i><span data-en="Me">我的</span></button>
 </footer>
+<dialog id="tour" class="lab" aria-labelledby="tourTitle">
+ <h2 id="tourTitle" data-en="Explore space">宇宙探索</h2>
+ <nav class="labTabs"><button id="sunTour" data-en="Solar">太阳系</button><button id="joveTour" data-en="Jupiter">木星系</button><button id="nearTour" data-en="Stars">近邻恒星</button><button id="galaxyTour" data-en="Milky Way">银河系</button></nav>
+ <div class="tourFrame"><canvas id="space"></canvas><div id="tourScale"></div>
+ <aside><button id="tourPlus" aria-label="放大" data-aria-en="Zoom in">＋</button><button id="tourDefault" data-en="Reset">复位</button><button id="tourMinus" aria-label="缩小" data-aria-en="Zoom out">−</button></aside></div>
+ <div class="lineControls"><select id="flyTo" aria-label="中心目标" data-aria-en="Center on"></select><button id="topDown" data-en="Top">俯视</button><button id="sideOn" data-en="Side">侧视</button><button id="tourInfo" data-en="Details">详情</button></div>
+ <div id="tourClock" class="lineControls"><button id="tourRun"></button><select id="tourRate" aria-label="时间速度" data-aria-en="Speed"><option value=".04" data-en="1 h/s">1 小时/秒</option><option value="1" data-en="1 d/s">1 天/秒</option><option value="15" selected data-en="15 d/s">15 天/秒</option><option value="100" data-en="100 d/s">100 天/秒</option></select><button id="tourReal" data-en="Linear scale">等比例距离</button><button id="tourNow" data-en="Now">现在</button></div>
+ <p id="tourNote"></p>
+</dialog>
+<dialog id="events" class="lab" aria-labelledby="eventsTitle">
+ <h2 id="eventsTitle" data-en="Sky events">天象与轨迹</h2>
+ <nav class="labTabs"><button id="calTab" data-en="Calendar">天象日历</button><button id="trackTab" data-en="Path">天体轨迹</button><button id="passesTab" data-en="Passes">卫星与彗星</button></nav>
+ <div id="monthPanel"><div class="lineControls"><button id="prevMonth" aria-label="上月" data-aria-en="Earlier">‹</button><input id="eventMonth" type="month" min="1901-01" max="2099-12" aria-label="月份" data-aria-en="Month"><button id="nextMonth" aria-label="下月" data-aria-en="Later">›</button><button id="thisMonth" data-en="Today">本月</button></div>
+ <p id="eventHint"></p><div id="eventsList"></div><button id="saveDates" class="accent" data-en="Calendar file · 1 h alert">导出日历 · 提前 1 小时提醒</button>
+ <p data-en="Shower peaks are estimates. Visibility depends on local conditions. Never look directly at the Sun.">流星雨极大为估算时段，可见性受当地条件影响。请勿直视太阳。</p></div>
+ <div id="trackPanel" hidden><select id="trackSelect" aria-label="轨迹目标" data-aria-en="Target"></select><p id="trackSummary"></p><canvas id="trackPlot"></canvas><div id="trackPoints"></div></div>
+ <small id="eventMsg" role="status"></small>
+</dialog>
+<dialog id="album" class="lab" aria-labelledby="albumTitle">
+ <h2 id="albumTitle" data-en="My sky">我的星册</h2>
+ <nav class="labTabs"><button id="postTab" data-en="Birth sky">出生星空</button><button id="journalTab" data-en="Log">观测日志</button><button id="gearTab" data-en="Optics">设备摄影</button><button id="offlineTab" data-en="Offline">离线图库</button></nav>
+ <section id="postPane">
+ <canvas id="printSky" width="1080" height="1440"></canvas>
+ <form id="posterForm"><label><span data-en="Title (optional)">标题（选填）</span><input id="postTitle" maxlength="28"></label>
+ <div class="lineControls"><label><span data-en="Palette">配色</span><select id="postPalette"><option value="ocean" data-en="Midnight">深海蓝</option><option value="ink" data-en="Ink">墨金</option><option value="violet" data-en="Dusk">暮紫</option></select></label><label><span data-en="Figures">星空连线</span><select id="postFigures"><option value="map" data-en="Map">跟随星图</option><option value="cn" data-en="Chinese">中国星官</option><option value="west" data-en="Western">西方星座</option><option value="off" data-en="None">不显示</option></select></label></div>
+ <label><span data-en="Local date &amp; time">当地出生时间</span><input id="postTime" type="datetime-local" min="1000-01-01T00:00" max="2100-12-31T23:59" required></label>
+ <div class="lineControls"><label><span data-en="Latitude">纬度</span><input id="postLat" type="number" min="-90" max="90" step="any" required></label><label><span data-en="Longitude">经度</span><input id="postLon" type="number" min="-180" max="180" step="any" required></label><label>UTC ±<input id="postZone" type="number" min="-12" max="14" step="any" required></label></div>
+ <p id="postLocation"></p><div class="lineControls"><button type="button" id="postBirth" data-en="Use birth chart">读取本次生辰</button><button type="button" id="postSite" data-en="Map location">用星图地点</button><button class="accent" data-en="Preview">预览</button></div></form>
+ <div class="lineControls"><button id="postMap" data-en="Explore this sky">在星图中探索</button><button class="accent" id="postSave" data-en="Save PNG">保存海报 PNG</button></div>
+ </section>
+ <section id="journalPane" hidden><label><span data-en="Object">观测目标</span><input id="logTarget" maxlength="80"></label><label><span data-en="Notes &amp; equipment">观测记录与器材</span><textarea id="logText" rows="3" maxlength="2000"></textarea></label><p id="logWhen"></p><input type="file" id="logPhoto" accept="image/*"><div class="lineControls"><button id="writeLog" class="accent" data-en="Save locally">保存到本机</button><button id="dumpLog" data-en="Export notes">导出文字</button></div><div id="logs"></div></section>
+ <section id="gearPane" hidden></section><section id="offlinePane" hidden></section>
+ <small role="status" id="albumMsg"></small>
+</dialog>
 <dialog id="roomAR" aria-label="实景罗盘" data-aria-en="AR compass">
   <video id="roomVideo" autoplay playsinline muted></video>
   <div id="arWorld"></div><div id="arRead"></div><div id="arBand"></div><div class="arCross">＋</div>
@@ -175,7 +217,7 @@
 <dialog id="appDialog" aria-labelledby="appTitle">
   <h2 id="appTitle"><i data-icon="download"></i><span data-en="Install &amp; offline access">安装与离线</span></h2>
   <div id="offlineState" role="status"></div>
-  <p><span data-en="Photos need a connection. Browser storage can be cleared, so keep a downloaded copy for travel.">照片需联网。浏览器可能清理缓存，出行前可另存一份单文件版。</span></p>
+  <p><span data-en="Save individual photos online in Journal → Offline. Browser storage may be cleared. The HTML file excludes photos and personal data.">可在「星册 → 离线图库」联网保存单张照片。浏览器可能清理缓存，单文件版不含照片和个人记录。</span></p>
   <button id="updateApp" class="primary" hidden><span data-en="Refresh to update">刷新并更新</span></button>
   <button id="installApp" class="primary" hidden><span data-en="Install Star Atlas">安装星野</span></button>
   <p id="installHelp"></p>
@@ -270,9 +312,11 @@
   <div class="guideFooter"><span id="guidePosition"></span><button id="guideLocate"></button></div>
 </dialog>
 <dialog id="helpDialog"><h2><span data-en="Reading the sky map">如何对照星空</span></h2>
+  <p data-en="Explore the solar system and nearby stars, preview events or save a birth sky poster from the bottom bar. Choose Eastern traditions for the Chinese sky, birth charts and home tools.">底部「探索」可旋转太阳系、查看近邻恒星。「天象」可预览事件和升落轨迹。「星册」可制作出生海报、记观测日志和模拟望远镜视场。点「东方文化」进入星官、命理和堪舆。</p>
+  <p data-en="Select a time before following your phone to keep that preview. Tap Now to resume live time. Adjust motion response in Layers. A dot on Passes means orbit data need refreshing soon.">先调时间再跟随朝向，可在预览时刻寻星。点「现在」恢复实时。「图层」可调体感响应速度。「卫星彗星」亮点提示轨道将到期或已过期。</p>
   <h3><span data-en="01　Choose a place and time">01　先选地点和时间</span></h3><p><span data-en="Choose a city or enter coordinates at the top right. During daylight in Beijing, the map opens at 21:00 there. Tap Now for the live sky. Drag the timeline or press Play to see the sky change.">点击右上角切换城市或填写坐标。白天首次打开默认预览北京今晚 21:00，点击「现在」跟随时钟。拖动时间轴或播放，可看星空随时间变化。</span></p>
   <h3><span data-en="02　Face north and look up">02　举起屏幕，面向北方</span></h3><p><span data-en="Hold the map overhead with north at the top and east on the left. The center is directly overhead. The outer edge is the horizon. Dashed rings show 30° and 60° altitude. Azimuth runs clockwise from north.">想象把图举到头顶，北在上，东在左。圆心是头顶，外圈是地平线，虚线圈分别代表 30° 和 60° 高度。方位角从正北顺时针计量。</span></p>
-  <p><span data-en="Tap Follow for the live sky in the direction the back of your phone points. Tilt or turn to explore. Hold freezes the direction. Tap a star or the name below the reticle. To align, lay flat with the top edge north and tap Set north. Tap the bearing to leave. Avoid pointing at the Sun.">点「跟随朝向」，手机背面朝向哪里，准星就指向哪里的实时星空。转身或抬头看不同天区，点「定格」暂停方向跟随。点星点或准星下的名称查看详情。校准时平放手机，顶边朝正北，点「设为北」。点方位按钮退出。请勿对准太阳。</span></p>
+  <p><span data-en="Tap Follow for the sky at the selected time in the direction the back of your phone points. Tilt or turn to explore. Hold freezes the direction. Tap a star or the name below the reticle. To align, lay flat with the top edge north and tap Set north. Tap the bearing to leave. Avoid pointing at the Sun.">点「跟随朝向」，手机背面朝向哪里，准星就指向所选时刻的那片星空。转身或抬头看不同天区，点「定格」暂停方向跟随。点星点或准星下的名称查看详情。校准时平放手机，顶边朝正北，点「设为北」。点方位按钮退出。请勿对准太阳。</span></p>
   <h3><span data-en="03　Find an object">03　寻找天体</span></h3><p><span data-en="Tap a star or a target for its direction and altitude. Pinch to zoom, then drag to pan. Tap the crosshair to reset. The Moon is shown north up. Symbol sizes and Milky Way brightness are illustrative.">轻点星点或目标看方位和高度。双指缩放，放大后拖动画面，按准星复位。月相按北向上示意，图标大小和银河亮度仅作示意。</span></p>
   <p><span data-en="The map shows geometric positions. Terrain, weather, light pollution and atmospheric refraction can affect visibility. Never look directly at the Sun or view it with an unfiltered telescope.">星图显示几何位置，未考虑地形、天气、光污染或大气折射。地平线上方的天体也可能看不见。切勿直视太阳或用普通望远镜观察太阳。</span></p>
   <h3><span data-en="Explore the map">探索星图</span></h3>
@@ -296,6 +340,9 @@
 <script src="vendor/satellite.min.js"></script>
 <script src="vendor/ephemeris.js"></script>
 <script src="passes.js"></script>
+<script src="vendor/sky-extension.js"></script>
+<script src="vendor/neighborhood.js"></script>
+<script src="depth.js"></script>
 <script src="cosmos.js"></script>
 <script src="mythology.js"></script>
 <script src="outlook.js"></script>
@@ -326,7 +373,11 @@
 <script src="studio.js?v=home2"></script>
 <script src="photo-meta.js"></script>
 <script src="explore.js"></script>
-<script src="heritage.js?v=home2"></script>
+<script src="homecheck.js"></script>
+<script src="heritage.js?v=v2"></script>
+<script src="tour.js"></script>
+<script src="events.js"></script>
+<script src="album.js"></script>
 <!-- online -->
 <script src="pwa.js?v=home2"></script>
 <!-- /online -->

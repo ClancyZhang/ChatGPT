@@ -2,7 +2,8 @@
 const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
 const read=file=>fs.readFileSync(__dirname+'/'+file);
 const html=String(read('index.html'));
-const standalone=String(read('dist/StarAtlas.html'));
+const download=String(read('dist/StarAtlas.html'));
+const standalone=require('./standalone.cjs')(download);
 const manifest=JSON.parse(read('manifest.webmanifest'));
 const scope='https://example.github.io/ChatGPT/';
 assert.equal(new URL(manifest.start_url,scope).href,scope);
@@ -53,7 +54,7 @@ const fetchPath=path=>run('fetch',{request:new Request(new URL(path,scope))});
     if(file.startsWith('https:')) continue;
     assert.deepEqual(await fetchPath(file),read(file.split('?')[0]));
   }
-  assert.equal(String(await fetchPath('dist/StarAtlas.html')),standalone);
+  assert.equal(String(await fetchPath('dist/StarAtlas.html')),download);
   for(const url of ['https://example.org/photo.jpg','/Other/','unknown.html'])assert.equal(fetchPath(url),undefined);
   let ready;
   await run('message',{data:'check',ports:[{postMessage:ok=>ready=ok}]});

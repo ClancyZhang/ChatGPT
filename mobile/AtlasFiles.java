@@ -23,7 +23,7 @@ public class AtlasFiles extends Plugin {
         String name = call.getString("name", "");
         String data = call.getString("data", "");
         call.getData().remove("data"); // Keep large payloads out of saved activity state.
-        if (!name.matches("[a-zA-Z0-9-]{1,90}\\.(pdf|atlas|ics)") ||
+        if (!name.matches("[a-zA-Z0-9-]{1,90}\\.(pdf|atlas|ics|png|txt)") ||
                 data.length() == 0 || data.length() > 64 * 1024 * 1024) {
             call.reject("Invalid export");
             return;
@@ -39,7 +39,7 @@ public class AtlasFiles extends Plugin {
             call.reject("Export in progress");
             return;
         }
-        String mime = name.endsWith(".pdf") ? "application/pdf" :
+        String mime = name.endsWith(".png") ? "image/png" : name.endsWith(".txt") ? "text/plain" : name.endsWith(".pdf") ? "application/pdf" :
             name.endsWith(".ics") ? "text/calendar" : "application/octet-stream";
         Intent pick = new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)

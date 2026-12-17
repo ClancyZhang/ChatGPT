@@ -43,6 +43,7 @@ const Outlook=(()=>{
       if(wx)covered++;
       if(wx&&(wx.cloud>=85||wx.rain>=70))continue;
       for(const o of slot.objects){
+        if(o.alt<=Events.obstruction(o.az))continue;
         const lunar=o.id==='Moon';
         if(!lunar&&o.mag>[3.1,2.6,1.7,.9][level])continue;
         const distance=Math.acos(Math.min(1,Math.max(-1,

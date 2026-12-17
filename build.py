@@ -77,7 +77,39 @@ def inline(match):
     assert '</script' not in source.lower()
     return '<script>\n' + source + '\n</script>'
 html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
-Path(sys.argv[1] if len(sys.argv) > 1 else 'StarAtlas.html').write_text(html, encoding='utf-8')
+destination = Path(sys.argv[1] if len(sys.argv) > 1 else 'StarAtlas.html')
+if destination.resolve() == root / 'dist/StarAtlas.html':
+    # Pack the already self-contained document. No network or remote code is
+    # used to restore it. Native builds unpack at build time, before WebView.
+    import base64, gzip
+    raw = html.encode('utf-8')
+    packed = base64.b64encode(gzip.compress(raw, compresslevel=9, mtime=0)).decode('ascii')
+    assert gzip.decompress(base64.b64decode(packed)) == raw
+    html = """<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星野 · Star Atlas</title>
+<style>body{background:#080f1b;color:#ffe1ac;font:16px system-ui;text-align:center;margin:35vh auto}</style>
+<body><p id="boot">星野 · Star Atlas</p>
+<script type="application/octet-stream" id="payload">""" + packed + """</script>
+<script>
+(async function(){
+  try {
+    const binary = atob(document.getElementById('payload').textContent);
+    const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const page = await new Response(stream).text();
+    document.open();
+    document.write(page);
+    document.close();
+  } catch {
+    document.getElementById('boot').textContent =
+      '请用新版浏览器重新打开下载文件。Please use a current browser and check your download.';
+  }
+})();
+</script></body></html>
+"""
+destination.write_text(html, encoding='utf-8')
 
 # The site deploys prebuilt files from main. Refresh the worker only when
 # building the repository download, not when testing a copy elsewhere.

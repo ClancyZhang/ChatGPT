@@ -27,6 +27,6 @@ iOS 需要 macOS 和 Xcode。将最后两条改为 npm run ios 和 npx cap open 
 
 Windows 下可用 gradlew.bat。输出位于 app/build/outputs/apk/preview/app-preview.apk。预览变体使用独立包名 io.github.clancyzhang.staratlas.preview，关闭调试与默认应用备份，用构建机器的本地测试证书签名。请勿将预览证书用于商店发布。只有同证书的预览包能直接覆盖更新，换签前请先导出加密档案并妥善保管口令。
 
-Android 通过系统文件选择器保存 PDF、日历与档案，不申请共享存储读写权限。单次导出限制为约 48 MiB。iOS 在支持文件分享且仍有用户手势时打开系统分享，其余情况请求网页下载。iOS 的打包、签名和真机行为需在 Apple 环境验证。
+Android 通过系统文件选择器保存 PDF、PNG 星图海报、TXT 观测日志、日历与档案，不申请共享存储读写权限。单次导出限制为约 48 MiB。iOS 在支持文件分享且仍有用户手势时打开系统分享，其余情况请求网页下载。iOS 的打包、签名和真机行为需在 Apple 环境验证。
 
 Android 同步脚本会复用项目图标、应用权限与预览配置，把 AtlasFiles.java 复制到平台工程，并在默认 MainActivity 中注册。改动包名或已有自定义入口时请同步调整对应的源码路径和注册逻辑。
