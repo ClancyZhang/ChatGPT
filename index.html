@@ -44,8 +44,12 @@
       <div id="options" hidden>
         <label><input type="checkbox" id="dual"><span data-en="Both traditions">中西叠加</span></label>
         <label><input type="checkbox" id="oriental"><span data-en="Chinese sky">中国星官</span></label>
+        <label><input type="checkbox" id="myths"><span data-en="Mythic figures">神话插画</span></label>
         <label><input type="checkbox" id="lines" checked><span data-en="Constellation lines">星座连线</span></label>
         <label><input type="checkbox" id="labels" checked><span data-en="Labels">名称标注</span></label>
+        <label><input type="checkbox" id="nebulaLayer"><span data-en="Nebulae">深空 · 星云</span></label>
+        <label><input type="checkbox" id="galaxyLayer"><span data-en="Galaxies">深空 · 星系</span></label>
+        <label><input type="checkbox" id="clusterLayer"><span data-en="Clusters">深空 · 星团</span></label>
         <label><input type="checkbox" id="grid" checked><span data-en="Horizon grid">地平网格</span></label>
         <label><input type="checkbox" id="galaxy" checked><span data-en="Milky Way">银河示意</span></label>
       </div>
@@ -55,12 +59,31 @@
       <button id="holdMotion" hidden aria-pressed="false">定格</button>
       <button id="northAlign" hidden><span data-en="Set north">设为北</span></button>
     </div>
+    <button id="routeBadge" hidden></button>
+    <button id="leaveQuiet" hidden data-icon="close"><span data-en="Exit">退出沉浸</span></button>
+    <div id="travelBar" hidden>
+      <button id="travelDate"></button>
+      <div>
+        <button id="travelBack" data-icon="left" aria-label="往前" data-aria-en="Earlier"></button>
+        <select id="timeStride" aria-label="时间步长" data-aria-en="Time step">
+          <option value="5" data-en="5 min">5 分钟</option><option value="60" selected data-en="1 hour">1 小时</option><option value="1440" data-en="1 day">1 天</option><option value="10080" data-en="7 days">7 天</option>
+        </select>
+        <button id="travelAhead" data-icon="right" aria-label="往后" data-aria-en="Later"></button>
+        <button id="travelPlay"></button>
+        <button id="travelNow"><span data-en="Now">现在</span></button>
+        <button id="travelClose" data-icon="close" aria-label="收起时光机" data-aria-en="Hide time controls"></button>
+      </div>
+    </div>
     <button id="motionTarget" type="button" hidden disabled></button>
     <div id="headingHint" role="status" hidden></div>
-    <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view" data-icon="target"></button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
+    <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view">1×</button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
+    <div class="skyTools">
+      <button id="travelBtn" aria-expanded="false" data-icon="clock"><span data-en="Time">时光机</span></button>
+      <button id="immerse"><span data-en="Focus">沉浸</span></button>
+    </div>
     <button id="redMode" data-icon="moon" aria-label="红光模式" data-aria-en="Red light mode" aria-pressed="false"><span data-en="Red light">红光</span></button>
     <button id="expand" data-icon="expand" aria-label="切换大图" data-aria-en="Toggle large map"></button>
-    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Photo &amp; overview">照片与简介</span></button></div>
+    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><p id="brief"></p><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="skyRoute"><span data-en="Guide here">星图导航</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Details">详情</span></button></div>
   </div>
   <div class="timeline">
     <div class="control">
@@ -74,15 +97,15 @@
 </section>
 <aside>
   <div class="summary">
-    <h2><i data-icon="moon"></i><span data-en="Moon &amp; Sun">月相与日照</span><button id="planBtn" data-icon="clock"><span data-en="Plan a night">观星时段</span></button></h2>
+    <h2><i data-icon="moon"></i><span data-en="Moon &amp; Sun">月相与日照</span><button id="planBtn" data-icon="clock"><span data-en="Plan a night">观星推荐</span></button></h2>
     <button id="lunar"><canvas id="phase" width="260" height="260"></canvas>
       <div><strong id="phaseName"></strong><div id="lit"></div><small id="moonAlt"></small></div></button>
     <div id="sunTimes"><div><i data-icon="sunrise"></i><span data-en="Sunrise">日出</span><b id="rise"></b></div><div><i data-icon="sunset"></i><span data-en="Sunset">日落</span><b id="set"></b></div></div>
   </div>
   <div class="targets">
     <h2><i data-icon="star"></i><span data-en="Targets">目标</span><button id="mansionsBtn"><span data-en="Mansions">星宿</span></button><button id="guideBtn" data-icon="book"><span data-en="Atlas">图鉴</span></button><button id="searchBtn" aria-label="搜索天体" data-aria-en="Search objects" data-icon="search"></button></h2>
-    <nav class="skyQuick"><button id="todayBtn" data-en="Today">今日</button><button id="photoBtn" data-en="Photo match">照片识星</button><button id="searchAllBtn" data-en="Search all">全局搜索</button></nav>
-    <div class="tabs"><button data-tab="up" class="active"><span data-en="Above horizon">地平线上</span></button><button data-tab="planet"><span data-en="Planets">行星</span></button><button data-tab="star"><span data-en="Bright stars">亮星</span></button></div>
+    <nav class="skyQuick"><button id="passBtn" data-en="Passes">卫星彗星</button><button id="todayBtn" data-en="Today">今日</button><button id="photoBtn" data-en="Photo match">照片识星</button><button id="searchAllBtn" data-en="Search all">全局搜索</button></nav>
+    <div class="tabs"><button data-tab="deep"><span data-en="Deep sky">深空</span></button><button data-tab="up" class="active"><span data-en="Above horizon">地平线上</span></button><button data-tab="planet"><span data-en="Planets">行星</span></button><button data-tab="star"><span data-en="Bright stars">亮星</span></button></div>
     <div class="cols"><span><span data-en="Object">天体</span></span><span><span data-en="Direction">方位</span></span><span><span data-en="Altitude">高度</span></span></div>
     <div id="list"></div>
     <p id="hint"></p>
@@ -105,6 +128,11 @@
 <dialog id="finder" aria-label="实时寻星" data-aria-en="Live sky finder">
   <video id="camera" muted autoplay playsinline aria-hidden="true"></video>
   <canvas id="view" aria-label="寻星视野，手动模式可拖动或使用方向键" data-aria-en="Finder view. Drag or use arrow keys in manual mode." tabindex="0"></canvas>
+  <div class="finderScale">
+    <button id="findPlus" data-icon="plus" aria-label="放大" data-aria-en="Zoom in"></button>
+    <button id="findReset" aria-label="还原视野" data-aria-en="Reset view">1×</button>
+    <button id="findMinus" data-icon="minus" aria-label="缩小" data-aria-en="Zoom out"></button>
+  </div>
   <div class="findTop">
     <div class="modes">
       <button id="manualMode" aria-pressed="true"><span data-en="Manual">手动</span></button>
@@ -154,9 +182,36 @@
   <a id="downloadFile" href="./dist/StarAtlas.html" download="StarAtlas.html"><i data-icon="download"></i><span data-en="Download offline HTML">下载单文件离线版</span></a>
 </dialog>
 <!-- /online -->
+<dialog id="passDialog" aria-labelledby="passTitle">
+  <h2 id="passTitle"><span data-en="Satellites &amp; comets">卫星与彗星</span></h2>
+  <small id="orbitPlace"></small>
+  <section>
+    <h3><span data-en="Space stations · next 48 h">空间站过境 · 未来 48 小时</span></h3>
+    <small data-en="Tap to preview the peak. Approximate sunlit passes above 10° with the Sun below −6°. Sampled every 15 s, up to 72 h from the orbit epoch. Clouds and terrain excluded.">点选预览最高点。每 15 秒采样，筛选高度 ≥10°、太阳低于 −6°、估计仍受光的时段。限轨道历元前后 72 小时，不计云和地形。</small>
+    <div class="trackList" id="stationEvents"></div>
+    <button id="updateOrbit" data-en="Refresh orbits">联网更新轨道</button><small id="orbitMsg" role="status"></small>
+    <small><span data-en="No location sent. Session only.">不发送位置，仅本次生效。</span> <a href="https://celestrak.org/NORAD/elements/" target="_blank" rel="noreferrer">CelesTrak</a></small>
+  </section>
+  <section>
+    <h3><span data-en="Comets · selected night">彗星 · 星图所选夜晚</span></h3>
+    <small id="cometDate"></small><div class="trackList" id="cometEvents"></div>
+    <small><a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noreferrer">NASA/JPL Horizons</a> · 2026-11-01 — 2027-06-01 UTC</small>
+    <small data-en="Daily geocentric interpolation. Highest sample in astronomical darkness at least 30° from the Sun. Predicted magnitudes are uncertain. Faint comets require imaging. Avoid the Sun.">按逐日地心星历插值，列出天文黑夜中距太阳至少 30° 的最高采样点。彗星亮度估计不确定，暗彗星通常需要摄影。勿对准太阳。</small>
+  </section>
+</dialog>
 <dialog id="planDialog" aria-labelledby="planTitle">
-  <h2 id="planTitle"><i data-icon="clock"></i><span data-en="Plan a night">观星时段</span></h2>
+  <h2 id="planTitle"><i data-icon="clock"></i><span data-en="Plan a night">观星推荐</span></h2>
   <div class="guideNav"><button id="earlierNight" data-icon="left" aria-label="前一晚" data-aria-en="Previous night"></button><div id="planDate"></div><button id="laterNight" data-icon="right" aria-label="后一晚" data-aria-en="Next night"></button></div>
+  <section id="bestSky">
+    <div class="forecastTools">
+      <label for="lightLevel"><span data-en="Skyglow">光污染</span></label>
+      <select id="lightLevel"><option value="0" data-en="Dark sky">暗空</option><option value="1" selected data-en="Suburban">郊区</option><option value="2" data-en="City">市区</option><option value="3" data-en="Bright city">强光市区</option></select>
+      <button id="getClouds"><span data-en="Get forecast">联网查天气</span></button>
+    </div>
+    <small id="weatherMsg" role="status"></small>
+    <div id="picks"></div>
+    <small><span data-en="Select local skyglow. Only Get forecast shares coordinates rounded to 0.1° with ">请按现场选择光污染。仅点「联网查天气」时，将取整到 0.1° 的经纬度发送至 </span><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
+  </section>
   <div class="nightBar" id="nightBar" aria-hidden="true"></div>
   <div class="ticks"><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span><span>12:00</span></div>
   <div class="legend"><span class="litSky" data-en="Sun above −18°">日光与曙暮光</span><span class="moonUp" data-en="Moon up">有月</span><span class="darkSky" data-en="Moon down">无月</span></div>
@@ -164,7 +219,7 @@
   <div id="darkIntervals"></div>
   <h3><span data-en="Moonless intervals">无月黑夜</span></h3>
   <div id="moonless"></div>
-  <p><span data-en="Tap an interval to preview its midpoint. Night begins when the Sun is 18° below the horizon. Moonless intervals exclude times when the Moon is up. Clouds, terrain and light pollution are not modeled.">点选时段可预览中间时刻。天文黑夜指太阳低于地平线 18° 的时段，无月黑夜还要求月亮已落下或尚未升起。未计入云量、地形和光污染。</span></p>
+  <p><span data-en="Tap an interval to preview its midpoint. Night begins when the Sun is 18° below the horizon. Moonless intervals exclude times when the Moon is up. The intervals below the chart use only the Sun and Moon. Recommendations sample every 30 minutes and ignore terrain.">点选时段可预览中间时刻。天文黑夜指太阳低于地平线 18° 的时段，无月黑夜还要求月亮已落下或尚未升起。时间条只按日月计算。推荐每半小时采样，未计入地形遮挡。</span></p>
 </dialog>
 <dialog id="placeDialog">
   <h2><span data-en="Location">观测地点</span></h2><div id="places"></div>
@@ -181,7 +236,13 @@
   <button class="primary"><span data-en="Show sky">查看星空</span></button></form>
   <button id="tonight"><span data-en="Tonight at 21:00 local time">当地今晚 21:00</span></button>
 </dialog>
-<dialog id="searchDialog"><h2><span data-en="Find an object">查找天体</span></h2><input type="search" id="query" placeholder="中文名、英文名或 HIP 编号" aria-label="查找天体" data-aria-en="Find an object"><div id="results"></div></dialog>
+<dialog id="searchDialog"><h2><span data-en="Find an object">查找天体</span></h2><input type="search" id="query" placeholder="星名、HIP、M16 或创世之柱" aria-label="查找天体" data-aria-en="Find an object"><div id="results"></div></dialog>
+<dialog id="lookDialog" aria-labelledby="lookTitle">
+  <h2 id="lookTitle"></h2>
+  <div id="lookStage"><img id="largePhoto" referrerpolicy="no-referrer" hidden><canvas id="globe" hidden></canvas></div>
+  <div id="lookTools"><button id="lookOut" aria-label="缩小" data-aria-en="Zoom out">−</button><button id="lookReset" data-en="Reset">复位</button><button id="lookIn" aria-label="放大" data-aria-en="Zoom in">＋</button><button id="spin"></button><a target="_blank" rel="noreferrer" id="fullPhoto" data-en="Open image ↗">打开原图 ↗</a></div>
+  <small id="lookHint"></small>
+</dialog>
 <dialog id="guideDialog" aria-labelledby="guideTitle">
   <h2 id="guideTitle"><i data-icon="book"></i><span data-en="Object atlas">天体图鉴</span></h2>
   <div class="guideNav">
@@ -189,6 +250,8 @@
     <select id="guideChoose" aria-label="选择天体" data-aria-en="Choose object"></select>
     <button id="guideNext" data-icon="right" aria-label="下一个天体" data-aria-en="Next object"></button>
   </div>
+  <div class="guideActions"><button id="likeStar"></button><button id="savedOnly" aria-pressed="false"></button><button id="angleAnchor"></button></div>
+  <small id="separation"></small>
   <div id="guideType"></div>
   <figure>
     <div class="photoBox">
@@ -202,7 +265,8 @@
       <a id="moonLicense" target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>
     </figcaption>
   </figure>
-  <p id="guideNote"></p>
+  <div class="guideActions"><button id="magnify" data-en="Enlarge photo">放大照片</button><button id="orbitView" data-en="3D orbit">三维环绕</button></div>
+  <p id="guideNote"></p><section id="guideMore"></section>
   <div class="guideFooter"><span id="guidePosition"></span><button id="guideLocate"></button></div>
 </dialog>
 <dialog id="helpDialog"><h2><span data-en="Reading the sky map">如何对照星空</span></h2>
@@ -211,8 +275,10 @@
   <p><span data-en="Tap Follow for the live sky in the direction the back of your phone points. Tilt or turn to explore. Hold freezes the direction. Tap a star or the name below the reticle. To align, lay flat with the top edge north and tap Set north. Tap the bearing to leave. Avoid pointing at the Sun.">点「跟随朝向」，手机背面朝向哪里，准星就指向哪里的实时星空。转身或抬头看不同天区，点「定格」暂停方向跟随。点星点或准星下的名称查看详情。校准时平放手机，顶边朝正北，点「设为北」。点方位按钮退出。请勿对准太阳。</span></p>
   <h3><span data-en="03　Find an object">03　寻找天体</span></h3><p><span data-en="Tap a star or a target for its direction and altitude. Pinch to zoom, then drag to pan. Tap the crosshair to reset. The Moon is shown north up. Symbol sizes and Milky Way brightness are illustrative.">轻点星点或目标看方位和高度。双指缩放，放大后拖动画面，按准星复位。月相按北向上示意，图标大小和银河亮度仅作示意。</span></p>
   <p><span data-en="The map shows geometric positions. Terrain, weather, light pollution and atmospheric refraction can affect visibility. Never look directly at the Sun or view it with an unfiltered telescope.">星图显示几何位置，未考虑地形、天气、光污染或大气折射。地平线上方的天体也可能看不见。切勿直视太阳或用普通望远镜观察太阳。</span></p>
+  <h3><span data-en="Explore the map">探索星图</span></h3>
+  <p><span data-en="Pinch or use +/−. Tap the scale to reset. Select an object and tap Guide here. Follow the arrow, then tap the distance to finish. Focus hides controls. Time lets you step or play forward and backward while pointing. In Layers, enable Mythic figures and switch traditions. The artwork is symbolic.">双指缩放或点 ＋／−，点倍率还原。选中目标后点「星图导航」，按箭头转动手机，点距离提示结束。点「沉浸」收起控件。「时光机」可逐步快进、后退，按上次方向播放，仍可转动手机。「图层」里打开「神话插画」，可切换中国星官或中西叠加。图案为意象示意。</span></p>
   <h3><span data-en="04　Plan a night">04　安排观测</span></h3>
-  <p><span data-en="Under Moon &amp; Sun, choose Plan a night. Use Red light on the map for a dimmer display. Turn it off to see photo colors.">在「月相与日照」旁点「观星时段」可查看夜间时间表。户外可点星图下方的「红光」降低屏幕亮度，查看彩色照片前请切回普通模式。</span></p>
+  <p><span data-en="Under Moon &amp; Sun, choose Plan a night. Use Red light on the map for a dimmer display. Turn it off to see photo colors.">在「月相与日照」旁点「观星推荐」可查看夜间时间表。户外可点星图下方的「红光」降低屏幕亮度，查看彩色照片前请切回普通模式。</span></p>
   <h3><span data-en="05　Point your phone">05　体感与 AR 寻星</span></h3>
   <p><span data-en="Check your observing location. Finder uses the current time. Select a target, turn on Motion, then follow the arrow. AR camera overlays calculated positions on rear video, processed locally. To correct drift, center a known bright object and tap Calibrate. Never point at the Sun.">先确认观测地。寻星自动回到当前时间。选目标、开体感，跟随箭头移动手机。AR 实景在本机后置相机画面叠加计算位置。若有偏差，把已知亮星对准准星后点校准。请勿对准太阳。</span></p>
   <p><span data-en="In AR, Match stars locally analyzes a single rear-camera frame only when tapped. The offline prototype matches light points with the star catalog and your pose prior. Only validated patterns temporarily adjust labels; failed, moved or expired results fall back to orientation estimates. Images stay in temporary memory. Camera exposure, lens calibration and sensor timing still require real-device testing.">在 AR 中点「本机识星」，才会分析一帧后置相机画面。离线原型结合亮点、星表与姿态先验进行匹配，仅在匹配通过检查后暂时修正标注；失败、移动或过期会回退方向估算。图像仅留在临时内存。相机曝光、镜头校准与传感器时序仍需真机验证。</span></p>
@@ -227,10 +293,18 @@
 <script src="ancient.js"></script>
 <script src="guide.js"></script>
 <script src="planner.js"></script>
-<script src="app.js?v=studio1"></script>
+<script src="vendor/satellite.min.js"></script>
+<script src="vendor/ephemeris.js"></script>
+<script src="passes.js"></script>
+<script src="cosmos.js"></script>
+<script src="mythology.js"></script>
+<script src="outlook.js"></script>
+<script src="app.js?v=sky2"></script>
 <script src="pointing.js"></script>
 <script src="motion.js"></script>
 <script src="orientation.js"></script>
+<script src="skytools.js"></script>
+<script src="inspector.js"></script>
 <script src="starvision.js"></script>
 <script src="vision-session.js"></script>
 <script src="finder.js?v=heritage1"></script>

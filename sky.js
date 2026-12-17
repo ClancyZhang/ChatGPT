@@ -128,6 +128,10 @@ function sprite(canvas,obj){
 let zoom=1,panX=0,panY=0,hits=[],selected=null,sky;
 function draw(){
   const canvas=$('sky'),c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight;
+  canvas.style.touchAction='none';
+  const magnification=Number(zoom.toFixed(1))+'×';
+  if($('reset').textContent!==magnification)$('reset').textContent=magnification;
+  $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=6;
   if(motionPose){motionMap.render(canvas,c,w,h);return}
   const ratio=Math.min(3,window.devicePixelRatio||1),mobile=w<580;
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
@@ -136,9 +140,7 @@ function draw(){
   panX=Math.min(margin,Math.max(-margin,panX));panY=Math.min(margin,Math.max(-margin,panY));
   const cx=w/2+panX,cy=h/2+panY+(mobile?6:0);
   c.setTransform(ratio,0,0,ratio,cx*ratio,cy*ratio);
-  canvas.style.touchAction=zoom>1?'none':'pan-y';
   canvas.style.cursor=zoom>1?'grab':'crosshair';
-  $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=4;
   hits=[];
   // Faint sky outside the horizon is ornamental and is not selectable.
   let seed=397;
@@ -165,6 +167,7 @@ function draw(){
     }
     ring(c,0,0,r/3,'#96bbef4d',.8);ring(c,0,0,r*2/3,'#96bbef4d',.8);c.setLineDash([]);
   }
+  if($('myths').checked)MythArt.paint(c,project,r,r);
   const constLabels=[];
   if($('lines').checked||$('labels').checked){
     for(const f of charts()){
@@ -223,6 +226,8 @@ function draw(){
       if(p.rank<=zoom+(mobile?0:1))label(p.name,p.x,p.y,mobile?10:12,p.old?'#f0ce91':'#91afd4',-19);
     }
   }
+  Cosmos.paint(c,o=>xy(o,r),cx,cy,w,h);
+  Passages.paint(c,o=>xy(o,r));
   guestMark(c,r);
   c.restore();
   ring(c,0,0,r,'#7697b7aa');ring(c,0,0,r+11,'#6a85a75c',.8);

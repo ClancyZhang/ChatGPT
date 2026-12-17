@@ -79,7 +79,7 @@
     setPlace('北京',cities['北京']);change(Date.now(),true);
   }
   function setPage(key){
-    if(key!=='sky')followSky.stop();
+    if(key!=='sky'){followSky.stop();skyTools?.travel(false)}
     Spatial.close();stopMeasurement();
     advanced.cancel();if(page!=='sky')remember();
     stopPlayback();page=key;

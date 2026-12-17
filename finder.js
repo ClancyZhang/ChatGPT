@@ -8,7 +8,7 @@ const finderTarget=(()=>{
   let mode='manual',aligned=false,relative=false,tracking=false,stream=null,token=0;
   let clock,frame,drag,notice='',noticeTimer,scheduled=0;
   let sensorAt=-Infinity,sensorSequence=0,captureJob=null,visionWork=null,visionExpiry;
-  const lookup=id=>sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id);
+  const lookup=id=>sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id)||(typeof Cosmos!=='undefined'&&Cosmos.get(id));
   const fmt=x=>Math.round(x)+'°';
   const place=o=>compass(o.az)+' '+fmt(Math.round(o.az)%360)+' · '+tr('高度 ','Alt ')+fmt(o.alt);
   const frameNow=()=>tracking?feed.frame(offset):P.pose(-az,90+alt,0);
@@ -171,7 +171,7 @@ const finderTarget=(()=>{
   }
   function rebuild(){
     scene=sky;
-    objects=[...sky.planets,...catalog].filter(valid).map(o=>({o,v:P.direction(o.az,o.alt)}));
+    objects=[...sky.planets,...catalog,...(typeof Cosmos==='undefined'?[]:Cosmos.objects)].filter(valid).map(o=>({o,v:P.direction(o.az,o.alt)}));
     segments=[];labelsCN=[];
     for(const pattern of charts()){
       const centre=[0,0,0];
@@ -208,7 +208,7 @@ const finderTarget=(()=>{
       else{clearVision('invalid_solution');correction=null}
     }
     const ready=mode==='manual'||(tracking&&aligned);
-    const f=P.focal(w,h,fov,stream?video.videoWidth:0,stream?video.videoHeight:0)*(correction?correction.result.focalScale:1);
+    const f=viewZoom*P.focal(w,h,fov,stream?video.videoWidth:0,stream?video.videoHeight:0)*(correction?correction.result.focalScale:1);
     const project=v=>P.project(frame,v,f);
     const goal=lookup(target);
     $('findCity').textContent=cityName(site)+' · '+local().slice(11);
@@ -239,6 +239,7 @@ const finderTarget=(()=>{
       const labels=[],matched=new Set(correction?.result.matches?.map(m=>m.id));
       let best=Infinity;
       for(const {o,v} of objects){
+        if(o.kind&&o.id!==target&&!$(o.kind+'Layer').checked)continue;
         const p=project(v);
         if(!p||Math.abs(p.x)>X||Math.abs(p.y)>Y)continue;
         const {x,y}=p,dist=Math.hypot(x,y);
@@ -249,11 +250,12 @@ const finderTarget=(()=>{
         const r=o.vector?Math.max(.65,2.5-o.mag*.35):o.id==='Moon'?9:4;
         if(o.mag<2.6)glow(c,x,y,r*5,o.color+'66');
         if(o.id==='Moon')c.drawImage($('phase'),x-r,y-r,2*r,2*r);
+        else if(o.kind)ring(c,x,y,7,o.color,1.5);
         else if(stream)ring(c,x,y,r+1,o.color+'df',1);
         else dot(c,x,y,r,o.color+(o.mag>4?'bc':'ff'));
         if(matched.has(o.id))ring(c,x,y,9,'#8bffd4',1.6);
         if(o.id===target)ring(c,x,y,13,'#ffe198',2);
-        if(o.id===target||($('labels').checked&&(!o.vector||names[o.id]||matched.has(o.id))))labels.push({o,x,y:y+21});
+        if(o.id===target||($('labels').checked&&(!o.vector||o.kind||names[o.id]||matched.has(o.id))))labels.push({o,x,y:y+21});
       }
       if($('labels').checked)for(const {name,v} of labelsCN){
         const p=project(v);
@@ -282,7 +284,7 @@ const finderTarget=(()=>{
     $('unlock').hidden=!goal;
     $('aimName').disabled=!goal&&!near;
     $('aimName').textContent=goal?goal.name:near?tr('锁定 ','Lock ')+near.name:tr('中心准星','Crosshair');
-    $('findAtlas').disabled=!notes[(goal||near)?.id];
+    $('findAtlas').disabled=!(goal||near);
     $('directions').textContent=goal?instructions(goal,nav):near?place(near):
       tr('轻点星点或搜索目标','Tap a star or search for a target');
     if(!$('tuning').hidden){
@@ -339,7 +341,7 @@ const finderTarget=(()=>{
   $('findPlace').onclick=()=>$('locationBtn').click();
   $('placeDialog').addEventListener('close',schedule);
   $('findSearch').onclick=()=>$('searchBtn').click();
-  $('findAtlas').onclick=()=>{const o=lookup(target)||near;if(o&&notes[o.id])openGuide(o.id)};
+  $('findAtlas').onclick=()=>{const o=lookup(target)||near;if(o)openGuide(o.id)};
   $('guideLocate').addEventListener('click',()=>{if(dlg.open)dlg.close()});
   $('unlock').onclick=()=>choose(null);
   $('aimName').onclick=()=>{if(target!==null)choose(target);else if(near)choose(near.id)};
@@ -411,22 +413,44 @@ const finderTarget=(()=>{
   video.onresize=()=>{clearVision('view_changed',true);schedule()};
   window.screen?.orientation?.addEventListener?.('change',()=>{clearVision('view_changed',true);schedule()});
   $('language').addEventListener('click',schedule);
+  // Digital zoom crops the camera and the projected chart by the same
+  // factor. Recognition and calibration continue to use the full sensor.
+  let viewZoom=1,pinch=0,initialZoom=1;
+  const touches=new Map();
+  function setScale(value){
+    viewZoom=Math.max(1,Math.min(6,value));
+    $('findReset').textContent=Number(viewZoom.toFixed(1))+'×';
+    $('findMinus').disabled=viewZoom<=1;$('findPlus').disabled=viewZoom>=6;
+    video.style.transform='scale('+viewZoom+')';schedule();
+  }
+  $('findPlus').onclick=()=>setScale(viewZoom*1.45);
+  $('findMinus').onclick=()=>setScale(viewZoom/1.45);
+  $('findReset').onclick=()=>setScale(1);
+  function spacing(){
+    const [a,b]=touches.values();
+    return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+  }
   view.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0)return;
+    if(e.button!==0||touches.size>=2)return;
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     view.setPointerCapture(e.pointerId);
+    if(touches.size===2){pinch=spacing();initialZoom=viewZoom;drag=null;return}
     drag={x:e.clientX,y:e.clientY,az,alt,moved:false};
   };
   view.onpointermove=e=>{
-    if(!drag||!e.isPrimary)return;
+    if(!touches.has(e.pointerId))return;
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size===2){setScale(initialZoom*spacing()/pinch);return}
+    if(!drag)return;
     const x=e.clientX-drag.x,y=e.clientY-drag.y;
     if(Math.hypot(x,y)>5)drag.moved=true;
     if(mode!=='manual'||!drag.moved)return;
-    const k=1/(rad*P.focal(view.clientWidth,view.clientHeight,fov));
+    const k=1/(viewZoom*rad*P.focal(view.clientWidth,view.clientHeight,fov));
     az=P.wrap(drag.az-x*k/Math.max(.18,Math.cos(drag.alt*rad)));
     alt=Math.max(-10,Math.min(90,drag.alt+y*k));schedule();
   };
   view.onpointerup=e=>{
-    if(!drag||!e.isPrimary)return;
+    if(!touches.delete(e.pointerId)||!drag)return;
     const moved=drag.moved;drag=null;
     if(moved)return;
     const rect=view.getBoundingClientRect(),x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
@@ -437,7 +461,7 @@ const finderTarget=(()=>{
     }
     if(pick)choose(pick.id);
   };
-  view.onpointercancel=view.onlostpointercapture=()=>{drag=null};
+  view.onpointercancel=view.onlostpointercapture=e=>{if(touches.delete(e.pointerId))drag=null};
   view.onkeydown=e=>{
     if(mode!=='manual'||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
     e.preventDefault();
@@ -446,13 +470,13 @@ const finderTarget=(()=>{
   };
   function enter(){
     change(Date.now(),true);
-    openDialog('finder');manual();
+    openDialog('finder');setScale(1);manual();
     az=0;alt=30;choose(selected);
     message(tr('请确认观测地。体感使用方向传感器，AR 另用后摄，画面仅留在本机。请勿对准太阳。','Check your location. Motion uses orientation. AR also uses local rear video. Avoid the Sun.'),8500);
     clock=setInterval(()=>{if(dlg.open&&!document.hidden){setDate(Date.now(),true);schedule()}},10000);
   }
   function leave(){
-    clearInterval(clock);manual();drag=null;
+    clearInterval(clock);manual();drag=null;touches.clear();
     if(scheduled)cancelAnimationFrame(scheduled);
     scheduled=0;scene=null;objects=segments=points=[];
   }

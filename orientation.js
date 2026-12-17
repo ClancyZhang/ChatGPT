@@ -78,7 +78,7 @@ const followSky=(()=>{
   }
   function off(){
     if(!enabled)return;
-    feed.stop(onData);
+    feed.stop(onData);skyTools?.endRoute();
     enabled=aligned=paused=false;mapHeading=offset=0;motionPose=null;
     if(restore){({zoom,panX,panY}=restore);restore=null}
     pointers.clear();gesture=null;
@@ -113,7 +113,7 @@ const followSky=(()=>{
     aligned=true;
     aim(feed.frame(offset),force);
     if(first){
-      change(Date.now(),true);
+      if(!skyTools?.traveling)change(Date.now(),true);
       hint(tr('用手机背面对准天空，勿对准太阳。点方位退出。','Point the back at the sky. Avoid the Sun. Tap the bearing to exit.'));
     }
   }
@@ -126,7 +126,7 @@ const followSky=(()=>{
     offset=-(raw.alt< -65?P.heading(raw):raw.az);
     const first=!aligned;aligned=true;
     aim(feed.frame(offset),true);
-    if(first)change(Date.now(),true);
+    if(first&&!skyTools?.traveling)change(Date.now(),true);
     hint(tr('已设为北。抬起手机，背面对准星空。','North set. Point the back at the sky.'));
   };
   hold.onclick=()=>{
@@ -150,5 +150,5 @@ const followSky=(()=>{
   window.addEventListener('orientationchange',refresh);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
   window.addEventListener('pagehide',off);
-  return {stop:off,get offset(){return offset},get aligned(){return aligned}};
+  return {stop:off,get enabled(){return enabled},get held(){return paused},get offset(){return offset},get aligned(){return aligned}};
 })();

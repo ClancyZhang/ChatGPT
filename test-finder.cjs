@@ -127,6 +127,15 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     assert.equal(opts.audio,false);assert.equal(opts.video.facingMode.exact,'environment');return media;
   }};
   els.arMode.click();await next();signal(0);await next();flush();assert.equal(els.camera.srcObject,media);
+  // A digital zoom must change the video and projection by the same factor.
+  const originalProject=P.project;
+  let focal;
+  P.project=(frame,v,f)=>{focal=f;return originalProject(frame,v,f)};
+  els.findReset.click();flush();const baseFocal=focal;
+  els.findPlus.click();flush();
+  assert.equal(els.camera.style.transform,'scale(1.45)');close(focal/baseFocal,1.45);
+  els.findReset.click();flush();close(focal,baseFocal);
+  P.project=originalProject;
   doc.hidden=true;doc.emit('visibilitychange');flush();assert.equal(stopped,1);assert.equal(els.camera.srcObject,null);
   doc.hidden=false;
   let release;
@@ -136,6 +145,31 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   els.finderBtn.click();ctx.navigator.mediaDevices.getUserMedia=async()=>{throw Error('denied')};
   els.arMode.click();await next();signal(0);await next();flush();assert.equal(els.motionMode['aria-pressed'],'true');
   run("finderTarget('Sun')");flush();assert.match(els.directions.textContent,/请勿/);els.finder.close();
+  assert.equal(run("matchingObjects('创世之柱')[0].id"),'M16');
+  assert.equal(run("matchingObjects('Pillars of Creation')[0].kind"),'nebula');
+  assert.equal(run("Cosmos.objects.length"),10);
+  run("select(Cosmos.get('M16'))");els.entryBtn.click();
+  assert.match(els.guideNote.textContent,/尘埃/);
+  assert.equal(els.orbitView.hidden,true);
+  els.guideDialog.close();els.closeInfo.click();
+  els.travelBtn.click();const before=run('instant');
+  els.travelBack.click();close(run('instant'),before-3600000);
+  els.followHeading.click();await next();signal(270,110);flush();
+  close(run('instant'),before-3600000);close(run('motionPose.alt'),20);
+  els.travelAhead.click();close(run('instant'),before);els.travelClose.click();
+  run("select(catalog.find(o=>o.id===32349))");els.skyRoute.click();flush();
+  assert.equal(els.routeBadge.hidden,false);
+  els.routeBadge.click();els.followHeading.click();els.live.click();flush();
+  assert.ok(run('Passages.records.every(o=>!Passages.sat(o,o.epoch+4*86400000))'));
+  assert.ok(run("Passages.passes(Passages.records[0],Date.parse('2026-12-17T13:00Z'),Date.parse('2026-12-19T13:00Z')).every(p=>p.peak.alt>=10)"));
+  close(run("Passages.comet(cometSamples[0],Date.parse('2026-12-17T00:00Z')).ra"),337.33971);
+  assert.equal(run('Passages.comet(cometSamples[0],0)'),undefined);
+  assert.equal(run('Outlook.parse({time:[0],cloud_cover:[null],precipitation_probability:[50]}).size'),0);
+  const sampleTime=Date.parse('2026-12-17T04:00Z');
+  ctx.slots=run('Outlook.sample('+sampleTime+',obs)');
+  assert.ok(run('Outlook.rank(slots,1,null,0).length===3'));
+  assert.equal(run('Outlook.rank(slots,1,new Map(slots.map(s=>[Math.floor(s.time/hr)*hr,{cloud:99,rain:0}])),0).length'),0);
+  console.log('Passed AR zoom, home navigation, deep sky, time travel, orbital bounds and weather filters.');
   // Exercise the offline interface in both locales without saving private data.
   ctx.scrollTo=()=>{};
   els.culture.querySelectorAll=els.dock.querySelectorAll=()=>[];

@@ -12,8 +12,11 @@ A repository specifically for testing GPT
 - 在手机浏览器打开上方网址，点顶部的下载图标（安装与离线）。等待「星图与图鉴文字已可离线使用」。如果浏览器支持应用内安装，可直接点「安装星野」。
 - Android Chrome 可使用菜单中的「添加到主屏幕」，iPhone 可从 Safari 的分享菜单添加到主屏幕。首次从主屏幕启动时，建议联网确认缓存状态。浏览器清理站点数据会删除缓存。
 - 同一面板可下载独立的 HTML 文件作为备用。星图、计算、图鉴文字和观星时段可离线使用。照片按需联网获取，应用不会主动缓存第三方照片。
-- 星图上双指缩放，放大后单指拖动。点准星复位。点「红光」切换显示颜色，查看照片原色时请关闭。
-- 在「月相与日照」旁点「观星时段」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。结果不包含天气、环境光和地形。
+- 星图和寻星视野支持双指及 ＋／− 缩放（1–6 倍），点倍率复位。全天星图放大后可单指拖动。点「红光」切换显示颜色，查看照片原色时请关闭。
+- 在「月相与日照」旁点「观星推荐」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。时间条只计算日月。推荐每半小时采样，按亮度、高度、月光和手选光污染排序，未计入山体或建筑遮挡。仅点「联网查天气」才将保留一位小数的经纬度发送至 [Open-Meteo](https://open-meteo.com/)，使用云量和降水概率重新排序。免费接口限非商业用途，数据采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，天气失效可离线计算。
+- 选中目标点「星图导航」，跟随中心箭头，点距离退出。「沉浸」隐藏工具栏，保留缩放与退出。「时光机」按所选间隔前进或后退，沿最后方向播放。先打开时光机再点跟随可保留预览时刻。「图层」可开关原创神话图案（西方五个星座和中国四象，随星区投影，仅为意象）以及星系、星云、星团。
+- 「卫星彗星」用 [CelesTrak](https://celestrak.org/NORAD/elements/) 的国际空间站、天宫轨道和 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js)（MIT，许可见文件头）在本地计算。2026-12-17 的内置数据和手动联网刷新均限历元前后 72 小时，联网刷新只发送卫星编号。按 15 秒步长筛选未来 48 小时中高度至少 10°、太阳低于 −6°、圆柱地影外的采样点。结果可能受轨道机动、大气和地影近似影响。
+- 彗星采用 [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 在 2026-12-17 提供的四组地心逐日星历，2026-11-01 至 2027-06-01 UTC，观测量 1、9、20、23。按赤经短弧和赤纬线性插值，未计周日视差。只显示所选夜晚天文黑夜中距太阳至少 30°、高于地平线的最高采样。预报星等有误差，不能保证目视可见。
 - 新版本准备就绪时，安装入口会显示小圆点。点「刷新并更新」将重载页面。也可关闭该站点所有窗口后重新打开。
 
 ### 手机快捷入口与本机识星
@@ -119,7 +122,7 @@ Enter birth longitude (east positive) for apparent solar time. In Feng Shui use 
 
 ### 天体图鉴
 
-点击「观测目标」旁的「图鉴」，从下拉框选择天体，或用左右箭头翻阅。也可点选星图上的目标，再点「照片与简介」。图鉴涵盖太阳、月球、七颗地外行星和 56 颗有常用名称的亮星。普通星点保留原来的观测数据。
+点击「观测目标」旁的「图鉴」，从下拉框选择天体，或用左右箭头翻阅。也可点选星图上的目标，再点「详情」。图鉴包括原有 65 项与 10 个[哈勃梅西耶目标](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/)。其余 HIP 星点提供坐标、星表沿革、观测资料和巡天影像。选择「测角起点」后切换天体可查看角距离。收藏只在当前设备保存目标编号，点击「已收藏」可删除。照片支持双指缩放和拖动。恒星和太阳系天体支持拖动和自动环绕，采用程序生成的示意纹理，不代表天体真实表面。
 
 中英文简介、星图和位置计算均可离线使用。打开图鉴时才会向图片提供方请求当前条目的历史照片。照片拍摄时间与星图选择的时间无关。恒星巡天照片以星表坐标为中心，视场为 1.5°，亮星可能因曝光而显得较大，不能据此判断星体实际直径。照片下方可打开来源和署名。
 
@@ -129,11 +132,11 @@ Download the standalone HTML, then open it in a modern browser. Alternatively, d
 
 Choose a city or enter coordinates and a UTC offset, including daylight saving if applicable. Tap **Now** for live positions, or set a date and time. The overhead map places east on the left. Tap a star for its direction and altitude. Search accepts Chinese names, English names and HIP numbers. The chart represents geometric positions. Actual visibility depends on terrain, weather and light pollution. Never look directly at the Sun.
 
-Tap **Atlas** next to Observing targets, or select a named object and choose **Photo & overview**. Use the arrows or the object menu to browse all 65 entries. Photos are archival. Survey images show a 1.5° field centered on the catalog position. Apparent star sizes in the photographs depend on exposure.
+Tap **Atlas** next to Observing targets, or select a named object and choose **Details**. Use the arrows or the object menu to browse 65 familiar objects and 10 deep-sky entries. Use Save for a local list or Measure to compare two directions. The 3D view is illustrative. Pinch or tap +/− to zoom, then tap the map scale to reset. Plan a night uses a manual skyglow setting. Only Get forecast sends coordinates rounded to 0.1° to Open-Meteo. Station predictions expire 72 hours after the orbital epoch. The four comet tables span 2026-11-01 to 2027-06-01 UTC. Photos are archival. Survey images show a 1.5° field centered on the catalog position. Apparent star sizes in the photographs depend on exposure.
 
 ### Follow and AR finder
 
-Check your location, then tap **Follow** and allow orientation access. This switches to live time and follows the direction of the back of the phone, including tilt and roll. No camera is needed. If alignment is required, lay the phone face up with its top edge pointing north and tap **Set north**. Aim at a bright star and tap its name below the reticle. **Hold** locks the view and **Resume** follows again. Tap the bearing to restore the overhead map and zoom. Avoid the Sun.
+Check your location, then tap **Follow** and allow orientation access. Unless Time is open, this switches to live time and follows the direction of the back of the phone, including tilt and roll. No camera is needed. If alignment is required, lay the phone face up with its top edge pointing north and tap **Set north**. Aim at a bright star and tap its name below the reticle. **Hold** locks the view and **Resume** follows again. Tap the bearing to restore the overhead map and zoom. Avoid the Sun.
 
 Open **Finder** for the current sky or select an object and choose **Find live**. Drag in **Manual**, use **Target** to search, then select **Motion** for arrow guidance or **AR camera** for a rear camera overlay. Use **Calibrate** to align to true north or a known object and adjust the lens field of view. Never aim at the Sun.
 
@@ -156,7 +159,7 @@ Pinch the map to zoom, drag when zoomed in and tap the crosshair to reset. Red l
 3. 默认北在上、东在左。外圈是地平线，中心是天顶。点击星点、月相或列表看方位角和高度角。放大后拖动，点准星复位。
 4. 搜索页支持常见中文星名、太阳、月球、七颗地外行星和 HIP 编号。列表提供部分具名亮星，非全部星表。「地平线上」按视星等排序，负高度代表位于地平线下。
 
-本程序只在本页使用观测坐标，程序不向图片提供方发送设备位置、当地时间或自定义观测地点。加载巡天图时仅在请求参数中使用天体的公开星表坐标及图像设置。设备定位由浏览器和操作系统提供。星图不接入实时天气，不模拟建筑、地形、大气消光或光污染。地平坐标使用几何高度，不做折射修正，日出日落采用 Astronomy Engine 的标准升落算法。恒星方向以 J2000 星表为基准，包含地球姿态变化，未逐星计算自行。月相按北向上绘制，月面纹理、银河光带和天体大小为示意。切勿直视太阳或通过普通望远镜看太阳。
+星图默认本地计算。天气、周边地形等可选联网操作见各自说明。程序不向图片提供方发送设备位置、当地时间或自定义观测地点。加载巡天图时仅在请求参数中使用天体的公开星表坐标及图像设置。设备定位由浏览器和操作系统提供。星图不接入实时天气，不模拟建筑、地形、大气消光或光污染。地平坐标使用几何高度，不做折射修正，日出日落采用 Astronomy Engine 的标准升落算法。恒星方向以 J2000 星表为基准，包含地球姿态变化，未逐星计算自行。月相按北向上绘制，月面纹理、银河光带和天体大小为示意。切勿直视太阳或通过普通望远镜看太阳。
 
 ### 开发
 

@@ -38,6 +38,7 @@ const cities={
 const min=60000,hr=60*min;
 let site='北京',lat,lon,zone,locationRequest=0;
 [lat,lon,zone]=cities[site];
+let skyTools;
 let obs=new A.Observer(lat,lon,0),instant=Date.now(),follow=true,timer=null,tab='up',lastDay='';
 const local=(ms=instant)=>new Date(ms+zone*hr).toISOString().slice(0,16);
 const fromLocal=str=>Date.parse(str+'Z')-zone*hr;
@@ -49,7 +50,7 @@ function setDate(ms,live=false){
   instant=ms;follow=live;render();
 }
 function stopPlayback(){
-  clearInterval(timer);timer=null;
+  clearInterval(timer);timer=null;skyTools?.sync();
   $('play').innerHTML=icon('play');$('play').setAttribute('aria-label',tr('播放时间','Play'));
 }
 function change(ms,live=false){stopPlayback();setDate(ms,live)}
@@ -72,13 +73,15 @@ function solarTimes(){
 }
 function describe(o){
   $('info').hidden=!o;
+  $('skyRoute').hidden=!o||o.id==='Sun';
   const key=traditionalNames[o?.id]||'';
   const mansion=key[1]==='宿'?'角亢氐房心尾箕斗牛女虚危室壁奎娄胃昴毕觜参井鬼柳星张翼轸'.indexOf(key[0]):-1;
   $('storyBtn').hidden=mansion<0;
   $('storyBtn').dataset.mansion=mansion;
-  $('entryBtn').hidden=!o||!notes[o.id];
+  $('entryBtn').hidden=!o;
+  $('brief').textContent=o?Dossier.summary(o).match(/^.*?(?:。|\. |$)/)[0]:'';
   if(!o)return;
-  const type=o.vector?(names[o.id]?'HIP '+o.id:tr('恒星','Star')):
+  const type=o.kind?o.type:o.vector?(names[o.id]?'HIP '+o.id:tr('恒星','Star')):
     o.id==='Moon'?tr('天然卫星','Moon'):o.id==='Sun'?tr('恒星','Star'):tr('行星','Planet');
   const mag=o.mag.toFixed(1);
   const below=o.alt<0?tr(' · 地平线下',' · Below horizon'):'';
@@ -86,6 +89,7 @@ function describe(o){
     compass(o.az)+' '+o.az.toFixed(1)+'°'+tr('　高度 ',' · Alt ')+o.alt.toFixed(1)+'°'+below+'</div>';
 }
 function select(o,resetView=true){
+  if(o){skyTools?.endRoute();if(skyTools?.traveling)skyTools.travel(false)}
   selected=o?.id??null;
   describe(o);
   if(o&&resetView&&!motionPose){
@@ -120,14 +124,15 @@ function targets(){
   const bright=catalog.filter(o=>names[o.id]);
   const planets=sky.planets.filter(o=>!['Sun','Moon'].includes(o.id));
   const up=[...planets,...bright].filter(o=>o.alt>=0).sort((a,b)=>a.mag-b.mag);
-  rows($('list'),tab==='up'?up:tab==='planet'?planets:bright.slice().sort((a,b)=>b.alt-a.alt));
+  rows($('list'),tab==='deep'?Cosmos.objects.slice().sort((a,b)=>b.alt-a.alt):tab==='up'?up:tab==='planet'?planets:bright.slice().sort((a,b)=>b.alt-a.alt));
   $('hint').textContent=sky.planets.at(-1).alt>-6?tr('天色较亮，星图仅预示位置。请勿直视太阳。','Bright sky. Objects may be hard to see. Never look directly at the Sun.'):
     tab==='up'?tr('按视星等排序。实际可见性受天气和光污染影响。','Sorted by apparent magnitude. Weather and light pollution affect visibility.'):tr('负高度表示天体在地平线下。','Negative altitude means the object is below the horizon.');
 }
 function render(){
-  sky=skyAt(new Date(instant),obs);
+  sky=skyAt(new Date(instant),obs);Cosmos.update();
   $('city').textContent=cityName(site);
   $('mapTitle').textContent=motionPose?motionMap.title():eastern?tr('中国星图','Chinese sky'):tr('全天星图','Sky map');
+  skyTools?.sync();
   $('time').textContent=local().slice(11);
   $('date').textContent=day().replaceAll('-','.');
   $('editTime').title=zoneName()+tr(' · 修改观测时间',' · Change date and time');
@@ -147,7 +152,7 @@ function render(){
   const m=sky.planets[0];
   $('moonAlt').textContent=(m.alt<0?tr('地平线下','Below horizon'):compass(m.az))+' · '+m.alt.toFixed(1)+'°';
   solarTimes();targets();
-  describe(sky.planets.find(o=>o.id===selected)||catalog.find(o=>o.id===selected));
+  describe(sky.planets.find(o=>o.id===selected)||catalog.find(o=>o.id===selected)||Cosmos.get(selected));
   draw();
 }
 $('guideBtn').onclick=()=>openGuide(selected);
@@ -163,7 +168,9 @@ $('options').onchange=draw;
 $('expand').onclick=()=>{document.body.classList.toggle('big');draw()};
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
-  if(!$('options').hidden)$('layersBtn').click();
+  if(skyTools?.quiet)skyTools.focus(false);
+  else if(skyTools?.traveling)skyTools.travel(false);
+  else if(!$('options').hidden)$('layersBtn').click();
   else if(selected!==null)select(null);
   else if(document.body.classList.contains('big'))$('expand').click();
 });
@@ -187,7 +194,7 @@ function queueDraw(){
   if(frame===null)frame=requestAnimationFrame(()=>{frame=null;draw()});
 }
 function viewFromGesture(g,scale,x,y){
-  zoom=Math.max(1,Math.min(4,g.zoom*scale));
+  zoom=Math.max(1,Math.min(6,g.zoom*scale));
   if(motionPose){panX=panY=0;return}
   const factor=zoom/g.zoom;
   panX=x-(g.x-g.panX)*factor;
@@ -206,6 +213,10 @@ function centerOfTouches(){
   const y=(b?(a.y+b.y)/2:a.y)-rect.top-rect.height/2-(rect.width<580?6:0);
   return {x,y,distance:b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):0};
 }
+$('sky').onwheel=e=>{
+  if(!e.ctrlKey&&!document.body.classList.contains('big'))return;
+  e.preventDefault();zoomBy(e.deltaY<0?1.2:1/1.2);
+};
 $('sky').onpointerdown=e=>{
   if(e.button!==0||pointers.size>=2)return;
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -214,9 +225,16 @@ $('sky').onpointerdown=e=>{
 };
 $('sky').onpointermove=e=>{
   if(!pointers.has(e.pointerId)||!gesture)return;
+  const previous=pointers.get(e.pointerId);
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const p=centerOfTouches();
   if(Math.hypot(p.x-gesture.x,p.y-gesture.y)>5)gesture.moved=true;
+  // Keep one-finger page scrolling at rest. The browser must never cancel
+  // one pointer of a pinch, including when the first contact starts at 1×.
+  if(e.pointerType==='touch'&&pointers.size===1&&!gesture.pinched&&gesture.moved&&
+    (motionPose||zoom<=1)&&!document.body.classList.contains('big')){
+    window.scrollBy(0,previous.y-e.clientY);return;
+  }
   if(pointers.size===2 || (!motionPose&&zoom>1&&gesture.moved)){
     viewFromGesture(gesture,p.distance?p.distance/gesture.distance:1,p.x,p.y);
     queueDraw();
@@ -225,13 +243,13 @@ $('sky').onpointermove=e=>{
 function releasePointer(e){
   if(!pointers.delete(e.pointerId))return;
   const tap=gesture&&!gesture.moved&&e.type==='pointerup';
-  gesture=pointers.size?{...centerOfTouches(),zoom,panX,panY,moved:true}:null;
+  gesture=pointers.size?{...centerOfTouches(),zoom,panX,panY,moved:true,pinched:true}:null;
   if(!tap)return;
   const rect=$('sky').getBoundingClientRect();
   let best=15,found=null;
   for(const h of hits){
     const d=Math.hypot(e.clientX-rect.left-h.x,e.clientY-rect.top-h.y);
-    const score=d+(h.o.vector?Math.max(0,h.o.mag-1)*1.4:-3);
+    const score=d+(h.o.kind?-4:h.o.vector?Math.max(0,h.o.mag-1)*1.4:-3);
     if(score<best){best=score;found=h.o}
   }
   select(found,false);
@@ -243,9 +261,13 @@ $('next').onclick=()=>change(instant+hr);
 $('live').onclick=()=>change(Date.now(),true);
 $('play').onclick=()=>{
   if(timer){stopPlayback();return}
-  $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label',tr('暂停','Pause'));
-  timer=setInterval(()=>setDate(instant+5*min),250);
+  startPlayback(()=>5*min,250);
 };
+function startPlayback(step,delay){
+  $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label',tr('暂停','Pause'));
+  timer=setInterval(()=>setDate(instant+step()),delay);
+  skyTools?.sync();
+}
 function openDialog(id){stopPlayback();$(id).showModal()}
 $('editTime').onclick=()=>{
   $('timeZone').textContent=cityName(site)+' · '+zoneName();
@@ -262,7 +284,7 @@ for(const [name,coords] of Object.entries(cities)){
 const inputs=$('coords').elements;
 $('locationBtn').onclick=()=>{
   inputs.lat.value=lat;inputs.lon.value=lon;inputs.zone.value=zone;
-  $('geoMsg').textContent=tr('坐标仅在本页计算。自定义时区请自行计入夏令时。','Coordinates stay on this page. Include daylight saving in the UTC offset if applicable.');
+  $('geoMsg').textContent=tr('默认在本机计算，联网查天气另需点击授权。自定义时区请自行计入夏令时。','Coordinates stay local by default. Weather lookup is opt-in. Include daylight saving in the UTC offset if applicable.');
   openDialog('placeDialog');
 };
 $('coords').onsubmit=e=>{
@@ -285,11 +307,11 @@ $('geo').onclick=()=>{
 const normalizeName=name=>String(name).trim().toLowerCase().replace(/\s+/g,'');
 function matchingObjects(query){
   const q=normalizeName(query);
-  const objects=[...sky.planets,...catalog];
-  if(!q)return objects.filter(o=>!o.vector||names[o.id]);
+  const objects=[...sky.planets,...catalog,...Cosmos.objects];
+  if(!q)return objects.filter(o=>!o.vector||o.kind||names[o.id]);
   const exact=[],partial=[];
   for(const o of objects){
-    const aliases=o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id],traditionalNames[o.id]]:[o.id,bodies[o.id][0]];
+    const aliases=o.kind?[o.id,...o.aliases]:o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id],traditionalNames[o.id]]:[o.id,bodies[o.id][0]];
     const keys=aliases.filter(Boolean).map(normalizeName);
     if(keys.includes(q))exact.push(o);
     else if(keys.some(key=>key.includes(q)))partial.push(o);

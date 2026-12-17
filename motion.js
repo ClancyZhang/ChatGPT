@@ -41,8 +41,7 @@ const motionMap=(()=>{
     if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
       canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
     }
-    canvas.style.touchAction='pan-y';canvas.style.cursor='crosshair';
-    $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=4;
+    canvas.style.cursor='crosshair';
     const frame=motionPose,f=P.focal(w,h,86)*zoom;
     const project=v=>P.project(frame,v,f);
     const inside=(p,margin=0)=>p&&Math.abs(p.x)<=X+margin&&Math.abs(p.y)<=Y+margin;
@@ -75,6 +74,10 @@ const motionMap=(()=>{
       }
       c.setLineDash([]);
     }
+    if($('myths').checked)MythArt.paint(c,v=>{
+      const [n,w,u]=rotate(sky.matrix,v);
+      return project([-w,n,u]);
+    },X,Y);
     const labels=[],showLines=$('lines').checked,showNames=$('labels').checked;
     if(showLines||showNames)for(const {g,lines} of paths){
       const focus=isFocus(g),rank=focus?0:g.rank;
@@ -135,6 +138,8 @@ const motionMap=(()=>{
         c.fillStyle=color;c.fillText(name,x,yy);break;
       }
     }
+    Cosmos.paint(c,o=>project(P.direction(o.az,o.alt)),X,Y,w,h);
+    Passages.paint(c,o=>project(P.direction(o.az,o.alt)));
     c.restore();
     if(edge.length===2){
       line(c,...edge[0],...edge[1],'#7ed8c6c9',1.6);
@@ -147,6 +152,7 @@ const motionMap=(()=>{
     const ink=aim?'#ffda8c':'#b5ede2';
     ring(c,0,0,12,ink,1.2);
     for(const i of [-1,1]){line(c,i*8,0,i*17,0,ink,1.4);line(c,0,i*8,0,i*17,ink,1.4)}
+    skyTools?.arrow(c,frame,X,Y);
     c.restore();
     const item=$('motionTarget');
     item.disabled=!aim;

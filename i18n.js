@@ -121,7 +121,7 @@ function setLanguage(next,remember=true){
     el.setAttribute('aria-label',tr(el.dataset.ariaZh,el.dataset.ariaEn));
   }
   for(const el of document.querySelectorAll('[data-city]'))el.textContent=cityName(el.dataset.city);
-  $('query').placeholder=tr('中文名、英文名或 HIP 编号','Chinese or English name, or HIP number');
+  $('query').placeholder=tr('星名、HIP、M16 或创世之柱','Name, HIP, M16 or Pillars of Creation');
   $('language').textContent=tr('EN','中文');
   $('language').title=tr('Switch to English','切换至中文');
   $('language').setAttribute('aria-label',$('language').title);

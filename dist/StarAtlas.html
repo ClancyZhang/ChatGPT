@@ -331,6 +331,86 @@ body:has(#finder[open]){overflow:hidden}
 @media(max-width:540px){#headingHint{top:105px}.mapCompass{max-width:calc(100% - 24px)}}
 @media(max-width:365px){.mapCompass button{font-size:12px;padding:0 6px}#followHeading svg{display:none}}
 @media(max-height:440px) and (orientation:landscape){#headingHint{top:auto;bottom:54px;max-width:60%}}
+/* Sky controls share the same coordinate space as the chart. */
+#options,html[lang=en] #options{width:196px;max-height:min(60dvh,340px);overflow:auto;overscroll-behavior:contain}
+#options label{padding:6px 0;min-height:34px}
+#options small{font-size:12px}
+.skyTools,#leaveQuiet,#travelBar,#routeBadge{position:absolute;background:#0a192eef;border:1px solid #405571;border-radius:11px;color:#d8e8f7}
+.skyTools{bottom:22px;left:calc(3vw + 48px);display:flex;padding:1px}
+.skyTools button{padding:0 11px;min-height:36px;gap:5px;font-size:13px}
+#travelBtn[aria-expanded=true]{background:#234064;color:#f5dab2}
+#leaveQuiet{top:max(14px,env(safe-area-inset-top));right:14px;padding:0 12px;z-index:3}
+body.quiet{overflow:hidden}
+body.quiet .timeline,body.quiet .field>:is(.title,.layers,#redMode,#expand,.mapCompass,.skyTools,#headingHint,#travelBar,#motionTarget){display:none}
+#field:fullscreen{width:100%;height:100%;background:#081323}
+#routeBadge,#travelBar{left:50%;transform:translateX(-50%);bottom:78px}
+#travelBar{width:min(320px,96%);padding:3px 7px 6px;z-index:1}
+#travelBar>div{display:flex;align-items:center;justify-content:space-between}
+#travelBar button{font-size:13px;min-width:30px;padding:0 4px}
+#travelBar select,#lightLevel{font:inherit;font-size:13px;width:auto;min-height:34px;border:1px solid #354c69;border-radius:8px;color:#c9daee;padding:4px;background:#0d1c30}
+#travelDate{width:100%;color:#f4cf91;letter-spacing:.05em}
+#travelNow{color:#99e2ce}
+#routeBadge{color:#ffe2a7;font-size:14px;white-space:nowrap;max-width:96%;padding:4px 12px;border-color:#ac8557}
+#field:has(#travelBar:not([hidden])) #routeBadge{bottom:170px}
+#field:has(#routeBadge:not([hidden]),#travelBar:not([hidden])) #motionTarget{display:none}
+body.quiet #field #routeBadge{bottom:max(18px,env(safe-area-inset-bottom))}
+#skyRoute,#entryBtn{color:#ffdb9b;font-size:13px;margin:3px 12px 0 0}
+#brief{margin:6px 0 2px;line-height:1.5;font-size:13px;color:#bfd1e5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#info{max-height:85%;overflow:auto;z-index:1}
+#bestSky,#guideMore,#passDialog section{background:#0a1627;border:1px solid #233c56;border-radius:14px;padding:12px;margin-top:12px}
+#bestSky a,#guideMore a,#passDialog a{color:#9acaf3}
+#bestSky small,#picks small,#guideMore small,#passDialog small{display:block;line-height:1.5;font-size:12px;color:#aabed6}
+#weatherMsg{margin:5px 0;color:#9ce0c9}
+.forecastTools{display:flex;gap:6px;align-items:center;font-size:13px;flex-wrap:wrap}
+#getClouds,#updateOrbit{color:var(--gold);margin-left:auto;padding:4px 9px;border:1px solid #665339}
+#picks,.trackList{margin:7px 0}
+#picks button,.trackList button{display:block;position:relative;width:100%;padding:8px 20px 8px 0;text-align:left;border-top:1px solid var(--line);border-radius:0;color:#e0edfe}
+#picks b,.trackList b{font-weight:500;font-size:14px}
+#picks .icon,.trackList .icon{position:absolute;right:0;top:calc(50% - 9px);color:var(--gold)}
+#guideMore h3,#passDialog h3{font-weight:500;color:var(--gold);margin:0 0 6px;font-size:15px}
+#guideMore p,#passDialog p{font-size:13px;margin:6px 0 12px}
+#guideMore{margin-bottom:14px}
+#planDialog,#passDialog{width:min(460px,96vw)}
+#field:has(#info:not([hidden])) .skyTools{display:none}
+@media(max-width:830px){
+ .skyTools{left:calc(50% + 2px);bottom:9px;transform:translateX(-50%)}
+ .skyTools button{padding:0 8px;min-height:32px}
+ #routeBadge,#travelBar{bottom:56px}
+ #field:has(#travelBar:not([hidden])) #routeBadge{bottom:144px}
+ #travelBtn .icon{display:none}
+}
+@media(max-width:385px){
+ #redMode span{display:none}
+ .skyTools{left:calc(50% + 9px)}
+ .skyTools button{font-size:12px;padding:0 5px}
+ #planDialog,#passDialog{padding:18px 14px}
+}
+@media(max-width:345px){.zoom{left:6px}.zoom button{width:31px}#expand{right:6px}#redMode{right:46px}.skyTools{left:calc(50% + 8px)}}
+@media(max-height:465px) and (orientation:landscape){#options,html[lang=en] #options{max-height:50dvh}}
+.guideActions,#lookTools{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0}
+.guideActions button,#lookTools button,#fullPhoto{border:1px solid #344862;flex:auto;min-width:38px;min-height:38px;background:#0b192c;color:var(--gold);font-size:13px;padding:4px 8px;border-radius:9px}
+#separation{display:block;text-align:center;color:#92edd6}
+#lookDialog{width:min(92vw,830px);max-height:96dvh;padding:16px}
+#lookStage{position:relative;display:grid;place-items:center;overflow:hidden;background:#020509;border-radius:14px;height:clamp(140px,64dvh,770px);touch-action:none;user-select:none;cursor:grab}
+#lookStage img,#globe{position:absolute;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#photoFrame{cursor:zoom-in}
+#lookHint{color:#adbed2}
+#fullPhoto{display:grid;place-items:center}
+#lookTitle{font-size:16px;padding-right:18px}
+#lookTools button:first-child,#lookTools button:nth-child(3){font-size:22px}
+@media(max-width:420px){.skyQuick button{font-size:12px;padding:3px}.tabs button{font-size:12px}}
+@media(max-height:480px){#lookStage{height:48dvh}}
+#sky{touch-action:none}
+.zoom button,.finderScale button{font-weight:550;font-size:12px;color:#ecf5ff}
+#reset,#findReset{color:#ffda94;min-width:37px}
+.zoom button .icon,.finderScale button .icon{width:22px;height:22px;stroke-width:2}
+.finderScale{position:absolute;top:50%;right:var(--edge);transform:translateY(-50%);display:grid;border:1px solid #405571;background:#091728eb;border-radius:12px;overflow:hidden}
+.finderScale button{width:42px}
+#camera{transform-origin:center}
+body.quiet .zoom{opacity:.75;bottom:max(16px,env(safe-area-inset-bottom))}
+body.quiet #field #routeBadge{bottom:68px}
+@media(max-height:540px) and (orientation:landscape){.finderScale{top:var(--top);left:51%;right:auto;transform:none;display:flex}}
+@media(max-width:355px){.skyTools{left:calc(50% + 12px)}}
 
 </style>
 <style>
@@ -624,8 +704,12 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
       <div id="options" hidden>
         <label><input type="checkbox" id="dual"><span data-en="Both traditions">中西叠加</span></label>
         <label><input type="checkbox" id="oriental"><span data-en="Chinese sky">中国星官</span></label>
+        <label><input type="checkbox" id="myths"><span data-en="Mythic figures">神话插画</span></label>
         <label><input type="checkbox" id="lines" checked><span data-en="Constellation lines">星座连线</span></label>
         <label><input type="checkbox" id="labels" checked><span data-en="Labels">名称标注</span></label>
+        <label><input type="checkbox" id="nebulaLayer"><span data-en="Nebulae">深空 · 星云</span></label>
+        <label><input type="checkbox" id="galaxyLayer"><span data-en="Galaxies">深空 · 星系</span></label>
+        <label><input type="checkbox" id="clusterLayer"><span data-en="Clusters">深空 · 星团</span></label>
         <label><input type="checkbox" id="grid" checked><span data-en="Horizon grid">地平网格</span></label>
         <label><input type="checkbox" id="galaxy" checked><span data-en="Milky Way">银河示意</span></label>
       </div>
@@ -635,12 +719,31 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
       <button id="holdMotion" hidden aria-pressed="false">定格</button>
       <button id="northAlign" hidden><span data-en="Set north">设为北</span></button>
     </div>
+    <button id="routeBadge" hidden></button>
+    <button id="leaveQuiet" hidden data-icon="close"><span data-en="Exit">退出沉浸</span></button>
+    <div id="travelBar" hidden>
+      <button id="travelDate"></button>
+      <div>
+        <button id="travelBack" data-icon="left" aria-label="往前" data-aria-en="Earlier"></button>
+        <select id="timeStride" aria-label="时间步长" data-aria-en="Time step">
+          <option value="5" data-en="5 min">5 分钟</option><option value="60" selected data-en="1 hour">1 小时</option><option value="1440" data-en="1 day">1 天</option><option value="10080" data-en="7 days">7 天</option>
+        </select>
+        <button id="travelAhead" data-icon="right" aria-label="往后" data-aria-en="Later"></button>
+        <button id="travelPlay"></button>
+        <button id="travelNow"><span data-en="Now">现在</span></button>
+        <button id="travelClose" data-icon="close" aria-label="收起时光机" data-aria-en="Hide time controls"></button>
+      </div>
+    </div>
     <button id="motionTarget" type="button" hidden disabled></button>
     <div id="headingHint" role="status" hidden></div>
-    <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view" data-icon="target"></button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
+    <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view">1×</button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
+    <div class="skyTools">
+      <button id="travelBtn" aria-expanded="false" data-icon="clock"><span data-en="Time">时光机</span></button>
+      <button id="immerse"><span data-en="Focus">沉浸</span></button>
+    </div>
     <button id="redMode" data-icon="moon" aria-label="红光模式" data-aria-en="Red light mode" aria-pressed="false"><span data-en="Red light">红光</span></button>
     <button id="expand" data-icon="expand" aria-label="切换大图" data-aria-en="Toggle large map"></button>
-    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Photo &amp; overview">照片与简介</span></button></div>
+    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><p id="brief"></p><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="skyRoute"><span data-en="Guide here">星图导航</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Details">详情</span></button></div>
   </div>
   <div class="timeline">
     <div class="control">
@@ -654,15 +757,15 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 </section>
 <aside>
   <div class="summary">
-    <h2><i data-icon="moon"></i><span data-en="Moon &amp; Sun">月相与日照</span><button id="planBtn" data-icon="clock"><span data-en="Plan a night">观星时段</span></button></h2>
+    <h2><i data-icon="moon"></i><span data-en="Moon &amp; Sun">月相与日照</span><button id="planBtn" data-icon="clock"><span data-en="Plan a night">观星推荐</span></button></h2>
     <button id="lunar"><canvas id="phase" width="260" height="260"></canvas>
       <div><strong id="phaseName"></strong><div id="lit"></div><small id="moonAlt"></small></div></button>
     <div id="sunTimes"><div><i data-icon="sunrise"></i><span data-en="Sunrise">日出</span><b id="rise"></b></div><div><i data-icon="sunset"></i><span data-en="Sunset">日落</span><b id="set"></b></div></div>
   </div>
   <div class="targets">
     <h2><i data-icon="star"></i><span data-en="Targets">目标</span><button id="mansionsBtn"><span data-en="Mansions">星宿</span></button><button id="guideBtn" data-icon="book"><span data-en="Atlas">图鉴</span></button><button id="searchBtn" aria-label="搜索天体" data-aria-en="Search objects" data-icon="search"></button></h2>
-    <nav class="skyQuick"><button id="todayBtn" data-en="Today">今日</button><button id="photoBtn" data-en="Photo match">照片识星</button><button id="searchAllBtn" data-en="Search all">全局搜索</button></nav>
-    <div class="tabs"><button data-tab="up" class="active"><span data-en="Above horizon">地平线上</span></button><button data-tab="planet"><span data-en="Planets">行星</span></button><button data-tab="star"><span data-en="Bright stars">亮星</span></button></div>
+    <nav class="skyQuick"><button id="passBtn" data-en="Passes">卫星彗星</button><button id="todayBtn" data-en="Today">今日</button><button id="photoBtn" data-en="Photo match">照片识星</button><button id="searchAllBtn" data-en="Search all">全局搜索</button></nav>
+    <div class="tabs"><button data-tab="deep"><span data-en="Deep sky">深空</span></button><button data-tab="up" class="active"><span data-en="Above horizon">地平线上</span></button><button data-tab="planet"><span data-en="Planets">行星</span></button><button data-tab="star"><span data-en="Bright stars">亮星</span></button></div>
     <div class="cols"><span><span data-en="Object">天体</span></span><span><span data-en="Direction">方位</span></span><span><span data-en="Altitude">高度</span></span></div>
     <div id="list"></div>
     <p id="hint"></p>
@@ -685,6 +788,11 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 <dialog id="finder" aria-label="实时寻星" data-aria-en="Live sky finder">
   <video id="camera" muted autoplay playsinline aria-hidden="true"></video>
   <canvas id="view" aria-label="寻星视野，手动模式可拖动或使用方向键" data-aria-en="Finder view. Drag or use arrow keys in manual mode." tabindex="0"></canvas>
+  <div class="finderScale">
+    <button id="findPlus" data-icon="plus" aria-label="放大" data-aria-en="Zoom in"></button>
+    <button id="findReset" aria-label="还原视野" data-aria-en="Reset view">1×</button>
+    <button id="findMinus" data-icon="minus" aria-label="缩小" data-aria-en="Zoom out"></button>
+  </div>
   <div class="findTop">
     <div class="modes">
       <button id="manualMode" aria-pressed="true"><span data-en="Manual">手动</span></button>
@@ -723,9 +831,36 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
     <button id="resetTune"><span data-en="Reset calibration">重置校准</span></button>
   </div>
 </dialog>
+<dialog id="passDialog" aria-labelledby="passTitle">
+  <h2 id="passTitle"><span data-en="Satellites &amp; comets">卫星与彗星</span></h2>
+  <small id="orbitPlace"></small>
+  <section>
+    <h3><span data-en="Space stations · next 48 h">空间站过境 · 未来 48 小时</span></h3>
+    <small data-en="Tap to preview the peak. Approximate sunlit passes above 10° with the Sun below −6°. Sampled every 15 s, up to 72 h from the orbit epoch. Clouds and terrain excluded.">点选预览最高点。每 15 秒采样，筛选高度 ≥10°、太阳低于 −6°、估计仍受光的时段。限轨道历元前后 72 小时，不计云和地形。</small>
+    <div class="trackList" id="stationEvents"></div>
+    <button id="updateOrbit" data-en="Refresh orbits">联网更新轨道</button><small id="orbitMsg" role="status"></small>
+    <small><span data-en="No location sent. Session only.">不发送位置，仅本次生效。</span> <a href="https://celestrak.org/NORAD/elements/" target="_blank" rel="noreferrer">CelesTrak</a></small>
+  </section>
+  <section>
+    <h3><span data-en="Comets · selected night">彗星 · 星图所选夜晚</span></h3>
+    <small id="cometDate"></small><div class="trackList" id="cometEvents"></div>
+    <small><a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noreferrer">NASA/JPL Horizons</a> · 2026-11-01 — 2027-06-01 UTC</small>
+    <small data-en="Daily geocentric interpolation. Highest sample in astronomical darkness at least 30° from the Sun. Predicted magnitudes are uncertain. Faint comets require imaging. Avoid the Sun.">按逐日地心星历插值，列出天文黑夜中距太阳至少 30° 的最高采样点。彗星亮度估计不确定，暗彗星通常需要摄影。勿对准太阳。</small>
+  </section>
+</dialog>
 <dialog id="planDialog" aria-labelledby="planTitle">
-  <h2 id="planTitle"><i data-icon="clock"></i><span data-en="Plan a night">观星时段</span></h2>
+  <h2 id="planTitle"><i data-icon="clock"></i><span data-en="Plan a night">观星推荐</span></h2>
   <div class="guideNav"><button id="earlierNight" data-icon="left" aria-label="前一晚" data-aria-en="Previous night"></button><div id="planDate"></div><button id="laterNight" data-icon="right" aria-label="后一晚" data-aria-en="Next night"></button></div>
+  <section id="bestSky">
+    <div class="forecastTools">
+      <label for="lightLevel"><span data-en="Skyglow">光污染</span></label>
+      <select id="lightLevel"><option value="0" data-en="Dark sky">暗空</option><option value="1" selected data-en="Suburban">郊区</option><option value="2" data-en="City">市区</option><option value="3" data-en="Bright city">强光市区</option></select>
+      <button id="getClouds"><span data-en="Get forecast">联网查天气</span></button>
+    </div>
+    <small id="weatherMsg" role="status"></small>
+    <div id="picks"></div>
+    <small><span data-en="Select local skyglow. Only Get forecast shares coordinates rounded to 0.1° with ">请按现场选择光污染。仅点「联网查天气」时，将取整到 0.1° 的经纬度发送至 </span><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
+  </section>
   <div class="nightBar" id="nightBar" aria-hidden="true"></div>
   <div class="ticks"><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span><span>12:00</span></div>
   <div class="legend"><span class="litSky" data-en="Sun above −18°">日光与曙暮光</span><span class="moonUp" data-en="Moon up">有月</span><span class="darkSky" data-en="Moon down">无月</span></div>
@@ -733,7 +868,7 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
   <div id="darkIntervals"></div>
   <h3><span data-en="Moonless intervals">无月黑夜</span></h3>
   <div id="moonless"></div>
-  <p><span data-en="Tap an interval to preview its midpoint. Night begins when the Sun is 18° below the horizon. Moonless intervals exclude times when the Moon is up. Clouds, terrain and light pollution are not modeled.">点选时段可预览中间时刻。天文黑夜指太阳低于地平线 18° 的时段，无月黑夜还要求月亮已落下或尚未升起。未计入云量、地形和光污染。</span></p>
+  <p><span data-en="Tap an interval to preview its midpoint. Night begins when the Sun is 18° below the horizon. Moonless intervals exclude times when the Moon is up. The intervals below the chart use only the Sun and Moon. Recommendations sample every 30 minutes and ignore terrain.">点选时段可预览中间时刻。天文黑夜指太阳低于地平线 18° 的时段，无月黑夜还要求月亮已落下或尚未升起。时间条只按日月计算。推荐每半小时采样，未计入地形遮挡。</span></p>
 </dialog>
 <dialog id="placeDialog">
   <h2><span data-en="Location">观测地点</span></h2><div id="places"></div>
@@ -750,7 +885,13 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
   <button class="primary"><span data-en="Show sky">查看星空</span></button></form>
   <button id="tonight"><span data-en="Tonight at 21:00 local time">当地今晚 21:00</span></button>
 </dialog>
-<dialog id="searchDialog"><h2><span data-en="Find an object">查找天体</span></h2><input type="search" id="query" placeholder="中文名、英文名或 HIP 编号" aria-label="查找天体" data-aria-en="Find an object"><div id="results"></div></dialog>
+<dialog id="searchDialog"><h2><span data-en="Find an object">查找天体</span></h2><input type="search" id="query" placeholder="星名、HIP、M16 或创世之柱" aria-label="查找天体" data-aria-en="Find an object"><div id="results"></div></dialog>
+<dialog id="lookDialog" aria-labelledby="lookTitle">
+  <h2 id="lookTitle"></h2>
+  <div id="lookStage"><img id="largePhoto" referrerpolicy="no-referrer" hidden><canvas id="globe" hidden></canvas></div>
+  <div id="lookTools"><button id="lookOut" aria-label="缩小" data-aria-en="Zoom out">−</button><button id="lookReset" data-en="Reset">复位</button><button id="lookIn" aria-label="放大" data-aria-en="Zoom in">＋</button><button id="spin"></button><a target="_blank" rel="noreferrer" id="fullPhoto" data-en="Open image ↗">打开原图 ↗</a></div>
+  <small id="lookHint"></small>
+</dialog>
 <dialog id="guideDialog" aria-labelledby="guideTitle">
   <h2 id="guideTitle"><i data-icon="book"></i><span data-en="Object atlas">天体图鉴</span></h2>
   <div class="guideNav">
@@ -758,6 +899,8 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
     <select id="guideChoose" aria-label="选择天体" data-aria-en="Choose object"></select>
     <button id="guideNext" data-icon="right" aria-label="下一个天体" data-aria-en="Next object"></button>
   </div>
+  <div class="guideActions"><button id="likeStar"></button><button id="savedOnly" aria-pressed="false"></button><button id="angleAnchor"></button></div>
+  <small id="separation"></small>
   <div id="guideType"></div>
   <figure>
     <div class="photoBox">
@@ -771,7 +914,8 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
       <a id="moonLicense" target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>
     </figcaption>
   </figure>
-  <p id="guideNote"></p>
+  <div class="guideActions"><button id="magnify" data-en="Enlarge photo">放大照片</button><button id="orbitView" data-en="3D orbit">三维环绕</button></div>
+  <p id="guideNote"></p><section id="guideMore"></section>
   <div class="guideFooter"><span id="guidePosition"></span><button id="guideLocate"></button></div>
 </dialog>
 <dialog id="helpDialog"><h2><span data-en="Reading the sky map">如何对照星空</span></h2>
@@ -780,8 +924,10 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
   <p><span data-en="Tap Follow for the live sky in the direction the back of your phone points. Tilt or turn to explore. Hold freezes the direction. Tap a star or the name below the reticle. To align, lay flat with the top edge north and tap Set north. Tap the bearing to leave. Avoid pointing at the Sun.">点「跟随朝向」，手机背面朝向哪里，准星就指向哪里的实时星空。转身或抬头看不同天区，点「定格」暂停方向跟随。点星点或准星下的名称查看详情。校准时平放手机，顶边朝正北，点「设为北」。点方位按钮退出。请勿对准太阳。</span></p>
   <h3><span data-en="03　Find an object">03　寻找天体</span></h3><p><span data-en="Tap a star or a target for its direction and altitude. Pinch to zoom, then drag to pan. Tap the crosshair to reset. The Moon is shown north up. Symbol sizes and Milky Way brightness are illustrative.">轻点星点或目标看方位和高度。双指缩放，放大后拖动画面，按准星复位。月相按北向上示意，图标大小和银河亮度仅作示意。</span></p>
   <p><span data-en="The map shows geometric positions. Terrain, weather, light pollution and atmospheric refraction can affect visibility. Never look directly at the Sun or view it with an unfiltered telescope.">星图显示几何位置，未考虑地形、天气、光污染或大气折射。地平线上方的天体也可能看不见。切勿直视太阳或用普通望远镜观察太阳。</span></p>
+  <h3><span data-en="Explore the map">探索星图</span></h3>
+  <p><span data-en="Pinch or use +/−. Tap the scale to reset. Select an object and tap Guide here. Follow the arrow, then tap the distance to finish. Focus hides controls. Time lets you step or play forward and backward while pointing. In Layers, enable Mythic figures and switch traditions. The artwork is symbolic.">双指缩放或点 ＋／−，点倍率还原。选中目标后点「星图导航」，按箭头转动手机，点距离提示结束。点「沉浸」收起控件。「时光机」可逐步快进、后退，按上次方向播放，仍可转动手机。「图层」里打开「神话插画」，可切换中国星官或中西叠加。图案为意象示意。</span></p>
   <h3><span data-en="04　Plan a night">04　安排观测</span></h3>
-  <p><span data-en="Under Moon &amp; Sun, choose Plan a night. Use Red light on the map for a dimmer display. Turn it off to see photo colors.">在「月相与日照」旁点「观星时段」可查看夜间时间表。户外可点星图下方的「红光」降低屏幕亮度，查看彩色照片前请切回普通模式。</span></p>
+  <p><span data-en="Under Moon &amp; Sun, choose Plan a night. Use Red light on the map for a dimmer display. Turn it off to see photo colors.">在「月相与日照」旁点「观星推荐」可查看夜间时间表。户外可点星图下方的「红光」降低屏幕亮度，查看彩色照片前请切回普通模式。</span></p>
   <h3><span data-en="05　Point your phone">05　体感与 AR 寻星</span></h3>
   <p><span data-en="Check your observing location. Finder uses the current time. Select a target, turn on Motion, then follow the arrow. AR camera overlays calculated positions on rear video, processed locally. To correct drift, center a known bright object and tap Calibrate. Never point at the Sun.">先确认观测地。寻星自动回到当前时间。选目标、开体感，跟随箭头移动手机。AR 实景在本机后置相机画面叠加计算位置。若有偏差，把已知亮星对准准星后点校准。请勿对准太阳。</span></p>
   <p><span data-en="In AR, Match stars locally analyzes a single rear-camera frame only when tapped. The offline prototype matches light points with the star catalog and your pose prior. Only validated patterns temporarily adjust labels; failed, moved or expired results fall back to orientation estimates. Images stay in temporary memory. Camera exposure, lens calibration and sensor timing still require real-device testing.">在 AR 中点「本机识星」，才会分析一帧后置相机画面。离线原型结合亮点、星表与姿态先验进行匹配，仅在匹配通过检查后暂时修正标注；失败、移动或过期会回退方向估算。图像仅留在临时内存。相机曝光、镜头校准与传感器时序仍需真机验证。</span></p>
@@ -1284,7 +1430,7 @@ el.dataset.ariaZh??=el.getAttribute('aria-label');
 el.setAttribute('aria-label',tr(el.dataset.ariaZh,el.dataset.ariaEn));
 }
 for(const el of document.querySelectorAll('[data-city]'))el.textContent=cityName(el.dataset.city);
-$('query').placeholder=tr('中文名、英文名或 HIP 编号','Chinese or English name, or HIP number');
+$('query').placeholder=tr('星名、HIP、M16 或创世之柱','Name, HIP, M16 or Pillars of Creation');
 $('language').textContent=tr('EN','中文');
 $('language').title=tr('Switch to English','切换至中文');
 $('language').setAttribute('aria-label',$('language').title);
@@ -1423,6 +1569,10 @@ function sprite(canvas,obj){
 let zoom=1,panX=0,panY=0,hits=[],selected=null,sky;
 function draw(){
   const canvas=$('sky'),c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight;
+  canvas.style.touchAction='none';
+  const magnification=Number(zoom.toFixed(1))+'×';
+  if($('reset').textContent!==magnification)$('reset').textContent=magnification;
+  $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=6;
   if(motionPose){motionMap.render(canvas,c,w,h);return}
   const ratio=Math.min(3,window.devicePixelRatio||1),mobile=w<580;
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
@@ -1431,9 +1581,7 @@ function draw(){
   panX=Math.min(margin,Math.max(-margin,panX));panY=Math.min(margin,Math.max(-margin,panY));
   const cx=w/2+panX,cy=h/2+panY+(mobile?6:0);
   c.setTransform(ratio,0,0,ratio,cx*ratio,cy*ratio);
-  canvas.style.touchAction=zoom>1?'none':'pan-y';
   canvas.style.cursor=zoom>1?'grab':'crosshair';
-  $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=4;
   hits=[];
   // Faint sky outside the horizon is ornamental and is not selectable.
   let seed=397;
@@ -1460,6 +1608,7 @@ function draw(){
     }
     ring(c,0,0,r/3,'#96bbef4d',.8);ring(c,0,0,r*2/3,'#96bbef4d',.8);c.setLineDash([]);
   }
+  if($('myths').checked)MythArt.paint(c,project,r,r);
   const constLabels=[];
   if($('lines').checked||$('labels').checked){
     for(const f of charts()){
@@ -1518,6 +1667,8 @@ function draw(){
       if(p.rank<=zoom+(mobile?0:1))label(p.name,p.x,p.y,mobile?10:12,p.old?'#f0ce91':'#91afd4',-19);
     }
   }
+  Cosmos.paint(c,o=>xy(o,r),cx,cy,w,h);
+  Passages.paint(c,o=>xy(o,r));
   guestMark(c,r);
   c.restore();
   ring(c,0,0,r,'#7697b7aa');ring(c,0,0,r+11,'#6a85a75c',.8);
@@ -1737,9 +1888,11 @@ Neptune:['NASA / JPL · Voyager 2','https://commons.wikimedia.org/wiki/File:Nept
 32349:['NASA, ESA, H. Bond (STScI) & M. Barstow (University of Leicester)','https://esahubble.org/images/heic0516a/'],
 27989:['ESO / M. Montargès et al. · VLT / SPHERE','https://www.eso.org/public/images/eso2003b/']
 };
-const guideStars=new Map(stars.filter(([id])=>names[id]).map(([id,ra,dec])=>
+const guideStars=new Map(stars.map(([id,ra,dec])=>
 [id,{ra:(ra+360)%360,dec}]));
 function photosFor(id){
+const deep=typeof Cosmos!=='undefined'&&Cosmos.get(id);
+if(deep)return [{url:deep.url,credit:'Hubble · NASA / ESA · '+tr('完整署名','Full credits'),source:deep.source,survey:false}];
 const images=[];
 if(archiveImages[id]){
 const [credit,source]=imageCredits[id];
@@ -1759,6 +1912,7 @@ source:'https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&
 return images;
 }
 function objectGroup(o){
+if(o.kind)return o.type+' · '+o.id;
 if(o.vector){
 const {ra,dec}=guideStars.get(o.id);
 const code=A.Constellation(ra/15,dec).symbol;
@@ -1770,7 +1924,7 @@ if(['Mercury','Venus','Mars'].includes(o.id))return tr('岩石行星','Rocky pla
 return ['Saturn','Jupiter'].includes(o.id)?tr('气态巨行星','Gas giant'):tr('冰巨行星','Ice giant');
 }
 function guideObjects(){
-return [...sky.planets,...catalog.filter(o=>guideStars.has(o.id))];
+return [...sky.planets,...catalog.filter(o=>names[o.id])];
 }
 function photoLabel(id,image){
 if(image.survey)return tr('巡天照片 · 目标位于中央，视场 1.5°','Survey image · centered on the target, 1.5° field');
@@ -1790,6 +1944,7 @@ cancelPhoto();
 const version=photoVersion,images=photosFor(o.id),data=images[index];
 const status=$('photoStatus');
 $('retryPhoto').hidden=true;
+Inspector.photo(data);
 $('photoCaption').textContent=photoLabel(o.id,data);
 $('photoSource').href=data.source;
 $('photoSource').textContent=data.credit+' ↗';
@@ -1823,9 +1978,9 @@ photoTimeout=setTimeout(failed,14000);
 img.src=data.url;
 }
 function showGuideEntry(o){
-$('guideChoose').value=String(o.id);
+$('guideChoose').value=String(o.id);Inspector.show(o);
 $('guideType').textContent=objectGroup(o);
-$('guideNote').textContent=tr(...notes[o.id]);
+$('guideNote').textContent=Dossier.summary(o);Dossier.show(o);
 $('guidePosition').textContent=compass(o.az)+' '+o.az.toFixed(1)+'° · '+tr('高度 ','Alt ')+o.alt.toFixed(1)+'°'+
 (o.alt<0?tr(' · 地平线下',' · Below horizon'):'');
 $('guideLocate').textContent=tr('在星图中选中','Select on map');
@@ -1833,14 +1988,17 @@ $('guideLocate').onclick=()=>{$('guideDialog').close();select(o)};
 displayPhoto(o);
 $('guideDialog').scrollTop=0;
 }
-function openGuide(id){
-const objects=guideObjects();
+function openGuide(id,saved=false){
+const objects=[...guideObjects(),...Cosmos.objects];
+const faint=catalog.find(o=>o.id===id&&!names[id]);
+if(faint)objects.push(faint);
+Inspector.filter(objects,saved);
 const picker=$('guideChoose');
 picker.replaceChildren();
 for(const o of objects){
 const option=document.createElement('option');
 option.value=String(o.id);
-option.textContent=tr(o.name+'  ·  '+(o.vector?starsEn[o.id]:o.id),o.name);
+option.textContent=o.kind||o===faint?o.name:tr(o.name+'  ·  '+(o.vector?starsEn[o.id]:o.id),o.name);
 picker.append(option);
 }
 picker.onchange=()=>showGuideEntry(objects[picker.selectedIndex]);
@@ -1850,7 +2008,7 @@ showGuideEntry(objects[(picker.selectedIndex+delta+objects.length)%objects.lengt
 $('guidePrev').onclick=()=>step(-1);
 $('guideNext').onclick=()=>step(1);
 $('guideDialog').onclose=cancelPhoto;
-openDialog('guideDialog');
+if(!$('guideDialog').open)openDialog('guideDialog');
 showGuideEntry(objects.find(o=>o.id===id)||objects[0]);
 }
 
@@ -1911,6 +2069,7 @@ let planStart;
 function showNight(start){
   planStart=start;
   const plan=nightPlan(start,obs);
+  Outlook.show(start,obs);
   const stamp=ms=>local(ms).slice(5,10).replace('-','/');
   $('planDate').textContent=cityName(site)+' · '+stamp(start)+' – '+stamp(start+24*hr)+' · '+zoneName();
   $('earlierNight').disabled=local(start-24*hr).slice(0,4)<'1000';
@@ -1947,6 +2106,1368 @@ function showNight(start){
     }
   }
 }
+
+</script>
+<script>
+/*! satellite.js 6.0.1 · https://github.com/shashwatak/satellite-js
+MIT License
+
+Copyright (C) 2013 Shashwat Kandadai, UCSC Jack Baskin School of Engineering
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+!function(o,t){"object"==typeof exports&&"undefined"!=typeof module?module.exports=t():"function"==typeof define&&define.amd?define(t):(o="undefined"!=typeof globalThis?globalThis:o||self).satellite=t()}(this,(function(){"use strict";var o,t=Math.PI,e=2*t,s=t/180,a=180/t,n=398600.8,d=6378.135,i=60/Math.sqrt(650942.9922085947),r=d*i/60,c=1/i,h=.001082616,m=-253881e-11,l=-165597e-11,p=m/h,M=2/3,x=1440/(2*t),g=Object.freeze({__proto__:null,deg2rad:s,earthRadius:d,j2:h,j3:m,j3oj2:p,j4:l,minutesPerDay:1440,mu:n,pi:t,rad2deg:a,tumin:c,twoPi:e,vkmpersec:r,x2o3:M,xke:i,xpdotp:x});function u(o,t){for(var e=[31,o%4==0?29:28,31,30,31,30,31,31,30,31,30,31],s=Math.floor(t),a=1,n=0;s>n+e[a-1]&&a<12;)n+=e[a-1],a+=1;var d=a,i=s-n,r=24*(t-s),c=Math.floor(r);r=60*(r-c);var h=Math.floor(r);return{mon:d,day:i,hr:c,minute:h,sec:60*(r-h)}}function f(o,t,e,s,a,n){var d=arguments.length>6&&void 0!==arguments[6]?arguments[6]:0;return 367*o-Math.floor(7*(o+Math.floor((t+9)/12))*.25)+Math.floor(275*t/9)+e+1721013.5+((d/6e4+n/60+a)/60+s)/24}function z(o,t,e,s,a,n){var d=arguments.length>6&&void 0!==arguments[6]?arguments[6]:0;if(o instanceof Date){var i=o;return f(i.getUTCFullYear(),i.getUTCMonth()+1,i.getUTCDate(),i.getUTCHours(),i.getUTCMinutes(),i.getUTCSeconds(),i.getUTCMilliseconds())}return f(o,t,e,s,a,n,d)}function v(o,s){var a,n,d,i,r,c,h,m,l,p,M,x,g,u,f,z,v,b,y=o.e3,O=o.ee2,E=o.peo,w=o.pgho,T=o.pho,q=o.pinco,N=o.plo,R=o.se2,_=o.se3,C=o.sgh2,D=o.sgh3,j=o.sgh4,A=o.sh2,F=o.sh3,L=o.si2,I=o.si3,S=o.sl2,P=o.sl3,U=o.sl4,Z=o.t,B=o.xgh2,H=o.xgh3,Y=o.xgh4,k=o.xh2,G=o.xh3,W=o.xi2,J=o.xi3,K=o.xl2,Q=o.xl3,V=o.xl4,X=o.zmol,$=o.zmos,oo=s.init,to=s.opsmode,eo=s.ep,so=s.inclp,ao=s.nodep,no=s.argpp,io=s.mp;b=$+119459e-10*Z,"y"===oo&&(b=$),v=b+.0335*Math.sin(b);var ro=R*(h=.5*(u=Math.sin(v))*u-.25)+_*(m=-.5*u*Math.cos(v)),co=L*h+I*m,ho=S*h+P*m+U*u,mo=C*h+D*m+j*u,lo=A*h+F*m;return b=X+.00015835218*Z,"y"===oo&&(b=X),v=b+.1098*Math.sin(b),l=ro+(O*(h=.5*(u=Math.sin(v))*u-.25)+y*(m=-.5*u*Math.cos(v))),x=co+(W*h+J*m),g=ho+(K*h+Q*m+V*u),p=mo+(B*h+H*m+Y*u),M=lo+(k*h+G*m),"n"===oo&&(g-=N,p-=w,M-=T,so+=x-=q,eo+=l-=E,i=Math.sin(so),d=Math.cos(so),so>=.2?(no+=p-=d*(M/=i),ao+=M,io+=g):(a=i*(c=Math.sin(ao)),n=i*(r=Math.cos(ao)),a+=M*r+x*d*c,n+=-M*c+x*d*r,(ao%=e)<0&&"a"===to&&(ao+=e),f=io+no+d*ao,f+=g+p-x*ao*i,z=ao,(ao=Math.atan2(a,n))<0&&"a"===to&&(ao+=e),Math.abs(z-ao)>t&&(ao<z?ao+=e:ao-=e),no=f-(io+=g)-d*ao)),{ep:eo,inclp:so,nodep:ao,argpp:no,mp:io}}function b(o){var t=(o-2451545)/36525,a=-62e-7*t*t*t+.093104*t*t+3164400184.812866*t+67310.54841;return(a=a*s/240%e)<0&&(a+=e),a}function y(o,t,e,s,a,n,d){return o instanceof Date?b(z(o)):b(void 0!==t?z(o,t,e,s,a,n,d):o)}function O(s,a){var n,c,m,l,x,g,u,f,z,b,y,O,E,w,T,q,N,R,_,C,D,j,A,F,L,I;s.t=a,s.error=o.None;var S=s.mo+s.mdot*s.t,P=s.argpo+s.argpdot*s.t,U=s.nodeo+s.nodedot*s.t;f=P,C=S;var Z=s.t*s.t;if(j=U+s.nodecf*Z,q=1-s.cc1*s.t,N=s.bstar*s.cc4*s.t,R=s.t2cof*Z,1!==s.isimp){g=s.omgcof*s.t;var B=1+s.eta*Math.cos(S);C=S+(T=g+s.xmcof*(B*B*B-s.delmo)),f=P-T,O=(y=Z*s.t)*s.t,q=q-s.d2*Z-s.d3*y-s.d4*O,N+=s.bstar*s.cc5*(Math.sin(C)-s.sinmao),R=R+s.t3cof*y+O*(s.t4cof+s.t*s.t5cof)}D=s.no;var H=s.ecco;if(_=s.inclo,"d"===s.method){E=s.t;var Y=function(o){var t,s,a,n,d,i,r,c,h=o.irez,m=o.d2201,l=o.d2211,p=o.d3210,M=o.d3222,x=o.d4410,g=o.d4422,u=o.d5220,f=o.d5232,z=o.d5421,v=o.d5433,b=o.dedt,y=o.del1,O=o.del2,E=o.del3,w=o.didt,T=o.dmdt,q=o.dnodt,N=o.domdt,R=o.argpo,_=o.argpdot,C=o.t,D=o.tc,j=o.gsto,A=o.xfact,F=o.xlamo,L=o.no,I=o.atime,S=o.em,P=o.argpm,U=o.inclm,Z=o.xli,B=o.mm,H=o.xni,Y=o.nodem,k=o.nm,G=.13130908,W=2.8843198,J=.37448087,K=5.7686396,Q=.95240898,V=1.8014998,X=1.050833,$=4.4108898,oo=259200,to=0,eo=0,so=(j+.0043752690880113*D)%e;if(S+=b*C,U+=w*C,P+=N*C,Y+=q*C,B+=T*C,0!==h){(0===I||C*I<=0||Math.abs(C)<Math.abs(I))&&(I=0,H=L,Z=F),t=C>0?720:-720;for(var ao=381;381===ao;)2!==h?(r=y*Math.sin(Z-G)+O*Math.sin(2*(Z-W))+E*Math.sin(3*(Z-J)),d=H+A,i=y*Math.cos(Z-G)+2*O*Math.cos(2*(Z-W))+3*E*Math.cos(3*(Z-J)),i*=d):(a=(c=R+_*I)+c,s=Z+Z,r=m*Math.sin(a+Z-K)+l*Math.sin(Z-K)+p*Math.sin(c+Z-Q)+M*Math.sin(-c+Z-Q)+x*Math.sin(a+s-V)+g*Math.sin(s-V)+u*Math.sin(c+Z-X)+f*Math.sin(-c+Z-X)+z*Math.sin(c+s-$)+v*Math.sin(-c+s-$),d=H+A,i=m*Math.cos(a+Z-K)+l*Math.cos(Z-K)+p*Math.cos(c+Z-Q)+M*Math.cos(-c+Z-Q)+u*Math.cos(c+Z-X)+f*Math.cos(-c+Z-X)+2*(x*Math.cos(a+s-V)+g*Math.cos(s-V)+z*Math.cos(c+s-$)+v*Math.cos(-c+s-$)),i*=d),Math.abs(C-I)>=720?ao=381:(eo=C-I,ao=0),381===ao&&(Z+=d*t+r*oo,H+=r*t+i*oo,I+=t);k=H+r*eo+i*eo*eo*.5,n=Z+d*eo+r*eo*eo*.5,1!==h?(B=n-2*Y+2*so,to=k-L):(B=n-Y-P+so,to=k-L),k=L+to}return{atime:I,em:S,argpm:P,inclm:U,xli:Z,mm:B,xni:H,nodem:Y,dndt:to,nm:k}}({irez:s.irez,d2201:s.d2201,d2211:s.d2211,d3210:s.d3210,d3222:s.d3222,d4410:s.d4410,d4422:s.d4422,d5220:s.d5220,d5232:s.d5232,d5421:s.d5421,d5433:s.d5433,dedt:s.dedt,del1:s.del1,del2:s.del2,del3:s.del3,didt:s.didt,dmdt:s.dmdt,dnodt:s.dnodt,domdt:s.domdt,argpo:s.argpo,argpdot:s.argpdot,t:s.t,tc:E,gsto:s.gsto,xfact:s.xfact,xlamo:s.xlamo,no:s.no,atime:s.atime,em:H,argpm:f,inclm:_,xli:s.xli,mm:C,xni:s.xni,nodem:j,nm:D});H=Y.em,f=Y.argpm,_=Y.inclm,C=Y.mm,j=Y.nodem,D=Y.nm}if(D<=0)return s.error=o.MeanMotionBelowZero,null;var k=Math.pow(i/D,M)*q*q;if(D=i/Math.pow(k,1.5),(H-=N)>=1||H<-.001)return s.error=o.MeanEccentricityOutOfRange,null;H<1e-6&&(H=1e-6),F=(C+=s.no*R)+f+j;var G={am:k,em:H,im:_,Om:j%=e,om:f%=e,mm:C=((F%=e)-f-j)%e,nm:D},W=H;if(A=_,z=f,I=j,L=C,l=Math.sin(_),m=Math.cos(_),"d"===s.method){var J=v(s,{inclo:s.inclo,init:"n",ep:W,inclp:A,nodep:I,argpp:z,mp:L,opsmode:s.operationmode});if(W=J.ep,I=J.nodep,z=J.argpp,L=J.mp,(A=J.inclp)<0&&(A=-A,I+=t,z-=t),W<0||W>1)return s.error=o.PerturbedEccentricityOutOfRange,null}"d"===s.method&&(l=Math.sin(A),m=Math.cos(A),s.aycof=-.5*p*l,Math.abs(m+1)>15e-13?s.xlcof=-.25*p*l*(3+5*m)/(1+m):s.xlcof=-.25*p*l*(3+5*m)/15e-13);var K=W*Math.cos(z);T=1/(k*(1-W*W));var Q=W*Math.sin(z)+T*s.aycof,V=(L+z+I+T*s.xlcof*K-I)%e;u=V,w=9999.9;for(var X=1;Math.abs(w)>=1e-12&&X<=10;)c=Math.sin(u),w=(V-Q*(n=Math.cos(u))+K*c-u)/(w=1-n*K-c*Q),Math.abs(w)>=.95&&(w=w>0?.95:-.95),u+=w,X+=1;var $=K*n+Q*c,oo=K*c-Q*n,to=K*K+Q*Q,eo=k*(1-to);if(eo<0)return s.error=o.SemiLatusRectumBelowZero,null;var so=k*(1-$),ao=Math.sqrt(k)*oo/so,no=Math.sqrt(eo)/so,io=Math.sqrt(1-to),ro=k/so*(c-Q-K*(T=oo/(1+io))),co=k/so*(n-K+Q*T);b=Math.atan2(ro,co);var ho=(co+co)*ro,mo=1-2*ro*ro,lo=.5*h*(T=1/eo),po=lo*T;"d"===s.method&&(x=m*m,s.con41=3*x-1,s.x1mth2=1-x,s.x7thm1=7*x-1);var Mo=so*(1-1.5*po*io*s.con41)+.5*lo*s.x1mth2*mo;if(Mo<1)return s.error=o.Decayed,null;b-=.25*po*s.x7thm1*ho;var xo=I+1.5*po*m*ho,go=A+1.5*po*m*l*mo,uo=ao-D*lo*s.x1mth2*ho/i,fo=no+D*lo*(s.x1mth2*mo+1.5*s.con41)/i,zo=Math.sin(b),vo=Math.cos(b),bo=Math.sin(xo),yo=Math.cos(xo),Oo=Math.sin(go),Eo=Math.cos(go),wo=-bo*Eo,To=yo*Eo,qo=wo*zo+yo*vo,No=To*zo+bo*vo,Ro=Oo*zo;return{position:{x:Mo*qo*d,y:Mo*No*d,z:Mo*Ro*d},velocity:{x:(uo*qo+fo*(wo*vo-yo*zo))*r,y:(uo*No+fo*(To*vo-bo*zo))*r,z:(uo*Ro+fo*(Oo*vo))*r},meanElements:G}}function E(o,s){var a,n,r,m,x,g,u,f,z,b,E,w,T,q,N,R,_,C,D,j,A,F,L,I,S,P,U,Z,B,H,Y,k,G,W,J,K,Q,V,X,$,oo,to,eo,so,ao,no,io,ro,co,ho,mo,lo,po=s.opsmode,Mo=s.satn,xo=s.epoch,go=s.xbstar,uo=s.xecco,fo=s.xargpo,zo=s.xinclo,vo=s.xmo,bo=s.xno,yo=s.xnodeo,Oo=o;Oo.isimp=0,Oo.method="n",Oo.aycof=0,Oo.con41=0,Oo.cc1=0,Oo.cc4=0,Oo.cc5=0,Oo.d2=0,Oo.d3=0,Oo.d4=0,Oo.delmo=0,Oo.eta=0,Oo.argpdot=0,Oo.omgcof=0,Oo.sinmao=0,Oo.t=0,Oo.t2cof=0,Oo.t3cof=0,Oo.t4cof=0,Oo.t5cof=0,Oo.x1mth2=0,Oo.x7thm1=0,Oo.mdot=0,Oo.nodedot=0,Oo.xlcof=0,Oo.xmcof=0,Oo.nodecf=0,Oo.irez=0,Oo.d2201=0,Oo.d2211=0,Oo.d3210=0,Oo.d3222=0,Oo.d4410=0,Oo.d4422=0,Oo.d5220=0,Oo.d5232=0,Oo.d5421=0,Oo.d5433=0,Oo.dedt=0,Oo.del1=0,Oo.del2=0,Oo.del3=0,Oo.didt=0,Oo.dmdt=0,Oo.dnodt=0,Oo.domdt=0,Oo.e3=0,Oo.ee2=0,Oo.peo=0,Oo.pgho=0,Oo.pho=0,Oo.pinco=0,Oo.plo=0,Oo.se2=0,Oo.se3=0,Oo.sgh2=0,Oo.sgh3=0,Oo.sgh4=0,Oo.sh2=0,Oo.sh3=0,Oo.si2=0,Oo.si3=0,Oo.sl2=0,Oo.sl3=0,Oo.sl4=0,Oo.gsto=0,Oo.xfact=0,Oo.xgh2=0,Oo.xgh3=0,Oo.xgh4=0,Oo.xh2=0,Oo.xh3=0,Oo.xi2=0,Oo.xi3=0,Oo.xl2=0,Oo.xl3=0,Oo.xl4=0,Oo.xlamo=0,Oo.zmol=0,Oo.zmos=0,Oo.atime=0,Oo.xli=0,Oo.xni=0,Oo.bstar=go,Oo.ecco=uo,Oo.argpo=fo,Oo.inclo=zo,Oo.mo=vo,Oo.no=bo,Oo.nodeo=yo,Oo.operationmode=po;var Eo=78/d+1;Oo.init="y",Oo.t=0;var wo=function(o){var t=o.ecco,s=o.epoch,a=o.inclo,n=o.opsmode,d=o.no,r=t*t,c=1-r,m=Math.sqrt(c),l=Math.cos(a),p=l*l,x=Math.pow(i/d,M),g=.75*h*(3*p-1)/(m*c),u=g/(x*x),f=x*(1-u*u-u*(1/3+134*u*u/81));d/=1+(u=g/(f*f));var z,v=Math.pow(i/d,M),b=Math.sin(a),O=v*c,E=1-5*p,w=-E-p-p,T=1/v,q=O*O,N=v*(1-t);if("a"===n){var R=s-7305,_=Math.floor(R+1e-8),C=.017202791694070362;(z=(1.7321343856509375+C*_+(C+e)*(R-_)+R*R*5075514194322695e-30)%e)<0&&(z+=e)}else z=y(s+2433281.5);return{no:d,method:"n",ainv:T,ao:v,con41:w,con42:E,cosio:l,cosio2:p,eccsq:r,omeosq:c,posq:q,rp:N,rteosq:m,sinio:b,gsto:z}}({satn:Mo,ecco:Oo.ecco,epoch:xo,inclo:Oo.inclo,no:Oo.no,method:Oo.method,opsmode:Oo.operationmode}),To=wo.ao,qo=wo.con42,No=wo.cosio,Ro=wo.cosio2,_o=wo.eccsq,Co=wo.omeosq,Do=wo.posq,jo=wo.rp,Ao=wo.rteosq,Fo=wo.sinio;if(Oo.no=wo.no,Oo.con41=wo.con41,Oo.gsto=wo.gsto,Oo.a=Math.pow(Oo.no*c,-2/3),Oo.alta=Oo.a*(1+Oo.ecco)-1,Oo.altp=Oo.a*(1-Oo.ecco)-1,Oo.error=0,Co>=0||Oo.no>=0){if(Oo.isimp=0,jo<1.034492841559484&&(Oo.isimp=1),I=Eo,C=1.880279159015271e-9,(N=(jo-1)*d)<156){I=N-78,N<98&&(I=20);var Lo=(120-I)/d;C=Lo*Lo*Lo*Lo,I=I/d+1}R=1/Do,to=1/(To-I),Oo.eta=To*Oo.ecco*to,w=Oo.eta*Oo.eta,E=Oo.ecco*Oo.eta,_=Math.abs(1-w),m=(u=(g=C*Math.pow(to,4))/Math.pow(_,3.5))*Oo.no*(To*(1+1.5*w+E*(4+w))+.375*h*to/_*Oo.con41*(8+3*w*(8+w))),Oo.cc1=Oo.bstar*m,x=0,Oo.ecco>1e-4&&(x=-2*g*to*p*Oo.no*Fo/Oo.ecco),Oo.x1mth2=1-Ro,Oo.cc4=2*Oo.no*u*To*Co*(Oo.eta*(2+.5*w)+Oo.ecco*(.5+2*w)-h*to/(To*_)*(-3*Oo.con41*(1-2*E+w*(1.5-.5*E))+.75*Oo.x1mth2*(2*w-E*(1+w))*Math.cos(2*Oo.argpo))),Oo.cc5=2*u*To*Co*(1+2.75*(w+E)+E*w),f=Ro*Ro,$=.5*(X=1.5*h*R*Oo.no)*h*R,oo=-.46875*l*R*R*Oo.no,Oo.mdot=Oo.no+.5*X*Ao*Oo.con41+.0625*$*Ao*(13-78*Ro+137*f),Oo.argpdot=-.5*X*qo+.0625*$*(7-114*Ro+395*f)+oo*(3-36*Ro+49*f),so=-X*No,Oo.nodedot=so+(.5*$*(4-19*Ro)+2*oo*(3-7*Ro))*No,eo=Oo.argpdot+Oo.nodedot,Oo.omgcof=Oo.bstar*x*Math.cos(Oo.argpo),Oo.xmcof=0,Oo.ecco>1e-4&&(Oo.xmcof=-M*g*Oo.bstar/E),Oo.nodecf=3.5*Co*so*Oo.cc1,Oo.t2cof=1.5*Oo.cc1,Math.abs(No+1)>15e-13?Oo.xlcof=-.25*p*Fo*(3+5*No)/(1+No):Oo.xlcof=-.25*p*Fo*(3+5*No)/15e-13,Oo.aycof=-.5*p*Fo;var Io=1+Oo.eta*Math.cos(Oo.mo);if(Oo.delmo=Io*Io*Io,Oo.sinmao=Math.sin(Oo.mo),Oo.x7thm1=7*Ro-1,2*t/Oo.no>=225){Oo.method="d",Oo.isimp=1,T=Oo.inclo;var So=function(o){var t,s,a,n,d,i,r,c,h,m,l,p,M,x,g,u,f,z,v,b,y,O,E,w,T,q,N,R,_,C,D,j,A,F,L,I,S,P,U,Z,B,H,Y,k,G,W,J,K,Q,V,X,$,oo,to,eo,so,ao,no,io,ro,co,ho,mo,lo=o.epoch,po=o.ep,Mo=o.argpp,xo=o.tc,go=o.inclp,uo=o.nodep,fo=.01675,zo=.0549,vo=o.np,bo=po,yo=Math.sin(uo),Oo=Math.cos(uo),Eo=Math.sin(Mo),wo=Math.cos(Mo),To=Math.sin(go),qo=Math.cos(go),No=bo*bo,Ro=1-No,_o=Math.sqrt(Ro),Co=lo+18261.5+xo/1440,Do=(4.523602-.00092422029*Co)%e,jo=Math.sin(Do),Ao=Math.cos(Do),Fo=.91375164-.03568096*Ao,Lo=Math.sqrt(1-Fo*Fo),Io=.089683511*jo/Lo,So=Math.sqrt(1-Io*Io),Po=5.8351514+.001944368*Co,Uo=.39785416*jo/Lo,Zo=So*Ao+.91744867*Io*jo;Uo=Math.atan2(Uo,Zo),Uo+=Po-Do;var Bo=Math.cos(Uo),Ho=Math.sin(Uo);b=.1945905,y=-.98088458,w=.91744867,T=.39785416,O=Oo,E=yo,l=29864797e-13;for(var Yo=1/vo,ko=0;ko<2;)eo=-6*(t=b*O+y*w*E)*(d=-To*(r=-b*E+y*w*O)+qo*(c=y*T))+No*(-24*(p=t*wo+(s=qo*r+To*c)*Eo)*(z=d*wo)-6*(x=-t*Eo+s*wo)*(u=d*Eo)),so=-6*(t*(i=-To*(h=y*E+b*w*O)+qo*(m=b*T))+(a=-y*O+b*w*E)*d)+No*(-24*((M=a*wo+(n=qo*h+To*m)*Eo)*z+p*(v=i*wo))+-6*(x*(f=i*Eo)+(g=-a*Eo+n*wo)*u)),ao=-6*a*i+No*(-24*M*v-6*g*f),no=6*s*d+No*(24*p*u-6*x*z),io=6*(n*d+s*i)+No*(24*(M*u+p*f)-6*(g*z+x*v)),ro=6*n*i+No*(24*M*f-6*g*v),$=($=3*(t*t+s*s)+(co=12*p*p-3*x*x)*No)+$+Ro*co,oo=(oo=6*(t*a+s*n)+(ho=24*p*M-6*x*g)*No)+oo+Ro*ho,to=(to=3*(a*a+n*n)+(mo=12*M*M-3*g*g)*No)+to+Ro*mo,W=-.5*(J=l*Yo)/_o,G=-15*bo*(K=J*_o),Q=p*x+M*g,V=M*x+p*g,X=M*g-p*x,1===(ko+=1)&&(q=G,N=W,R=J,_=K,C=Q,D=V,j=X,A=$,F=oo,L=to,I=eo,S=so,P=ao,U=no,Z=io,B=ro,H=co,Y=ho,k=mo,b=Bo,y=Ho,w=Fo,T=Lo,O=So*Oo+Io*yo,E=yo*So-Oo*Io,l=4.7968065e-7);return{snodm:yo,cnodm:Oo,sinim:To,cosim:qo,sinomm:Eo,cosomm:wo,day:Co,e3:2*G*X,ee2:2*G*V,em:bo,emsq:No,gam:Po,peo:0,pgho:0,pho:0,pinco:0,plo:0,rtemsq:_o,se2:2*q*D,se3:2*q*j,sgh2:2*_*Y,sgh3:2*_*(k-H),sgh4:-18*_*fo,sh2:-2*N*Z,sh3:-2*N*(B-U),si2:2*N*S,si3:2*N*(P-I),sl2:-2*R*F,sl3:-2*R*(L-A),sl4:-2*R*(-21-9*No)*fo,s1:G,s2:W,s3:J,s4:K,s5:Q,s6:V,s7:X,ss1:q,ss2:N,ss3:R,ss4:_,ss5:C,ss6:D,ss7:j,sz1:A,sz2:F,sz3:L,sz11:I,sz12:S,sz13:P,sz21:U,sz22:Z,sz23:B,sz31:H,sz32:Y,sz33:k,xgh2:2*K*ho,xgh3:2*K*(mo-co),xgh4:-18*K*zo,xh2:-2*W*io,xh3:-2*W*(ro-no),xi2:2*W*so,xi3:2*W*(ao-eo),xl2:-2*J*oo,xl3:-2*J*(to-$),xl4:-2*J*(-21-9*No)*zo,nm:vo,z1:$,z2:oo,z3:to,z11:eo,z12:so,z13:ao,z21:no,z22:io,z23:ro,z31:co,z32:ho,z33:mo,zmol:(.2299715*Co-Po+4.7199672)%e,zmos:(6.2565837+.017201977*Co)%e}}({epoch:xo,ep:Oo.ecco,argpp:Oo.argpo,tc:0,inclp:Oo.inclo,nodep:Oo.nodeo,np:Oo.no,e3:Oo.e3,ee2:Oo.ee2,peo:Oo.peo,pgho:Oo.pgho,pho:Oo.pho,pinco:Oo.pinco,plo:Oo.plo,se2:Oo.se2,se3:Oo.se3,sgh2:Oo.sgh2,sgh3:Oo.sgh3,sgh4:Oo.sgh4,sh2:Oo.sh2,sh3:Oo.sh3,si2:Oo.si2,si3:Oo.si3,sl2:Oo.sl2,sl3:Oo.sl3,sl4:Oo.sl4,xgh2:Oo.xgh2,xgh3:Oo.xgh3,xgh4:Oo.xgh4,xh2:Oo.xh2,xh3:Oo.xh3,xi2:Oo.xi2,xi3:Oo.xi3,xl2:Oo.xl2,xl3:Oo.xl3,xl4:Oo.xl4,zmol:Oo.zmol,zmos:Oo.zmos});Oo.e3=So.e3,Oo.ee2=So.ee2,Oo.peo=So.peo,Oo.pgho=So.pgho,Oo.pho=So.pho,Oo.pinco=So.pinco,Oo.plo=So.plo,Oo.se2=So.se2,Oo.se3=So.se3,Oo.sgh2=So.sgh2,Oo.sgh3=So.sgh3,Oo.sgh4=So.sgh4,Oo.sh2=So.sh2,Oo.sh3=So.sh3,Oo.si2=So.si2,Oo.si3=So.si3,Oo.sl2=So.sl2,Oo.sl3=So.sl3,Oo.sl4=So.sl4,n=So.sinim,a=So.cosim,z=So.em,b=So.emsq,D=So.s1,j=So.s2,A=So.s3,F=So.s4,L=So.s5,S=So.ss1,P=So.ss2,U=So.ss3,Z=So.ss4,B=So.ss5,H=So.sz1,Y=So.sz3,k=So.sz11,G=So.sz13,W=So.sz21,J=So.sz23,K=So.sz31,Q=So.sz33,Oo.xgh2=So.xgh2,Oo.xgh3=So.xgh3,Oo.xgh4=So.xgh4,Oo.xh2=So.xh2,Oo.xh3=So.xh3,Oo.xi2=So.xi2,Oo.xi3=So.xi3,Oo.xl2=So.xl2,Oo.xl3=So.xl3,Oo.xl4=So.xl4,Oo.zmol=So.zmol,Oo.zmos=So.zmos,q=So.nm,ao=So.z1,no=So.z3,io=So.z11,ro=So.z13,co=So.z21,ho=So.z23,mo=So.z31,lo=So.z33;var Po=v(Oo,{inclo:T,init:Oo.init,ep:Oo.ecco,inclp:Oo.inclo,nodep:Oo.nodeo,argpp:Oo.argpo,mp:Oo.mo,opsmode:Oo.operationmode});Oo.ecco=Po.ep,Oo.inclo=Po.inclp,Oo.nodeo=Po.nodep,Oo.argpo=Po.argpp,Oo.mo=Po.mp;var Uo=function(o){var s,a,n,d,r,c,h,m,l,p,x,g,u,f,z,v,b,y=o.cosim,O=o.argpo,E=o.s1,w=o.s2,T=o.s3,q=o.s4,N=o.s5,R=o.sinim,_=o.ss1,C=o.ss2,D=o.ss3,j=o.ss4,A=o.ss5,F=o.sz1,L=o.sz3,I=o.sz11,S=o.sz13,P=o.sz21,U=o.sz23,Z=o.sz31,B=o.sz33,H=o.t,Y=o.tc,k=o.gsto,G=o.mo,W=o.mdot,J=o.no,K=o.nodeo,Q=o.nodedot,V=o.xpidot,X=o.z1,$=o.z3,oo=o.z11,to=o.z13,eo=o.z21,so=o.z23,ao=o.z31,no=o.z33,io=o.ecco,ro=o.eccsq,co=o.emsq,ho=o.em,mo=o.argpm,lo=o.inclm,po=o.mm,Mo=o.nm,xo=o.nodem,go=o.irez,uo=o.atime,fo=o.d2201,zo=o.d2211,vo=o.d3210,bo=o.d3222,yo=o.d4410,Oo=o.d4422,Eo=o.d5220,wo=o.d5232,To=o.d5421,qo=o.d5433,No=o.dedt,Ro=o.didt,_o=o.dmdt,Co=o.dnodt,Do=o.domdt,jo=o.del1,Ao=o.del2,Fo=o.del3,Lo=o.xfact,Io=o.xlamo,So=o.xli,Po=o.xni,Uo=.0043752690880113,Zo=.00015835218,Bo=119459e-10;go=0,Mo<.0052359877&&Mo>.0034906585&&(go=1),Mo>=.00826&&Mo<=.00924&&ho>=.5&&(go=2);var Ho=-Bo*C*(P+U);(lo<.052359877||lo>t-.052359877)&&(Ho=0),0!==R&&(Ho/=R);var Yo=-Zo*w*(eo+so);(lo<.052359877||lo>t-.052359877)&&(Yo=0),Do=j*Bo*(Z+B-6)-y*Ho+q*Zo*(ao+no-6),Co=Ho,0!==R&&(Do-=y/R*Yo,Co+=Yo/R);var ko=(k+Y*Uo)%e;if(ho+=(No=_*Bo*A+E*Zo*N)*H,lo+=(Ro=C*Bo*(I+S)+w*Zo*(oo+to))*H,mo+=Do*H,xo+=Co*H,po+=(_o=-Bo*D*(F+L-14-6*co)-Zo*T*(X+$-14-6*co))*H,0!==go){if(z=Math.pow(Mo/i,M),2===go){var Go=ho,Wo=co;b=(ho=io)*(co=ro),ho<=.65?(n=3.616-13.247*ho+16.29*co,d=117.39*ho-19.302-228.419*co+156.591*b,r=109.7927*ho-18.9068-214.6334*co+146.5816*b,c=242.694*ho-41.122-471.094*co+313.953*b,h=841.88*ho-146.407-1629.014*co+1083.435*b,m=3017.977*ho-532.114-5740.032*co+3708.276*b):(n=331.819*ho-72.099-508.738*co+266.724*b,d=1582.851*ho-346.844-2415.925*co+1246.113*b,r=1554.908*ho-342.585-2366.899*co+1215.972*b,c=4758.686*ho-1052.797-7193.992*co+3651.957*b,h=16178.11*ho-3581.69-24462.77*co+12422.52*b,m=ho>.715?29936.92*ho-5149.66-54087.36*co+31324.56*b:1464.74-4664.75*ho+3763.64*co),ho<.7?(x=4988.61*ho-919.2277-9064.77*co+5542.21*b,l=4568.6173*ho-822.71072-8491.4146*co+5337.524*b,p=4690.25*ho-853.666-8624.77*co+5341.4*b):(x=161616.52*ho-37995.78-229838.2*co+109377.94*b,l=218913.95*ho-51752.104-309468.16*co+146349.42*b,p=170470.89*ho-40023.88-242699.48*co+115605.82*b),fo=(u=17891679e-13*(f=Mo*Mo*3*(z*z)))*(s=.75*(1+2*y+(v=y*y)))*(-.306-.44*(ho-.64)),zo=u*(1.5*(g=R*R))*n,vo=(u=3.7393792e-7*(f*=z))*(1.875*R*(1-2*y-3*v))*d,bo=u*(-1.875*R*(1+2*y-3*v))*r,yo=(u=2*(f*=z)*7.3636953e-9)*(35*g*s)*c,Oo=u*(39.375*g*g)*h,Eo=(u=1.1428639e-7*(f*=z))*(9.84375*R*(g*(1-2*y-5*v)+.33333333*(4*y-2+6*v)))*m,wo=u*(R*(4.92187512*g*(-2-4*y+10*v)+6.56250012*(1+2*y-3*v)))*p,To=(u=2*f*2.1765803e-9)*(29.53125*R*(2-8*y+v*(8*y-12+10*v)))*l,qo=u*(29.53125*R*(-2-8*y+v*(12+8*y-10*v)))*x,Io=(G+K+K-(ko+ko))%e,Lo=W+_o+2*(Q+Co-Uo)-J,ho=Go,co=Wo}1===go&&(a=1+y,Ao=2*(jo=3*Mo*Mo*z*z)*(s=.75*(1+y)*(1+y))*(1+co*(.8125*co-2.5))*17891679e-13,Fo=3*jo*(a*=1.875*a*a)*(1+co*(6.60937*co-6))*2.2123015e-7*z,jo=jo*(.9375*R*R*(1+3*y)-.75*(1+y))*(d=1+2*co)*21460748e-13*z,Io=(G+K+O-ko)%e,Lo=W+V+_o+Do+Co-(J+Uo)),So=Io,Po=J,uo=0,Mo=J+0}return{em:ho,argpm:mo,inclm:lo,mm:po,nm:Mo,nodem:xo,irez:go,atime:uo,d2201:fo,d2211:zo,d3210:vo,d3222:bo,d4410:yo,d4422:Oo,d5220:Eo,d5232:wo,d5421:To,d5433:qo,dedt:No,didt:Ro,dmdt:_o,dndt:0,dnodt:Co,domdt:Do,del1:jo,del2:Ao,del3:Fo,xfact:Lo,xlamo:Io,xli:So,xni:Po}}({cosim:a,emsq:b,argpo:Oo.argpo,s1:D,s2:j,s3:A,s4:F,s5:L,sinim:n,ss1:S,ss2:P,ss3:U,ss4:Z,ss5:B,sz1:H,sz3:Y,sz11:k,sz13:G,sz21:W,sz23:J,sz31:K,sz33:Q,t:Oo.t,tc:0,gsto:Oo.gsto,mo:Oo.mo,mdot:Oo.mdot,no:Oo.no,nodeo:Oo.nodeo,nodedot:Oo.nodedot,xpidot:eo,z1:ao,z3:no,z11:io,z13:ro,z21:co,z23:ho,z31:mo,z33:lo,ecco:Oo.ecco,eccsq:_o,em:z,argpm:0,inclm:T,mm:0,nm:q,nodem:0,irez:Oo.irez,atime:Oo.atime,d2201:Oo.d2201,d2211:Oo.d2211,d3210:Oo.d3210,d3222:Oo.d3222,d4410:Oo.d4410,d4422:Oo.d4422,d5220:Oo.d5220,d5232:Oo.d5232,d5421:Oo.d5421,d5433:Oo.d5433,dedt:Oo.dedt,didt:Oo.didt,dmdt:Oo.dmdt,dnodt:Oo.dnodt,domdt:Oo.domdt,del1:Oo.del1,del2:Oo.del2,del3:Oo.del3,xfact:Oo.xfact,xlamo:Oo.xlamo,xli:Oo.xli,xni:Oo.xni});Oo.irez=Uo.irez,Oo.atime=Uo.atime,Oo.d2201=Uo.d2201,Oo.d2211=Uo.d2211,Oo.d3210=Uo.d3210,Oo.d3222=Uo.d3222,Oo.d4410=Uo.d4410,Oo.d4422=Uo.d4422,Oo.d5220=Uo.d5220,Oo.d5232=Uo.d5232,Oo.d5421=Uo.d5421,Oo.d5433=Uo.d5433,Oo.dedt=Uo.dedt,Oo.didt=Uo.didt,Oo.dmdt=Uo.dmdt,Oo.dnodt=Uo.dnodt,Oo.domdt=Uo.domdt,Oo.del1=Uo.del1,Oo.del2=Uo.del2,Oo.del3=Uo.del3,Oo.xfact=Uo.xfact,Oo.xlamo=Uo.xlamo,Oo.xli=Uo.xli,Oo.xni=Uo.xni}1!==Oo.isimp&&(r=Oo.cc1*Oo.cc1,Oo.d2=4*To*to*r,V=Oo.d2*to*Oo.cc1/3,Oo.d3=(17*To+I)*V,Oo.d4=.5*V*To*to*(221*To+31*I)*Oo.cc1,Oo.t3cof=Oo.d2+2*r,Oo.t4cof=.25*(3*Oo.d3+Oo.cc1*(12*Oo.d2+10*r)),Oo.t5cof=.2*(3*Oo.d4+12*Oo.cc1*Oo.d3+6*Oo.d2*Oo.d2+15*r*(2*Oo.d2+r)))}O(Oo,0),Oo.init="n"}!function(o){o[o.None=0]="None",o[o.MeanEccentricityOutOfRange=1]="MeanEccentricityOutOfRange",o[o.MeanMotionBelowZero=2]="MeanMotionBelowZero",o[o.PerturbedEccentricityOutOfRange=3]="PerturbedEccentricityOutOfRange",o[o.SemiLatusRectumBelowZero=4]="SemiLatusRectumBelowZero",o[o.Decayed=6]="Decayed"}(o||(o={}));var w=Object.freeze({__proto__:null}),T=7292115e-11;function q(o){return o*a}function N(o){return o*s}function R(o){var t=o.longitude,e=o.latitude,s=o.height,a=6378.137,n=(a-6356.7523142)/a,d=2*n-n*n,i=a/Math.sqrt(1-d*(Math.sin(e)*Math.sin(e)));return{x:(i+s)*Math.cos(e)*Math.cos(t),y:(i+s)*Math.cos(e)*Math.sin(t),z:(i*(1-d)+s)*Math.sin(e)}}var _=Object.assign(Object.assign({constants:g,propagate:function(o){for(var t=arguments.length,e=new Array(t>1?t-1:0),s=1;s<t;s++)e[s-1]=arguments[s];return O(o,1440*(z.apply(void 0,e)-o.jdsatepoch))},sgp4:O,twoline2satrec:function(o,t){var e=o.substring(2,7),a=parseInt(o.substring(18,20),10),n=parseFloat(o.substring(20,32)),d=parseFloat(o.substring(33,43)),i=parseFloat("".concat(o.substring(44,45),".").concat(o.substring(45,50),"E").concat(o.substring(50,52))),r=parseFloat("".concat(o.substring(53,54),".").concat(o.substring(54,59),"E").concat(o.substring(59,61))),c=parseFloat(t.substring(8,16))*s,h=parseFloat(t.substring(17,25))*s,m=parseFloat(".".concat(t.substring(26,33))),l=parseFloat(t.substring(34,42))*s,p=parseFloat(t.substring(43,51))*s,M=parseFloat(t.substring(52,63))/x,g=a<57?a+2e3:a+1900,f=u(g,n),v={error:0,satnum:e,epochyr:a,epochdays:n,ndot:d,nddot:i,bstar:r,inclo:c,nodeo:h,ecco:m,argpo:l,mo:p,no:M,jdsatepoch:z(g,f.mon,f.day,f.hr,f.minute,f.sec)};return E(v,{opsmode:"i",satn:v.satnum,epoch:v.jdsatepoch-2433281.5,xbstar:v.bstar,xecco:v.ecco,xargpo:v.argpo,xinclo:v.inclo,xmo:v.mo,xno:v.no,xnodeo:v.nodeo}),v},json2satrec:function(o){var t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:"i",e=o.NORAD_CAT_ID.toString(),a=new Date(o.EPOCH.endsWith("Z")?o.EPOCH:o.EPOCH+"Z"),n=a.getUTCFullYear(),d=Number(n.toString().slice(-2)),i=(a.valueOf()-new Date(Date.UTC(n,0,1,0,0,0)).valueOf())/864e5+1,r=Number(o.MEAN_MOTION_DOT),c=Number(o.MEAN_MOTION_DDOT),h=Number(o.BSTAR),m=Number(o.INCLINATION)*s,l=Number(o.RA_OF_ASC_NODE)*s,p=Number(o.ECCENTRICITY),M=Number(o.ARG_OF_PERICENTER)*s,g=Number(o.MEAN_ANOMALY)*s,f=Number(o.MEAN_MOTION)/x,v=u(n,i),b={error:0,satnum:e,epochyr:d,epochdays:i,ndot:r,nddot:c,bstar:h,inclo:m,nodeo:l,ecco:p,argpo:M,mo:g,no:f,jdsatepoch:z(n,v.mon,v.day,v.hr,v.minute,v.sec)};return E(b,{opsmode:t,satn:b.satnum,epoch:b.jdsatepoch-2433281.5,xbstar:b.bstar,xecco:b.ecco,xargpo:b.argpo,xinclo:b.inclo,xmo:b.mo,xno:b.no,xnodeo:b.nodeo}),b},gstime:y,jday:z,invjday:function(o,t){var e=o-2415019.5,s=e/365.25,a=1900+Math.floor(s),n=Math.floor(.25*(a-1901)),d=e-(365*(a-1900)+n)+1e-11;d<1&&(d=e-(365*((a-=1)-1900)+(n=Math.floor(.25*(a-1901)))));var i=u(a,d),r=i.mon,c=i.day,h=i.hr,m=i.minute,l=i.sec-864e-9;return t?[a,r,c,h,m,Math.floor(l)]:new Date(Date.UTC(a,r-1,c,h,m,Math.floor(l)))},dopplerFactor:function(o,t,e){var s=t.x-o.x,a=t.y-o.y,n=t.z-o.z,d=Math.sqrt(Math.pow(s,2)+Math.pow(a,2)+Math.pow(n,2));return 1-(s*(e.x+T*o.y)+a*(e.y-T*o.x)+n*e.z)/d/299792.458},radiansToDegrees:q,degreesToRadians:N,degreesLat:function(o){if(o<-t/2||o>t/2)throw new RangeError("Latitude radians must be in range [-pi/2; pi/2].");return q(o)},degreesLong:function(o){if(o<-t||o>t)throw new RangeError("Longitude radians must be in range [-pi; pi].");return q(o)},radiansLat:function(o){if(o<-90||o>90)throw new RangeError("Latitude degrees must be in range [-90; 90].");return N(o)},radiansLong:function(o){if(o<-180||o>180)throw new RangeError("Longitude degrees must be in range [-180; 180].");return N(o)},geodeticToEcf:R,eciToGeodetic:function(o,s){for(var a=6378.137,n=Math.sqrt(o.x*o.x+o.y*o.y),d=(a-6356.7523142)/a,i=2*d-d*d,r=Math.atan2(o.y,o.x)-s;r<-t;)r+=e;for(;r>t;)r-=e;for(var c,h=0,m=Math.atan2(o.z,Math.sqrt(o.x*o.x+o.y*o.y));h++<20;)c=1/Math.sqrt(1-i*(Math.sin(m)*Math.sin(m))),m=Math.atan2(o.z+a*c*i*Math.sin(m),n);return{longitude:r,latitude:m,height:n/Math.cos(m)-a*c}},eciToEcf:function(o,t){return{x:o.x*Math.cos(t)+o.y*Math.sin(t),y:o.x*-Math.sin(t)+o.y*Math.cos(t),z:o.z}},ecfToEci:function(o,t){return{x:o.x*Math.cos(t)-o.y*Math.sin(t),y:o.x*Math.sin(t)+o.y*Math.cos(t),z:o.z}},ecfToLookAngles:function(o,e){var s,a,n,d,i,r,c=function(o,t){var e=o.longitude,s=o.latitude,a=R(o),n=t.x-a.x,d=t.y-a.y,i=t.z-a.z;return{topS:Math.sin(s)*Math.cos(e)*n+Math.sin(s)*Math.sin(e)*d-Math.cos(s)*i,topE:-Math.sin(e)*n+Math.cos(e)*d,topZ:Math.cos(s)*Math.cos(e)*n+Math.cos(s)*Math.sin(e)*d+Math.sin(s)*i}}(o,e);return a=(s=c).topS,n=s.topE,d=s.topZ,i=Math.sqrt(a*a+n*n+d*d),r=Math.asin(d/i),{azimuth:Math.atan2(-n,a)+t,elevation:r,rangeSat:i}},sunPos:function(o){var a=(o-2451545)/36525,n=a,d=(357.5277233+35999.05034*n*s)%e;d<0&&(d+=e);var i=((280.46+36000.77*a)%360+1.914666471*Math.sin(d)+.019994643*Math.sin(2*d))%360*s,r=(23.439291-.0130042*n)*s,c=1.000140612-.016708617*Math.cos(d)-139589e-9*Math.cos(2*d),h=[c*Math.cos(i),c*Math.cos(r)*Math.sin(i),c*Math.sin(r)*Math.sin(i)],m=Math.atan(Math.cos(r)*Math.tan(i)),l=m;return Math.abs(i-l)>.5*t&&(l+=.5*t*Math.round((i-m)/(.5*t))),{rsun:h,rtasc:l,decl:Math.asin(Math.sin(r)*Math.sin(i))}}},w),{SatRecError:o});return _}));
+
+</script>
+<script>
+// NASA/JPL Horizons · geocentric daily UTC samples, Nov 1 2026 – Jun 1 2027.
+// ICRF RA/Dec (deg), predicted T-mag, range (au), solar elongation (deg).
+const cometSamples=[{"name":"Bok (C/2026 A2)","data":[[301.40738,54.63405,14.0,1.6306,99.1],
+[302.36025,53.99972,14.0,1.6247,99.2],
+[303.30599,53.35535,14.0,1.6192,99.3],
+[304.24443,52.70124,14.0,1.6141,99.3],
+[305.17543,52.03775,14.0,1.6093,99.4],
+[306.09886,51.36524,13.9,1.6049,99.4],
+[307.01461,50.68413,13.9,1.6008,99.5],
+[307.92257,49.99484,13.9,1.5971,99.5],
+[308.82266,49.29781,13.9,1.5938,99.4],
+[309.71479,48.59353,13.9,1.5909,99.4],
+[310.59891,47.88248,13.9,1.5884,99.3],
+[311.47495,47.16517,13.9,1.5863,99.3],
+[312.34289,46.44214,13.9,1.5846,99.2],
+[313.20269,45.71392,13.8,1.5833,99.0],
+[314.05434,44.98107,13.8,1.5824,98.9],
+[314.89782,44.24416,13.8,1.5819,98.7],
+[315.73316,43.50376,13.8,1.5819,98.5],
+[316.56035,42.76046,13.8,1.5822,98.3],
+[317.37943,42.01484,13.8,1.583,98.1],
+[318.19042,41.2675,13.8,1.5842,97.9],
+[318.99337,40.51901,13.8,1.5859,97.6],
+[319.78833,39.76996,13.8,1.5879,97.3],
+[320.57535,39.02094,13.8,1.5904,97.0],
+[321.3545,38.27252,13.8,1.5933,96.6],
+[322.12586,37.52526,13.8,1.5966,96.3],
+[322.88952,36.77973,13.8,1.6003,95.9],
+[323.64557,36.03648,13.8,1.6045,95.5],
+[324.39412,35.29604,13.8,1.6091,95.1],
+[325.13526,34.55895,13.8,1.614,94.7],
+[325.86913,33.82572,13.8,1.6194,94.2],
+[326.59583,33.09687,13.8,1.6252,93.8],
+[327.31547,32.37287,13.8,1.6314,93.3],
+[328.02818,31.6542,13.8,1.6379,92.8],
+[328.73406,30.94131,13.8,1.6449,92.3],
+[329.43323,30.23461,13.8,1.6522,91.8],
+[330.12581,29.53451,13.8,1.6599,91.2],
+[330.8119,28.84139,13.8,1.668,90.7],
+[331.49162,28.1556,13.8,1.6765,90.1],
+[332.16506,27.47747,13.9,1.6852,89.5],
+[332.83235,26.8073,13.9,1.6944,88.9],
+[333.49359,26.14536,13.9,1.7039,88.3],
+[334.14888,25.4919,13.9,1.7137,87.7],
+[334.79832,24.84715,13.9,1.7238,87.1],
+[335.44203,24.21132,13.9,1.7342,86.5],
+[336.08009,23.58456,13.9,1.7449,85.8],
+[336.71262,22.96705,13.9,1.756,85.2],
+[337.33971,22.3589,13.9,1.7673,84.5],
+[337.96147,21.76022,14.0,1.7789,83.9],
+[338.57798,21.17111,14.0,1.7908,83.2],
+[339.18934,20.59162,14.0,1.8029,82.5],
+[339.79566,20.02181,14.0,1.8152,81.8],
+[340.39703,19.4617,14.0,1.8279,81.1],
+[340.99355,18.9113,14.0,1.8407,80.5],
+[341.58532,18.37062,14.0,1.8538,79.8],
+[342.17243,17.83964,14.1,1.8671,79.1],
+[342.75501,17.31835,14.1,1.8806,78.4],
+[343.33314,16.80669,14.1,1.8943,77.6],
+[343.90695,16.30464,14.1,1.9082,76.9],
+[344.47652,15.81213,14.1,1.9222,76.2],
+[345.04197,15.32911,14.1,1.9365,75.5],
+[345.6034,14.85549,14.2,1.9509,74.8],
+[346.16089,14.39121,14.2,1.9654,74.1],
+[346.71454,13.93617,14.2,1.9802,73.4],
+[347.26444,13.49027,14.2,1.995,72.6],
+[347.81068,13.0534,14.2,2.01,71.9],
+[348.35333,12.62545,14.3,2.0251,71.2],
+[348.89249,12.2063,14.3,2.0404,70.5],
+[349.42823,11.79583,14.3,2.0557,69.7],
+[349.96062,11.3939,14.3,2.0711,69.0],
+[350.48973,11.00037,14.3,2.0866,68.3],
+[351.01565,10.61512,14.4,2.1023,67.6],
+[351.53843,10.23799,14.4,2.1179,66.8],
+[352.05814,9.86884,14.4,2.1337,66.1],
+[352.57484,9.50752,14.4,2.1495,65.4],
+[353.0886,9.15387,14.4,2.1654,64.7],
+[353.59948,8.80775,14.5,2.1813,63.9],
+[354.10754,8.46901,14.5,2.1973,63.2],
+[354.61283,8.13748,14.5,2.2133,62.5],
+[355.11541,7.81302,14.5,2.2293,61.8],
+[355.61534,7.49547,14.5,2.2454,61.1],
+[356.11268,7.18468,14.6,2.2614,60.3],
+[356.60747,6.8805,14.6,2.2775,59.6],
+[357.09979,6.58278,14.6,2.2936,58.9],
+[357.58969,6.29138,14.6,2.3097,58.2],
+[358.07723,6.00615,14.6,2.3258,57.5],
+[358.56248,5.72696,14.7,2.3418,56.8],
+[359.04549,5.45366,14.7,2.3579,56.1],
+[359.52633,5.18612,14.7,2.3739,55.4],
+[0.00506,4.92422,14.7,2.3899,54.7],
+[0.48174,4.6678,14.7,2.4059,54.0],
+[0.9564,4.41674,14.8,2.4219,53.3],
+[1.42912,4.17092,14.8,2.4378,52.6],
+[1.89994,3.93018,14.8,2.4537,51.9],
+[2.3689,3.69442,14.8,2.4695,51.2],
+[2.83605,3.46349,14.9,2.4852,50.5],
+[3.30143,3.23726,14.9,2.501,49.8],
+[3.76509,3.01562,14.9,2.5166,49.1],
+[4.22706,2.79844,14.9,2.5322,48.4],
+[4.68738,2.58559,14.9,2.5477,47.7],
+[5.1461,2.37695,15.0,2.5631,47.1],
+[5.60323,2.17239,15.0,2.5785,46.4],
+[6.05881,1.97181,15.0,2.5937,45.7],
+[6.51289,1.77508,15.0,2.6089,45.0],
+[6.96547,1.58208,15.1,2.624,44.4],
+[7.4166,1.3927,15.1,2.639,43.7],
+[7.8663,1.20684,15.1,2.6539,43.1],
+[8.3146,1.02437,15.1,2.6687,42.4],
+[8.76153,0.8452,15.1,2.6834,41.8],
+[9.20711,0.66922,15.2,2.698,41.1],
+[9.65138,0.49633,15.2,2.7125,40.5],
+[10.09436,0.32643,15.2,2.7269,39.8],
+[10.53608,0.15943,15.2,2.7411,39.2],
+[10.97658,-0.00477,15.2,2.7553,38.6],
+[11.41589,-0.16625,15.3,2.7693,37.9],
+[11.85405,-0.3251,15.3,2.7832,37.3],
+[12.29109,-0.48141,15.3,2.797,36.7],
+[12.72704,-0.63526,15.3,2.8107,36.1],
+[13.16193,-0.78673,15.4,2.8243,35.5],
+[13.5958,-0.93592,15.4,2.8377,34.9],
+[14.02867,-1.08289,15.4,2.851,34.3],
+[14.46057,-1.22774,15.4,2.8642,33.7],
+[14.89153,-1.37054,15.4,2.8772,33.1],
+[15.32156,-1.51138,15.5,2.8901,32.5],
+[15.75069,-1.65033,15.5,2.9028,31.9],
+[16.17894,-1.78748,15.5,2.9154,31.4],
+[16.60633,-1.92289,15.5,2.9279,30.8],
+[17.03288,-2.05665,15.5,2.9402,30.2],
+[17.4586,-2.18883,15.6,2.9524,29.7],
+[17.88352,-2.31951,15.6,2.9645,29.1],
+[18.30763,-2.44876,15.6,2.9763,28.6],
+[18.73096,-2.57665,15.6,2.9881,28.1],
+[19.15352,-2.70326,15.7,2.9997,27.6],
+[19.57532,-2.82865,15.7,3.0111,27.1],
+[19.99636,-2.9529,15.7,3.0224,26.6],
+[20.41666,-3.07607,15.7,3.0335,26.1],
+[20.83623,-3.19822,15.7,3.0445,25.6],
+[21.25507,-3.31942,15.8,3.0553,25.1],
+[21.67321,-3.43972,15.8,3.066,24.7],
+[22.09065,-3.55919,15.8,3.0765,24.3],
+[22.50741,-3.67789,15.8,3.0868,23.8],
+[22.9235,-3.79586,15.8,3.097,23.4],
+[23.33895,-3.91316,15.9,3.1071,23.0],
+[23.75376,-4.02985,15.9,3.117,22.6],
+[24.16796,-4.14598,15.9,3.1267,22.3],
+[24.58156,-4.26159,15.9,3.1363,21.9],
+[24.99458,-4.37674,15.9,3.1457,21.6],
+[25.40704,-4.49149,16.0,3.1549,21.2],
+[25.81894,-4.60589,16.0,3.164,20.9],
+[26.23031,-4.71998,16.0,3.173,20.7],
+[26.64115,-4.83382,16.0,3.1818,20.4],
+[27.05148,-4.94746,16.0,3.1904,20.2],
+[27.46129,-5.06096,16.1,3.1988,19.9],
+[27.87061,-5.17436,16.1,3.2071,19.7],
+[28.27943,-5.28771,16.1,3.2153,19.6],
+[28.68777,-5.40107,16.1,3.2233,19.4],
+[29.09563,-5.51448,16.1,3.2311,19.3],
+[29.50301,-5.62801,16.1,3.2387,19.2],
+[29.9099,-5.74168,16.2,3.2462,19.1],
+[30.31632,-5.85556,16.2,3.2536,19.0],
+[30.72227,-5.9697,16.2,3.2607,19.0],
+[31.12773,-6.08413,16.2,3.2678,19.0],
+[31.53271,-6.19891,16.2,3.2746,19.0],
+[31.93721,-6.31407,16.3,3.2813,19.0],
+[32.34122,-6.42967,16.3,3.2879,19.1],
+[32.74475,-6.54574,16.3,3.2942,19.1],
+[33.14779,-6.66233,16.3,3.3005,19.2],
+[33.55035,-6.77946,16.3,3.3065,19.4],
+[33.95243,-6.89719,16.4,3.3125,19.5],
+[34.35404,-7.01553,16.4,3.3182,19.7],
+[34.75517,-7.13454,16.4,3.3239,19.9],
+[35.15584,-7.25424,16.4,3.3293,20.1],
+[35.55605,-7.37468,16.4,3.3346,20.3],
+[35.95581,-7.49588,16.4,3.3398,20.6],
+[36.35513,-7.61788,16.5,3.3448,20.8],
+[36.754,-7.74072,16.5,3.3497,21.1],
+[37.15244,-7.86444,16.5,3.3544,21.4],
+[37.55044,-7.98908,16.5,3.359,21.7],
+[37.948,-8.11466,16.5,3.3634,22.1],
+[38.34514,-8.24123,16.5,3.3677,22.4],
+[38.74184,-8.36883,16.6,3.3719,22.8],
+[39.1381,-8.49749,16.6,3.3759,23.1],
+[39.53393,-8.62725,16.6,3.3798,23.5],
+[39.92931,-8.75814,16.6,3.3835,23.9],
+[40.32425,-8.89021,16.6,3.3871,24.3],
+[40.71873,-9.02349,16.6,3.3905,24.7],
+[41.11276,-9.15801,16.7,3.3938,25.2],
+[41.50631,-9.29382,16.7,3.397,25.6],
+[41.89938,-9.43095,16.7,3.4,26.1],
+[42.29195,-9.56943,16.7,3.403,26.5],
+[42.68403,-9.70929,16.7,3.4057,27.0],
+[43.07558,-9.85057,16.7,3.4084,27.4],
+[43.46661,-9.9933,16.8,3.4109,27.9],
+[43.85709,-10.1375,16.8,3.4133,28.4],
+[44.24703,-10.2832,16.8,3.4156,28.9],
+[44.63642,-10.43043,16.8,3.4177,29.4],
+[45.02524,-10.57921,16.8,3.4197,29.9],
+[45.4135,-10.72957,16.8,3.4216,30.4],
+[45.80118,-10.88153,16.9,3.4234,30.9],
+[46.18829,-11.03512,16.9,3.4251,31.4],
+[46.57482,-11.19036,16.9,3.4267,31.9],
+[46.96076,-11.34727,16.9,3.4281,32.4],
+[47.34612,-11.50589,16.9,3.4295,33.0],
+[47.73089,-11.66623,16.9,3.4307,33.5],
+[48.11506,-11.82833,17.0,3.4319,34.0],
+[48.49862,-11.99221,17.0,3.4329,34.6],
+[48.88157,-12.15789,17.0,3.4338,35.1],
+[49.2639,-12.32541,17.0,3.4346,35.6],
+[49.6456,-12.49479,17.0,3.4354,36.2],
+[50.02666,-12.66605,17.0,3.436,36.7],
+[50.40706,-12.83922,17.0,3.4365,37.3],
+[50.7868,-13.01434,17.1,3.437,37.8],
+[51.16585,-13.19142,17.1,3.4373,38.4],
+[51.54421,-13.37049,17.1,3.4376,38.9]]},{"name":"Sun-Gao (C/2026 W1)","data":[[208.55957,3.99864,18.1,1.8904,19.6],
+[208.98485,4.27117,18.0,1.8665,20.4],
+[209.42163,4.55064,18.0,1.8421,21.1],
+[209.87067,4.8373,17.9,1.8173,21.9],
+[210.33278,5.13142,17.8,1.7921,22.6],
+[210.80883,5.43326,17.7,1.7665,23.4],
+[211.2998,5.74309,17.6,1.7405,24.2],
+[211.80674,6.06118,17.5,1.7141,24.9],
+[212.3308,6.38779,17.4,1.6873,25.7],
+[212.87324,6.7232,17.3,1.66,26.5],
+[213.43546,7.06767,17.2,1.6325,27.2],
+[214.01897,7.42146,17.1,1.6045,28.0],
+[214.62545,7.78481,17.0,1.5762,28.7],
+[215.25672,8.15797,16.9,1.5475,29.4],
+[215.91481,8.54115,16.8,1.5184,30.2],
+[216.60195,8.93456,16.7,1.489,30.9],
+[217.32058,9.33837,16.6,1.4594,31.6],
+[218.07339,9.75271,16.5,1.4294,32.3],
+[218.86335,10.1777,16.4,1.3991,33.0],
+[219.69374,10.61335,16.3,1.3686,33.7],
+[220.56815,11.05966,16.2,1.3379,34.4],
+[221.49056,11.51652,16.1,1.3069,35.1],
+[222.46533,11.98372,16.0,1.2758,35.7],
+[223.49728,12.46092,15.9,1.2446,36.3],
+[224.59167,12.94766,15.8,1.2133,36.9],
+[225.75429,13.44328,15.6,1.182,37.5],
+[226.99146,13.9469,15.5,1.1507,38.1],
+[228.31005,14.45737,15.4,1.1195,38.6],
+[229.71752,14.97322,15.3,1.0884,39.1],
+[231.2219,15.49258,15.2,1.0576,39.6],
+[232.83181,16.0131,15.2,1.0271,40.1],
+[234.55635,16.53187,15.1,0.997,40.5],
+[236.40505,17.04529,15.0,0.9674,40.9],
+[238.38775,17.54897,14.9,0.9385,41.3],
+[240.51432,18.03758,14.8,0.9103,41.6],
+[242.79439,18.5048,14.7,0.8829,41.9],
+[245.23691,18.94315,14.7,0.8567,42.2],
+[247.84961,19.34395,14.6,0.8316,42.5],
+[250.63832,19.69734,14.5,0.8078,42.7],
+[253.60615,19.99236,14.5,0.7856,42.9],
+[256.75261,20.21719,14.4,0.7651,43.2],
+[260.07269,20.35956,14.4,0.7464,43.4],
+[263.55604,20.40736,14.3,0.7299,43.7],
+[267.18639,20.3494,14.3,0.7156,44.0],
+[270.94135,20.17634,14.3,0.7036,44.3],
+[274.79272,19.88165,14.3,0.6942,44.6],
+[278.70747,19.46248,14.3,0.6875,45.1],
+[282.64926,18.92027,14.3,0.6834,45.5],
+[286.58035,18.26095,14.4,0.6821,46.1],
+[290.46383,17.49475,14.4,0.6836,46.6],
+[294.26557,16.63546,14.5,0.6878,47.3],
+[297.95591,15.69943,14.5,0.6946,47.9],
+[301.51078,14.70439,14.6,0.704,48.5],
+[304.91213,13.6682,14.7,0.7158,49.1],
+[308.14792,12.60788,14.8,0.7299,49.7],
+[311.21158,11.53881,14.9,0.7461,50.3],
+[314.10124,10.47425,15.0,0.7641,50.8],
+[316.81885,9.42517,15.1,0.784,51.3],
+[319.36925,8.4002,15.2,0.8054,51.7],
+[321.75938,7.40583,15.4,0.8282,52.1],
+[323.99754,6.44667,15.5,0.8522,52.4],
+[326.09281,5.5257,15.6,0.8774,52.6],
+[328.05465,4.64461,15.7,0.9036,52.8],
+[329.89252,3.80404,15.9,0.9306,52.9],
+[331.61565,3.00387,16.0,0.9583,53.0],
+[333.2329,2.24335,16.1,0.9867,53.0],
+[334.75265,1.52134,16.2,1.0157,53.0],
+[336.18273,0.83641,16.4,1.0451,52.9],
+[337.53042,0.18695,16.5,1.0748,52.7],
+[338.80246,-0.42876,16.6,1.1049,52.6],
+[340.00502,-1.01248,16.7,1.1353,52.4],
+[341.14377,-1.56594,16.8,1.1659,52.1],
+[342.22388,-2.09089,17.0,1.1966,51.8],
+[343.25008,-2.58897,17.1,1.2275,51.5],
+[344.22668,-3.0618,17.2,1.2584,51.2],
+[345.15761,-3.51088,17.3,1.2894,50.8],
+[346.04644,-3.93767,17.4,1.3204,50.4],
+[346.89642,-4.34351,17.5,1.3514,50.0],
+[347.71053,-4.72968,17.6,1.3824,49.6],
+[348.49147,-5.09738,17.7,1.4133,49.1],
+[349.24171,-5.44773,17.9,1.4441,48.7],
+[349.96352,-5.78175,18.0,1.4748,48.2],
+[350.65895,-6.10043,18.1,1.5054,47.7],
+[351.32992,-6.40467,18.2,1.5359,47.2],
+[351.97814,-6.6953,18.3,1.5662,46.7],
+[352.60522,-6.97311,18.4,1.5964,46.2],
+[353.21262,-7.23884,18.4,1.6264,45.6],
+[353.80168,-7.49317,18.5,1.6562,45.1],
+[354.37363,-7.73674,18.6,1.6858,44.5],
+[354.9296,-7.97015,18.7,1.7153,44.0],
+[355.47064,-8.19398,18.8,1.7445,43.4],
+[355.99771,-8.40875,18.9,1.7736,42.8],
+[356.51167,-8.61495,19.0,1.8024,42.3],
+[357.01335,-8.81307,19.1,1.831,41.7],
+[357.5035,-9.00354,19.2,1.8594,41.1],
+[357.9828,-9.18678,19.2,1.8875,40.5],
+[358.45191,-9.36318,19.3,1.9154,39.9],
+[358.9114,-9.5331,19.4,1.9431,39.4],
+[359.36183,-9.69691,19.5,1.9705,38.8],
+[359.8037,-9.85494,19.6,1.9976,38.2],
+[0.23749,-10.00748,19.6,2.0246,37.6],
+[0.66363,-10.15485,19.7,2.0512,37.0],
+[1.08253,-10.29732,19.8,2.0776,36.4],
+[1.49456,-10.43515,19.9,2.1037,35.8],
+[1.90008,-10.5686,19.9,2.1296,35.2],
+[2.2994,-10.69791,20.0,2.1552,34.6],
+[2.69285,-10.82329,20.1,2.1805,34.0],
+[3.08069,-10.94497,20.1,2.2055,33.5],
+[3.46321,-11.06314,20.2,2.2303,32.9],
+[3.84065,-11.17799,20.3,2.2548,32.3],
+[4.21326,-11.2897,20.3,2.279,31.7],
+[4.58126,-11.39844,20.4,2.303,31.2],
+[4.94487,-11.50437,20.5,2.3267,30.6],
+[5.30428,-11.60764,20.5,2.3501,30.0],
+[5.65971,-11.70841,20.6,2.3732,29.5],
+[6.01132,-11.80681,20.6,2.396,28.9],
+[6.35928,-11.90297,20.7,2.4186,28.4],
+[6.70376,-11.99704,20.8,2.4409,27.9],
+[7.04491,-12.08913,20.8,2.4629,27.3],
+[7.38285,-12.17937,20.9,2.4846,26.8],
+[7.71773,-12.26789,20.9,2.506,26.3],
+[8.04966,-12.35479,21.0,2.5272,25.8],
+[8.37875,-12.44019,21.1,2.548,25.3],
+[8.7051,-12.5242,21.1,2.5686,24.9],
+[9.02883,-12.60692,21.2,2.5889,24.4],
+[9.35,-12.68845,21.2,2.6089,24.0],
+[9.66872,-12.7689,21.3,2.6286,23.5],
+[9.98505,-12.84836,21.3,2.648,23.1],
+[10.29907,-12.92692,21.4,2.6672,22.7],
+[10.61085,-13.00468,21.4,2.686,22.3],
+[10.92045,-13.08172,21.5,2.7046,22.0],
+[11.22792,-13.15813,21.5,2.7229,21.6],
+[11.53332,-13.23399,21.6,2.7409,21.3],
+[11.83671,-13.30937,21.6,2.7586,21.0],
+[12.13812,-13.38435,21.7,2.776,20.7],
+[12.4376,-13.45901,21.7,2.7931,20.5],
+[12.7352,-13.5334,21.7,2.81,20.3],
+[13.03096,-13.60761,21.8,2.8265,20.1],
+[13.32493,-13.68169,21.8,2.8428,19.9],
+[13.61714,-13.75569,21.9,2.8588,19.7],
+[13.90763,-13.82969,21.9,2.8745,19.6],
+[14.19645,-13.90373,22.0,2.89,19.5],
+[14.48364,-13.97787,22.0,2.9051,19.4],
+[14.76922,-14.05217,22.1,2.92,19.4],
+[15.05324,-14.12668,22.1,2.9346,19.4],
+[15.33572,-14.20147,22.1,2.9489,19.4],
+[15.6167,-14.27657,22.2,2.9629,19.5],
+[15.8962,-14.35205,22.2,2.9767,19.6],
+[16.17425,-14.42796,22.3,2.9902,19.7],
+[16.45085,-14.50436,22.3,3.0034,19.8],
+[16.72605,-14.5813,22.3,3.0163,20.0],
+[16.99983,-14.65883,22.4,3.029,20.2],
+[17.27223,-14.737,22.4,3.0414,20.4],
+[17.54325,-14.81587,22.4,3.0535,20.7],
+[17.8129,-14.89549,22.5,3.0653,20.9],
+[18.08119,-14.97591,22.5,3.0769,21.2],
+[18.34812,-15.05718,22.6,3.0882,21.6],
+[18.61369,-15.13935,22.6,3.0992,21.9],
+[18.8779,-15.22247,22.6,3.11,22.3],
+[19.14075,-15.30658,22.7,3.1205,22.7],
+[19.40225,-15.39173,22.7,3.1307,23.1],
+[19.66238,-15.47797,22.7,3.1407,23.5],
+[19.92114,-15.56534,22.8,3.1504,23.9],
+[20.17853,-15.65388,22.8,3.1598,24.4],
+[20.43455,-15.74363,22.8,3.169,24.9],
+[20.68919,-15.83463,22.9,3.1779,25.4],
+[20.94246,-15.92691,22.9,3.1866,25.9],
+[21.19435,-16.02051,22.9,3.1951,26.4],
+[21.44486,-16.11547,22.9,3.2032,26.9],
+[21.694,-16.21182,23.0,3.2112,27.5],
+[21.94176,-16.3096,23.0,3.2188,28.0],
+[22.18815,-16.40884,23.0,3.2263,28.6],
+[22.43316,-16.50959,23.1,3.2335,29.2],
+[22.6768,-16.61187,23.1,3.2405,29.8],
+[22.91905,-16.71572,23.1,3.2472,30.4],
+[23.15991,-16.82119,23.1,3.2537,31.0],
+[23.39938,-16.92831,23.2,3.2599,31.6],
+[23.63745,-17.03712,23.2,3.2659,32.2],
+[23.8741,-17.14765,23.2,3.2717,32.8],
+[24.10932,-17.25996,23.3,3.2773,33.5],
+[24.3431,-17.37408,23.3,3.2826,34.1],
+[24.57543,-17.49004,23.3,3.2877,34.8],
+[24.80628,-17.6079,23.3,3.2926,35.4],
+[25.03563,-17.72767,23.4,3.2972,36.1],
+[25.26348,-17.84941,23.4,3.3017,36.8],
+[25.48979,-17.97316,23.4,3.3059,37.4],
+[25.71454,-18.09894,23.4,3.3099,38.1],
+[25.9377,-18.22681,23.5,3.3137,38.8],
+[26.15925,-18.35678,23.5,3.3173,39.5],
+[26.37916,-18.48891,23.5,3.3207,40.2],
+[26.59741,-18.62321,23.5,3.3239,40.9],
+[26.81397,-18.75973,23.6,3.3269,41.6],
+[27.02882,-18.89848,23.6,3.3297,42.3],
+[27.24193,-19.0395,23.6,3.3323,43.0],
+[27.45327,-19.18282,23.6,3.3347,43.7],
+[27.66284,-19.32846,23.6,3.3369,44.5],
+[27.8706,-19.47645,23.7,3.3389,45.2],
+[28.07654,-19.62681,23.7,3.3408,45.9],
+[28.28063,-19.77958,23.7,3.3425,46.6],
+[28.48286,-19.93479,23.7,3.344,47.4],
+[28.68319,-20.09245,23.8,3.3453,48.1],
+[28.88161,-20.2526,23.8,3.3465,48.9],
+[29.0781,-20.41527,23.8,3.3475,49.6],
+[29.27261,-20.58048,23.8,3.3483,50.4],
+[29.46514,-20.74828,23.8,3.349,51.1],
+[29.65563,-20.91868,23.9,3.3496,51.9],
+[29.84407,-21.09172,23.9,3.3499,52.6],
+[30.03042,-21.26743,23.9,3.3502,53.4],
+[30.21464,-21.44583,23.9,3.3502,54.1],
+[30.39669,-21.62696,23.9,3.3502,54.9],
+[30.57654,-21.81085,24.0,3.35,55.7],
+[30.75414,-21.99751,24.0,3.3497,56.4],
+[30.92946,-22.18699,24.0,3.3492,57.2]]},{"name":"Liao-Gao (C/2026 X2)","data":[[210.85654,-8.64639,18.4,2.5471,7.4],
+[211.17632,-8.51737,18.4,2.5292,8.2],
+[211.50004,-8.3857,18.3,2.511,8.9],
+[211.8278,-8.25125,18.3,2.4924,9.7],
+[212.15974,-8.11389,18.3,2.4735,10.5],
+[212.49598,-7.97347,18.2,2.4543,11.3],
+[212.83665,-7.82985,18.2,2.4348,12.0],
+[213.1819,-7.68288,18.2,2.4149,12.8],
+[213.5319,-7.53239,18.1,2.3947,13.5],
+[213.8868,-7.37823,18.1,2.3741,14.3],
+[214.24678,-7.22023,18.0,2.3533,15.1],
+[214.61203,-7.05821,18.0,2.3321,15.8],
+[214.98277,-6.89199,18.0,2.3105,16.6],
+[215.3592,-6.72138,17.9,2.2887,17.4],
+[215.74157,-6.5462,17.9,2.2665,18.1],
+[216.13012,-6.36623,17.8,2.2441,18.9],
+[216.52513,-6.18126,17.8,2.2213,19.6],
+[216.9269,-5.99108,17.7,2.1981,20.4],
+[217.33574,-5.79546,17.7,2.1747,21.1],
+[217.75198,-5.59417,17.7,2.151,21.8],
+[218.176,-5.38695,17.6,2.1269,22.6],
+[218.60818,-5.17354,17.6,2.1026,23.3],
+[219.04894,-4.95369,17.5,2.0779,24.0],
+[219.49876,-4.7271,17.5,2.0529,24.8],
+[219.95811,-4.49348,17.4,2.0277,25.5],
+[220.42753,-4.25252,17.4,2.0021,26.2],
+[220.90759,-4.0039,17.3,1.9763,26.9],
+[221.39889,-3.74727,17.3,1.9501,27.6],
+[221.90209,-3.48226,17.2,1.9237,28.3],
+[222.41789,-3.2085,17.1,1.897,29.0],
+[222.94705,-2.92559,17.1,1.8701,29.7],
+[223.49038,-2.63309,17.0,1.8429,30.4],
+[224.04875,-2.33058,17.0,1.8154,31.1],
+[224.62312,-2.01758,16.9,1.7876,31.8],
+[225.21451,-1.69362,16.9,1.7597,32.4],
+[225.82404,-1.35818,16.8,1.7315,33.1],
+[226.45291,-1.01073,16.7,1.703,33.7],
+[227.10242,-0.65073,16.7,1.6744,34.4],
+[227.77402,-0.27759,16.6,1.6455,35.0],
+[228.46924,0.10928,16.5,1.6165,35.6],
+[229.18978,0.5105,16.5,1.5873,36.2],
+[229.93748,0.92672,16.4,1.558,36.8],
+[230.71432,1.3586,16.3,1.5285,37.4],
+[231.52251,1.80681,16.3,1.4989,38.0],
+[232.36443,2.27204,16.2,1.4692,38.5],
+[233.24266,2.755,16.1,1.4395,39.0],
+[234.16005,3.25638,16.0,1.4097,39.5],
+[235.11969,3.77688,16.0,1.3799,40.0],
+[236.12493,4.31716,15.9,1.3501,40.5],
+[237.17946,4.87787,15.8,1.3204,40.9],
+[238.28725,5.45959,15.7,1.2908,41.4],
+[239.45263,6.06283,15.7,1.2614,41.8],
+[240.68029,6.68799,15.6,1.2321,42.1],
+[241.9753,7.33534,15.5,1.2031,42.5],
+[243.34308,8.00495,15.4,1.1745,42.8],
+[244.78944,8.69667,15.4,1.1462,43.1],
+[246.32057,9.41001,15.3,1.1183,43.3],
+[247.94295,10.14413,15.2,1.091,43.5],
+[249.66333,10.89771,15.1,1.0643,43.7],
+[251.48867,11.66882,15.0,1.0384,43.8],
+[253.42594,12.45486,15.0,1.0132,43.9],
+[255.48203,13.2524,14.9,0.989,44.0],
+[257.66344,14.05709,14.8,0.9658,44.0],
+[259.97603,14.86349,14.7,0.9438,44.0],
+[262.42465,15.66504,14.7,0.9231,43.9],
+[265.01266,16.45397,14.6,0.9038,43.9],
+[267.74147,17.22135,14.5,0.8861,43.8],
+[270.60997,17.95713,14.5,0.8701,43.6],
+[273.61403,18.6504,14.4,0.856,43.5],
+[276.74599,19.2897,14.4,0.8438,43.4],
+[279.99436,19.86347,14.4,0.8338,43.2],
+[283.34359,20.36062,14.3,0.8259,43.1],
+[286.77434,20.77114,14.3,0.8202,43.0],
+[290.26379,21.08678,14.3,0.8169,42.8],
+[293.78656,21.30155,14.3,0.816,42.8],
+[297.31565,21.4122,14.3,0.8175,42.7],
+[300.82377,21.41838,14.3,0.8213,42.7],
+[304.28453,21.32266,14.3,0.8274,42.6],
+[307.67365,21.13027,14.3,0.8358,42.6],
+[310.96991,20.84862,14.4,0.8464,42.6],
+[314.15572,20.4868,14.4,0.859,42.6],
+[317.21753,20.05495,14.5,0.8735,42.6],
+[320.14573,19.56367,14.5,0.8898,42.6],
+[322.93446,19.02349,14.6,0.9078,42.6],
+[325.5812,18.44454,14.6,0.9273,42.6],
+[328.08618,17.83616,14.7,0.9482,42.5],
+[330.45194,17.2068,14.8,0.9704,42.5],
+[332.68271,16.56386,14.8,0.9937,42.3],
+[334.78401,15.91372,14.9,1.0179,42.2],
+[336.76215,15.26177,15.0,1.0431,42.0],
+[338.62399,14.61245,15.0,1.069,41.8],
+[340.37659,13.96939,15.1,1.0955,41.6],
+[342.02707,13.33546,15.2,1.1227,41.3],
+[343.58238,12.7129,15.3,1.1502,41.0],
+[345.04926,12.10343,15.4,1.1782,40.7],
+[346.43416,11.50829,15.4,1.2065,40.4],
+[347.74314,10.92836,15.5,1.2351,40.0],
+[348.9819,10.36419,15.6,1.2639,39.6],
+[350.15577,9.81611,15.7,1.2928,39.2],
+[351.26968,9.28423,15.7,1.3217,38.7],
+[352.32819,8.7685,15.8,1.3508,38.3],
+[353.33551,8.26875,15.9,1.3798,37.8],
+[354.29553,7.7847,16.0,1.4088,37.3],
+[355.21181,7.31601,16.0,1.4378,36.8],
+[356.08761,6.8623,16.1,1.4666,36.2],
+[356.92595,6.42311,16.2,1.4954,35.7],
+[357.72958,5.99798,16.2,1.524,35.1],
+[358.50102,5.58644,16.3,1.5524,34.6],
+[359.2426,5.18801,16.4,1.5807,34.0],
+[359.95644,4.80218,16.4,1.6088,33.4],
+[0.64451,4.42848,16.5,1.6366,32.8],
+[1.3086,4.06643,16.6,1.6643,32.2],
+[1.95037,3.71557,16.6,1.6917,31.6],
+[2.57135,3.37544,16.7,1.7188,31.0],
+[3.17293,3.04559,16.8,1.7457,30.4],
+[3.75641,2.72559,16.8,1.7724,29.8],
+[4.32299,2.41503,16.9,1.7987,29.2],
+[4.87374,2.11349,16.9,1.8248,28.5],
+[5.40968,1.8206,17.0,1.8506,27.9],
+[5.93175,1.53595,17.0,1.8762,27.3],
+[6.44079,1.2592,17.1,1.9014,26.7],
+[6.93759,0.98997,17.2,1.9263,26.0],
+[7.42289,0.72794,17.2,1.9509,25.4],
+[7.89736,0.47277,17.3,1.9752,24.8],
+[8.36162,0.22414,17.3,1.9992,24.2],
+[8.81625,-0.01826,17.4,2.0229,23.5],
+[9.26178,-0.25471,17.4,2.0463,22.9],
+[9.69871,-0.48549,17.5,2.0693,22.3],
+[10.12751,-0.7109,17.5,2.0921,21.7],
+[10.54858,-0.93117,17.5,2.1145,21.1],
+[10.96233,-1.14657,17.6,2.1366,20.5],
+[11.36912,-1.35735,17.6,2.1583,19.9],
+[11.7693,-1.56372,17.7,2.1798,19.4],
+[12.16318,-1.76592,17.7,2.2009,18.8],
+[12.55106,-1.96415,17.8,2.2217,18.2],
+[12.93321,-2.15863,17.8,2.2421,17.7],
+[13.3099,-2.34954,17.9,2.2623,17.2],
+[13.68138,-2.53708,17.9,2.2821,16.7],
+[14.04787,-2.72142,17.9,2.3016,16.2],
+[14.4096,-2.90273,18.0,2.3207,15.7],
+[14.76676,-3.08118,18.0,2.3396,15.3],
+[15.11957,-3.25692,18.0,2.3581,14.8],
+[15.4682,-3.43011,18.1,2.3763,14.5],
+[15.81284,-3.60088,18.1,2.3942,14.1],
+[16.15363,-3.76939,18.2,2.4118,13.8],
+[16.49074,-3.93578,18.2,2.429,13.5],
+[16.82431,-4.10017,18.2,2.4459,13.2],
+[17.15446,-4.2627,18.3,2.4625,13.0],
+[17.48133,-4.42351,18.3,2.4788,12.8],
+[17.80503,-4.5827,18.3,2.4948,12.7],
+[18.12566,-4.74042,18.4,2.5104,12.6],
+[18.44333,-4.89677,18.4,2.5258,12.6],
+[18.75812,-5.05187,18.4,2.5408,12.6],
+[19.07012,-5.20584,18.4,2.5555,12.6],
+[19.3794,-5.35878,18.5,2.5699,12.7],
+[19.68605,-5.51082,18.5,2.584,12.9],
+[19.99012,-5.66204,18.5,2.5978,13.1],
+[20.29168,-5.81256,18.6,2.6112,13.3],
+[20.59078,-5.96247,18.6,2.6244,13.6],
+[20.88747,-6.11188,18.6,2.6373,13.9],
+[21.1818,-6.26087,18.6,2.6498,14.3],
+[21.47381,-6.40955,18.7,2.6621,14.6],
+[21.76354,-6.55799,18.7,2.674,15.1],
+[22.05104,-6.70629,18.7,2.6857,15.5],
+[22.33633,-6.85452,18.8,2.697,16.0],
+[22.61946,-7.00277,18.8,2.7081,16.5],
+[22.90046,-7.15111,18.8,2.7188,17.0],
+[23.17936,-7.29961,18.8,2.7293,17.5],
+[23.45621,-7.44835,18.9,2.7395,18.1],
+[23.73102,-7.5974,18.9,2.7494,18.7],
+[24.00384,-7.74683,18.9,2.759,19.3],
+[24.27468,-7.8967,18.9,2.7684,19.9],
+[24.54359,-8.04709,18.9,2.7774,20.5],
+[24.81058,-8.19806,19.0,2.7862,21.1],
+[25.07567,-8.34968,19.0,2.7947,21.8],
+[25.33888,-8.50202,19.0,2.803,22.4],
+[25.60023,-8.65515,19.0,2.8109,23.1],
+[25.85973,-8.80913,19.0,2.8186,23.7],
+[26.11739,-8.96404,19.1,2.8261,24.4],
+[26.37322,-9.11993,19.1,2.8332,25.1],
+[26.62721,-9.27687,19.1,2.8401,25.8],
+[26.87938,-9.43493,19.1,2.8467,26.5],
+[27.12972,-9.59418,19.1,2.8531,27.2],
+[27.37823,-9.75467,19.2,2.8592,27.9],
+[27.6249,-9.91647,19.2,2.8651,28.6],
+[27.86973,-10.07964,19.2,2.8707,29.4],
+[28.11271,-10.24425,19.2,2.8761,30.1],
+[28.35381,-10.41036,19.2,2.8812,30.8],
+[28.59303,-10.57803,19.2,2.8861,31.6],
+[28.83036,-10.74731,19.3,2.8907,32.3],
+[29.06577,-10.91825,19.3,2.8951,33.0],
+[29.29926,-11.09092,19.3,2.8993,33.8],
+[29.5308,-11.26537,19.3,2.9032,34.5],
+[29.76038,-11.44164,19.3,2.9069,35.3],
+[29.988,-11.61978,19.3,2.9104,36.1],
+[30.21363,-11.79984,19.4,2.9136,36.8],
+[30.43727,-11.98187,19.4,2.9167,37.6],
+[30.65891,-12.16592,19.4,2.9195,38.4],
+[30.87853,-12.35203,19.4,2.9221,39.1],
+[31.09611,-12.54024,19.4,2.9245,39.9],
+[31.31165,-12.73062,19.4,2.9267,40.7],
+[31.52513,-12.9232,19.4,2.9287,41.5],
+[31.73652,-13.11804,19.4,2.9305,42.3],
+[31.94582,-13.31518,19.5,2.9321,43.1],
+[32.15299,-13.51468,19.5,2.9335,43.8],
+[32.35801,-13.71658,19.5,2.9347,44.6],
+[32.56086,-13.92093,19.5,2.9357,45.4],
+[32.76151,-14.12778,19.5,2.9366,46.2],
+[32.95992,-14.33717,19.5,2.9373,47.0],
+[33.15607,-14.54917,19.5,2.9378,47.8],
+[33.34992,-14.76381,19.5,2.9381,48.6],
+[33.54142,-14.98115,19.6,2.9383,49.5],
+[33.73055,-15.20123,19.6,2.9383,50.3]]},{"name":"Rankin (C/2025 V2)","data":[[194.31865,14.35348,16.5,3.3299,35.6],
+[194.82927,14.27792,16.5,3.3157,36.1],
+[195.34211,14.2029,16.5,3.3015,36.6],
+[195.8572,14.12844,16.4,3.2873,37.1],
+[196.37452,14.05456,16.4,3.273,37.5],
+[196.8941,13.98129,16.4,3.2587,38.0],
+[197.41593,13.90866,16.4,3.2444,38.5],
+[197.94,13.83668,16.4,3.2301,38.9],
+[198.46634,13.76539,16.4,3.2157,39.4],
+[198.99493,13.69481,16.3,3.2013,39.9],
+[199.52578,13.62496,16.3,3.1869,40.3],
+[200.05889,13.55586,16.3,3.1725,40.8],
+[200.59427,13.48754,16.3,3.1581,41.2],
+[201.13192,13.42001,16.3,3.1437,41.7],
+[201.67184,13.35331,16.2,3.1293,42.1],
+[202.21404,13.28744,16.2,3.1148,42.6],
+[202.75852,13.22244,16.2,3.1004,43.0],
+[203.30528,13.15831,16.2,3.086,43.5],
+[203.85434,13.09509,16.2,3.0716,43.9],
+[204.40568,13.03279,16.2,3.0572,44.4],
+[204.95933,12.97144,16.1,3.0428,44.8],
+[205.51529,12.91104,16.1,3.0284,45.3],
+[206.07356,12.85162,16.1,3.014,45.7],
+[206.63415,12.7932,16.1,2.9997,46.1],
+[207.19707,12.7358,16.1,2.9853,46.6],
+[207.76233,12.67945,16.1,2.971,47.0],
+[208.32992,12.62416,16.0,2.9568,47.4],
+[208.89986,12.56997,16.0,2.9425,47.9],
+[209.47214,12.5169,16.0,2.9283,48.3],
+[210.04675,12.46497,16.0,2.9141,48.7],
+[210.6237,12.41422,16.0,2.8999,49.1],
+[211.20297,12.36466,15.9,2.8858,49.6],
+[211.78455,12.31634,15.9,2.8717,50.0],
+[212.36843,12.26928,15.9,2.8576,50.4],
+[212.95459,12.22349,15.9,2.8436,50.8],
+[213.54302,12.17902,15.9,2.8296,51.2],
+[214.13371,12.13588,15.8,2.8157,51.6],
+[214.72663,12.09409,15.8,2.8018,52.0],
+[215.32177,12.05369,15.8,2.788,52.4],
+[215.91911,12.01468,15.8,2.7742,52.8],
+[216.51862,11.9771,15.8,2.7604,53.2],
+[217.1203,11.94095,15.8,2.7468,53.6],
+[217.72412,11.90627,15.7,2.7332,54.0],
+[218.33007,11.87307,15.7,2.7196,54.4],
+[218.9381,11.84136,15.7,2.7061,54.8],
+[219.54822,11.81117,15.7,2.6927,55.2],
+[220.16039,11.7825,15.7,2.6793,55.6],
+[220.7746,11.75538,15.7,2.666,55.9],
+[221.39082,11.72981,15.6,2.6528,56.3],
+[222.00902,11.70581,15.6,2.6397,56.7],
+[222.6292,11.6834,15.6,2.6266,57.1],
+[223.25132,11.66258,15.6,2.6136,57.4],
+[223.87537,11.64338,15.6,2.6007,57.8],
+[224.50131,11.6258,15.5,2.5879,58.2],
+[225.12914,11.60986,15.5,2.5751,58.5],
+[225.75881,11.59558,15.5,2.5625,58.9],
+[226.39029,11.58297,15.5,2.5499,59.2],
+[227.02355,11.57207,15.5,2.5374,59.6],
+[227.65855,11.56287,15.5,2.525,59.9],
+[228.29523,11.55541,15.4,2.5127,60.3],
+[228.93357,11.5497,15.4,2.5004,60.6],
+[229.57349,11.54574,15.4,2.4883,60.9],
+[230.21496,11.54357,15.4,2.4762,61.3],
+[230.85792,11.54319,15.4,2.4643,61.6],
+[231.5023,11.5446,15.4,2.4524,61.9],
+[232.14806,11.54782,15.3,2.4406,62.2],
+[232.79514,11.55286,15.3,2.429,62.6],
+[233.44346,11.55971,15.3,2.4174,62.9],
+[234.09298,11.56839,15.3,2.4059,63.2],
+[234.74363,11.5789,15.3,2.3946,63.5],
+[235.39535,11.59123,15.3,2.3833,63.8],
+[236.04807,11.60538,15.2,2.3721,64.1],
+[236.70173,11.62135,15.2,2.3611,64.4],
+[237.35626,11.63915,15.2,2.3501,64.7],
+[238.0116,11.65875,15.2,2.3392,65.0],
+[238.66768,11.68015,15.2,2.3285,65.3],
+[239.32444,11.70335,15.2,2.3178,65.6],
+[239.9818,11.72833,15.1,2.3073,65.9],
+[240.63972,11.75509,15.1,2.2969,66.2],
+[241.29812,11.7836,15.1,2.2866,66.5],
+[241.95693,11.81387,15.1,2.2764,66.7],
+[242.6161,11.84589,15.1,2.2663,67.0],
+[243.27555,11.87963,15.1,2.2563,67.3],
+[243.93522,11.9151,15.0,2.2464,67.6],
+[244.59504,11.95229,15.0,2.2366,67.8],
+[245.25493,11.99118,15.0,2.2269,68.1],
+[245.9148,12.03178,15.0,2.2174,68.4],
+[246.57458,12.07408,15.0,2.2079,68.6],
+[247.23418,12.11806,15.0,2.1986,68.9],
+[247.89349,12.16371,15.0,2.1893,69.1],
+[248.55245,12.21101,14.9,2.1802,69.4],
+[249.21094,12.25996,14.9,2.1712,69.6],
+[249.86887,12.31053,14.9,2.1623,69.9],
+[250.52616,12.36269,14.9,2.1534,70.1],
+[251.1827,12.41644,14.9,2.1447,70.4],
+[251.8384,12.47173,14.9,2.1361,70.6],
+[252.49315,12.52855,14.9,2.1276,70.9],
+[253.14688,12.58687,14.8,2.1192,71.1],
+[253.79946,12.64665,14.8,2.1109,71.3],
+[254.45082,12.70787,14.8,2.1027,71.6],
+[255.10086,12.77048,14.8,2.0946,71.8],
+[255.74947,12.83446,14.8,2.0866,72.0],
+[256.39657,12.89976,14.8,2.0787,72.3],
+[257.04207,12.96635,14.8,2.0709,72.5],
+[257.68587,13.03419,14.8,2.0632,72.7],
+[258.32789,13.10323,14.8,2.0555,73.0],
+[258.96805,13.17345,14.7,2.048,73.2],
+[259.60625,13.24479,14.7,2.0406,73.4],
+[260.24241,13.31722,14.7,2.0332,73.6],
+[260.87646,13.39071,14.7,2.026,73.9],
+[261.50832,13.46521,14.7,2.0188,74.1],
+[262.13789,13.54068,14.7,2.0118,74.3],
+[262.7651,13.61711,14.7,2.0048,74.5],
+[263.38987,13.69444,14.7,1.9979,74.8],
+[264.0121,13.77266,14.7,1.9911,75.0],
+[264.63169,13.85173,14.6,1.9843,75.2],
+[265.24857,13.9316,14.6,1.9776,75.4],
+[265.86263,14.01226,14.6,1.9711,75.6],
+[266.47377,14.09365,14.6,1.9645,75.9],
+[267.0819,14.17573,14.6,1.9581,76.1],
+[267.68693,14.25847,14.6,1.9517,76.3],
+[268.28875,14.34182,14.6,1.9454,76.5],
+[268.88727,14.42574,14.6,1.9392,76.8],
+[269.48239,14.51017,14.6,1.933,77.0],
+[270.07403,14.59508,14.6,1.9269,77.2],
+[270.66209,14.68041,14.5,1.9209,77.5],
+[271.24648,14.7661,14.5,1.9149,77.7],
+[271.8271,14.85212,14.5,1.909,77.9],
+[272.40388,14.93839,14.5,1.9031,78.2],
+[272.97672,15.02488,14.5,1.8973,78.4],
+[273.54554,15.11152,14.5,1.8915,78.6],
+[274.11026,15.19826,14.5,1.8858,78.9],
+[274.67081,15.28504,14.5,1.8801,79.1],
+[275.22712,15.3718,14.5,1.8745,79.4],
+[275.7791,15.45849,14.5,1.8689,79.6],
+[276.3267,15.54506,14.5,1.8634,79.9],
+[276.86986,15.63145,14.5,1.8579,80.1],
+[277.40849,15.71762,14.5,1.8525,80.4],
+[277.94256,15.8035,14.4,1.8471,80.6],
+[278.47198,15.88907,14.4,1.8417,80.9],
+[278.99671,15.97426,14.4,1.8363,81.2],
+[279.51667,16.05904,14.4,1.831,81.4],
+[280.0318,16.14337,14.4,1.8258,81.7],
+[280.54203,16.22719,14.4,1.8205,82.0],
+[281.04728,16.31047,14.4,1.8153,82.3],
+[281.54749,16.39316,14.4,1.8101,82.6],
+[282.04257,16.4752,14.4,1.805,82.8],
+[282.53246,16.55656,14.4,1.7998,83.1],
+[283.01707,16.63717,14.4,1.7947,83.4],
+[283.49633,16.71698,14.4,1.7896,83.7],
+[283.97017,16.79594,14.4,1.7845,84.0],
+[284.43851,16.87399,14.4,1.7794,84.3],
+[284.90129,16.95107,14.4,1.7744,84.7],
+[285.35842,17.02712,14.4,1.7693,85.0],
+[285.80984,17.10208,14.4,1.7643,85.3],
+[286.25547,17.17588,14.3,1.7592,85.6],
+[286.69525,17.24847,14.3,1.7542,86.0],
+[287.12912,17.31977,14.3,1.7492,86.3],
+[287.557,17.38972,14.3,1.7442,86.6],
+[287.97885,17.45824,14.3,1.7392,87.0],
+[288.39459,17.52527,14.3,1.7342,87.4],
+[288.80419,17.59075,14.3,1.7292,87.7],
+[289.20759,17.65459,14.3,1.7242,88.1],
+[289.60475,17.71675,14.3,1.7193,88.5],
+[289.99561,17.77714,14.3,1.7143,88.8],
+[290.38015,17.83572,14.3,1.7093,89.2],
+[290.7583,17.89242,14.3,1.7044,89.6],
+[291.13004,17.94717,14.3,1.6994,90.0],
+[291.49532,17.99992,14.3,1.6944,90.4],
+[291.85409,18.05062,14.3,1.6894,90.8],
+[292.2063,18.09919,14.3,1.6845,91.2],
+[292.5519,18.14559,14.3,1.6795,91.7],
+[292.89084,18.18975,14.3,1.6745,92.1],
+[293.22305,18.2316,14.3,1.6696,92.5],
+[293.54849,18.27108,14.3,1.6646,93.0],
+[293.86709,18.30812,14.3,1.6596,93.4],
+[294.17879,18.34265,14.3,1.6546,93.9],
+[294.48354,18.37459,14.3,1.6497,94.3],
+[294.78128,18.40386,14.3,1.6447,94.8],
+[295.07194,18.43039,14.3,1.6397,95.3],
+[295.35548,18.4541,14.3,1.6347,95.8],
+[295.63184,18.4749,14.3,1.6297,96.3],
+[295.90096,18.4927,14.2,1.6248,96.8],
+[296.1628,18.50742,14.2,1.6198,97.3],
+[296.4173,18.51897,14.2,1.6148,97.8],
+[296.66441,18.52725,14.2,1.6098,98.3],
+[296.90409,18.53216,14.2,1.6049,98.9],
+[297.13632,18.53362,14.2,1.5999,99.4],
+[297.36104,18.53152,14.2,1.5949,100.0],
+[297.57824,18.52577,14.2,1.59,100.5],
+[297.78789,18.51628,14.2,1.5851,101.1],
+[297.98998,18.50295,14.2,1.5801,101.7],
+[298.18449,18.48568,14.2,1.5752,102.2],
+[298.37142,18.4644,14.2,1.5704,102.8],
+[298.55075,18.43901,14.2,1.5655,103.4],
+[298.72247,18.40943,14.2,1.5606,104.0],
+[298.88658,18.37557,14.2,1.5558,104.7],
+[299.04306,18.33735,14.2,1.551,105.3],
+[299.19191,18.29468,14.2,1.5462,105.9],
+[299.33311,18.24747,14.2,1.5415,106.5],
+[299.46665,18.19564,14.2,1.5368,107.2],
+[299.59254,18.13909,14.2,1.5321,107.9],
+[299.71075,18.07774,14.2,1.5274,108.5],
+[299.82128,18.01148,14.2,1.5228,109.2],
+[299.92413,17.94023,14.2,1.5182,109.9],
+[300.0193,17.86389,14.2,1.5137,110.6],
+[300.10679,17.78237,14.2,1.5092,111.3],
+[300.18661,17.69556,14.2,1.5048,112.0],
+[300.25877,17.60336,14.2,1.5004,112.7],
+[300.32329,17.50568,14.2,1.4961,113.4],
+[300.38019,17.40243,14.2,1.4919,114.2],
+[300.42951,17.2935,14.2,1.4877,114.9],
+[300.47128,17.17879,14.2,1.4835,115.7]]}];
+
+</script>
+<script>
+// TLE source: CelesTrak, retrieved 2026-12-17. Calculations remain local.
+const Passages=(()=>{
+  const S=satellite,dayMs=86400000,start=Date.UTC(2026,10,1),span=3*dayMs;
+  const stations=[
+    ['25544','国际空间站','ISS','1 25544U 98067A   26351.19178611  .00004312  00000+0  83758-4 0  9995','2 25544  51.6312 114.3483 0006960 137.4510 222.7020 15.49904956600122'],
+    ['48274','天宫空间站','Tiangong','1 48274U 21035A   26351.21227624  .00011584  00000+0  14697-3 0  9997','2 48274  41.4699 289.6803 0005572  54.8558 305.2802 15.59286777321755']
+  ];
+  function tle(id,a,b){
+    function valid(line,num){
+      const prefix=num+' '+id+(num===1?'U':' ');
+      if(typeof line!=='string'||line.length!==69||!line.startsWith(prefix)||!/[0-9]$/.test(line))return false;
+      let sum=0;
+      for(const char of line.slice(0,68))sum+=char==='-'?1:Number(char)||0;
+      return sum%10===Number(line[68]);
+    }
+    if(!valid(a,1)||!valid(b,2))throw Error('TLE');
+    const rec=S.twoline2satrec(a,b),epoch=(rec.jdsatepoch-2440587.5)*dayMs;
+    if(!Number.isFinite(epoch)||rec.error||!(rec.no>.06&&rec.no<.075))throw Error('Orbit');
+    return {rec,epoch,id};
+  }
+  const records=stations.map(([id,,,a,b])=>tle(id,a,b));
+  let active=null,controller=null,serial=0;
+  function sat(track,ms){
+    if(Math.abs(ms-track.epoch)>span)return;
+    const date=new Date(ms),pos=S.propagate(track.rec,date)?.position;
+    if(!pos)return;
+    const where={latitude:lat*rad,longitude:lon*rad,height:0};
+    const look=S.ecfToLookAngles(where,S.eciToEcf(pos,S.gstime(date)));
+    const alt=look.elevation/rad,az=look.azimuth/rad;
+    if(!Number.isFinite(alt+az))return;
+    return {alt,az,pos};
+  }
+  function lit(p,ms){
+    const date=new Date(ms);
+    const sun=A.RotateVector(A.Rotation_EQJ_EQD(date),A.GeoVector('Sun',date,true));
+    const projection=(p.x*sun.x+p.y*sun.y+p.z*sun.z)/Math.hypot(sun.x,sun.y,sun.z);
+    return projection>=0||p.x*p.x+p.y*p.y+p.z*p.z-projection*projection>6378**2;
+  }
+  function passes(track,from,to){
+    const result=[];
+    let peak=null,first,last;
+    const close=()=>{if(peak)result.push({first,last,peak});peak=null};
+    for(let t=Math.max(from,Math.ceil(track.epoch-span));t<=Math.min(to,track.epoch+span);t+=15000){
+      const obj=sat(track,t);
+      if(!obj||obj.alt<10||!lit(obj.pos,t)){close();continue}
+      const d=new Date(t),sun=A.Equator('Sun',d,obs,true,true);
+      if(A.Horizon(d,obs,sun.ra,sun.dec).altitude> -6){close();continue}
+      last={...obj,t};
+      if(!peak)first=last;
+      if(!peak||peak.alt<obj.alt)peak=last;
+    }
+    close();return result;
+  }
+  function comet(item,ms){
+    const x=(ms-start)/dayMs,i=Math.floor(x);
+    if(x<0||x>item.data.length-1)return;
+    const a=item.data[i],b=item.data[i+1]||a;
+    const [ra,dec,mag,au,elong]=a.map((n,j)=>n+(x-i)*(j===0?Pointing.delta(b[j],n):b[j]-n));
+    const h=horizontal(A.Rotation_EQJ_HOR(new Date(ms),obs).rot,unit(ra,dec));
+    return {...h,ra:(ra+360)%360,dec,mag,au,elong,t:ms};
+  }
+  const stamp=t=>local(t).slice(5).replace('T',' ');
+  function add(node,track,p,title,line){
+    const b=document.createElement('button'),strong=document.createElement('b'),more=document.createElement('small');
+    strong.textContent=title;more.textContent=line;b.append(strong);b.append(more);
+    b.insertAdjacentHTML?.('beforeend',icon('right'));
+    b.onclick=()=>{
+      active={track,t:p.t};$('passDialog').close();select(null);
+      change(p.t);skyTools.travel(true);$('field').scrollIntoView({block:'center'});
+    };
+    node.append(b);
+  }
+  function render(){
+    const now=Date.now(),list=$('stationEvents'),comets=$('cometEvents');
+    list.replaceChildren();comets.replaceChildren();
+    $('orbitPlace').textContent=cityName(site)+' · '+zoneName()+' · '+local(now).replace('T',' ');
+    records.forEach((track,i)=>{
+      const label=document.createElement('small'),name=tr(stations[i][1],stations[i][2]);
+      const stale=Math.abs(now-track.epoch)>span;
+      label.textContent=name+tr(' · 历元 ',' · Epoch ')+stamp(track.epoch)+
+        (stale?tr(' · 已过期',' · Expired'):tr(' · 有效至 ',' · Until ')+stamp(track.epoch+span));
+      list.append(label);
+      if(stale)return;
+      const rows=passes(track,now,now+2*dayMs);
+      if(!rows.length){label.textContent+=tr(' · 暂无符合条件的过境',' · No eligible passes');return}
+      for(const {first,last,peak} of rows.slice(0,4)){
+        add(list,track,peak,name+' · '+stamp(first.t)+' – '+local(last.t).slice(11),
+          compass(first.az)+' → '+compass(last.az)+tr(' · 最高 ',' · Peak ')+local(peak.t).slice(11)+' · '+Math.round(peak.alt)+'°');
+      }
+    });
+    const noon=fromLocal(day()+'T12:00');
+    const begin=instant<noon&&sky.planets.at(-1).alt<0?noon-dayMs:noon;
+    $('cometDate').textContent=local(begin).slice(0,10)+tr(' 夜间 · 每半小时采样',' · Night, 30 min samples');
+    if(!comet(cometSamples[0],begin)){
+      comets.textContent=tr('所选日期超出星历范围。','Date outside ephemeris range.');return;
+    }
+    const windows=intervals(nightPlan(begin,obs),false);
+    for(const data of cometSamples){
+      let best;
+      for(let t=begin;t<begin+dayMs;t+=30*min){
+        if(!windows.some(w=>t>=w.start&&t<w.end))continue;
+        const p=comet(data,t);
+        if(p&&p.alt>0&&p.elong>=30&&(!best||best.alt<p.alt))best=p;
+      }
+      if(best)add(comets,data,best,data.name+' · '+stamp(best.t),
+        compass(best.az)+' '+Math.round(best.alt)+'° · '+best.au.toFixed(2)+' au · '+tr('估计 ','Est. ')+best.mag.toFixed(1)+tr(' 等',' mag'));
+      else{
+        const label=document.createElement('small');
+        label.textContent=data.name+tr(' · 无合适时段',' · No suitable window');comets.append(label);
+      }
+    }
+  }
+  $('passBtn').onclick=()=>{openDialog('passDialog');render()};
+  $('passDialog').addEventListener('close',()=>{serial++;controller?.abort();$('updateOrbit').disabled=false});
+  $('updateOrbit').onclick=async()=>{
+    const ticket=++serial,button=$('updateOrbit'),msg=$('orbitMsg');
+    button.disabled=true;controller=new AbortController();
+    const signal=controller.signal,handle=setTimeout(()=>{if(ticket===serial)controller.abort()},12000);
+    msg.textContent=tr('更新中…','Updating…');
+    const attempts=await Promise.allSettled(records.map(async(track,i)=>{
+      const url='https://celestrak.org/NORAD/elements/gp.php?CATNR='+track.id+'&FORMAT=TLE';
+      const r=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+      if(!r.ok)throw Error();
+      const [a,b]=(await r.text()).trim().split(/\r?\n/).slice(-2);
+      const next=tle(track.id,a,b);
+      if(next.epoch<track.epoch||Math.abs(next.epoch-Date.now())>span)throw Error();
+      if(ticket===serial)records[i]=next;
+    }));
+    clearTimeout(handle);
+    if(ticket!==serial)return;
+    const count=attempts.filter(a=>a.status==='fulfilled').length;
+    msg.textContent=tr('已核验 '+count+'/2 组。失败时保留原轨道。',count+'/2 verified. Failed updates keep the earlier data.');
+    button.disabled=false;render();
+  };
+  function paint(c,project){
+    if(!active)return;
+    const {track,t}=active;
+    const isSat=!!track.rec;
+    const p=isSat?Math.abs(t-instant)<10*min&&sat(track,instant):comet(track,instant);
+    if(!p||p.alt<0||!isSat&&p.elong<30)return;
+    const xy=project(p);
+    if(!xy)return;
+    const station=stations.find(r=>r[0]===track.id);
+    const name=isSat?tr(station[1],station[2]):track.name;
+    c.save();ring(c,xy.x,xy.y,10,'#71f5cf',2);c.fillStyle='#b4ffe8';c.font='bold 13px system-ui';c.textAlign='center';
+    c.fillText(name,xy.x,xy.y-17);c.restore();
+  }
+  return {render,passes,sat,lit,records,comet,paint,tle,clear(){active=null}};
+})();
+
+</script>
+<script>
+// Center coordinates (J2000), integrated magnitudes, and approximate light-years.
+// A Messier object's brightness is for the whole object, not the detail in a photo.
+const Cosmos=(()=>{
+  const base='https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-';
+  const types={nebula:['星云','Nebula'],galaxy:['星系','Galaxy'],cluster:['星团','Cluster']};
+  const entries=[
+    [16,'nebula',274.7,-13.8,6,7000,'鹰状星云 · 创生之柱','Eagle Nebula · Pillars of Creation',
+      '年轻恒星的强光正侵蚀气体和尘埃柱。双筒镜可找星团，柱状细节需要深空摄影。','Radiation from young stars erodes these pillars of gas and dust. Binoculars can reveal the cluster. Imaging brings out the pillars.',
+      '1745 年，德谢索发现这里的星团。1995 年，哈勃拍下著名的创生之柱。','De Chéseaux discovered the cluster in 1745. Hubble made its famous Pillars exposure in 1995.'],
+    [31,'galaxy',10.685,41.269,3.1,2500000,'仙女座星系','Andromeda Galaxy',
+      '这座邻近的大型旋涡星系在暗空下像一小片云。用双筒镜找亮核和向两侧伸展的星盘。','This nearby spiral resembles a small cloud under dark skies. Use binoculars to trace the disk on either side of its bright center.',
+      '2025 年，哈勃团队发布了耗时十余年的仙女座星系全景影像。','In 2025 the Hubble team released a panorama that took over a decade to produce.'],
+    [42,'nebula',83.822,-5.391,4,1500,'猎户座大星云','Orion Nebula',
+      '在猎户腰带下的佩剑中寻找一团柔光。中心的四边形星团照亮了周围气体。','Look for a haze in the sword below Orion’s belt. The Trapezium cluster lights up nearby gas.',
+      '2006 年公布的哈勃拼接影像呈现了这片恒星诞生区中的数千颗恒星。','A Hubble mosaic released in 2006 revealed thousands of stars in this stellar nursery.'],
+    [1,'nebula',83.633,22.015,8.4,6500,'蟹状星云','Crab Nebula',
+      '超新星爆发后抛出的气体仍在膨胀。中心是一颗高速自转的中子星，观测星云需要望远镜。','A rapidly rotating neutron star lies inside this expanding supernova debris. Use a telescope.',
+      '1054 年，中国天文学家记录了天关附近的客星。今天的蟹状星云就是它留下的遗迹。','In 1054 Chinese astronomers recorded a guest star near Tianguan. The Crab is its remnant.'],
+    [57,'nebula',283.396,33.029,8.8,2000,'环状星云','Ring Nebula',
+      '这枚小光环是老年恒星抛出的气体。用望远镜在天琴座中寻找。','Look in Lyra with a telescope for a small ring of gas shed by an aging star.',
+      '1779 年，达尔基耶观测到这团微光。它属于行星状星云，与行星无关。','Darquier observed the glow in 1779. Despite the term planetary nebula, it is not a planet.'],
+    [45,'cluster',56.75,24.117,1.6,445,'昴星团','Pleiades',
+      '肉眼可见的疏散星团，双筒镜能分出更多蓝白色亮星。照片中的尘埃反射了星光。','A naked-eye open cluster. Binoculars reveal more blue-white stars. Dust reflects starlight in deep images.',
+      '古代中国将这一带列入昴宿。图中是哈勃拍摄的星团局部尘埃云。','In traditional Chinese astronomy this region belongs to the Mao mansion. The Hubble image shows a close-up of its dust.'],
+    [13,'cluster',250.423,36.461,5.8,25000,'武仙座球状星团','Hercules Cluster',
+      '数十万颗恒星在引力下聚成一团。双筒镜中像一枚毛茸茸的小光球。','Gravity binds hundreds of thousands of stars here. Binoculars reveal a small fuzzy ball.',
+      '哈雷在 1714 年发现 M13。梅西耶在 1764 年把它编入目录。','Halley discovered M13 in 1714. Messier catalogued it in 1764.'],
+    [51,'galaxy',202.47,47.195,8.4,31000000,'涡状星系','Whirlpool Galaxy',
+      '我们几乎正对着它的星盘。望远镜下可尝试分辨主星系和它的伴星系。','This spiral faces us nearly head-on. Try separating the galaxy from its companion with a telescope.',
+      '1773 年，梅西耶发现了主星系。后来人们辨认出它的旋臂。','Messier found the main galaxy in 1773. Later observers recognized its spiral structure.'],
+    [81,'galaxy',148.888,69.065,6.9,11600000,'波德星系','Bode’s Galaxy',
+      '大熊座方向的大型旋涡星系。在暗空下可用望远镜寻找明亮的核心。','A large spiral in Ursa Major. Seek the bright core through a telescope under dark skies.',
+      '1774 年，德国天文学家波德发现了它。','German astronomer Johann Bode discovered it in 1774.'],
+    [104,'galaxy',189.998,-11.623,8,28000000,'草帽星系','Sombrero Galaxy',
+      '视线几乎贴着星盘，尘埃带横过明亮的核球。建议用望远镜观测。','A dust lane crosses the bright bulge of this nearly edge-on galaxy. Use a telescope.',
+      '1781 年，梅尚发现了这座位于室女座的星系。','Méchain discovered this galaxy in Virgo in 1781.']
+  ];
+  const images={
+    "16": "https://science.nasa.gov/wp-content/uploads/2023/04/hubble_birthofstars_0-jpg.webp",
+    "31": "https://science.nasa.gov/wp-content/uploads/2023/04/hs-2015-02-a-hires_jpg-jpg.webp",
+    "42": "https://science.nasa.gov/wp-content/uploads/2023/04/orion-nebula-xlarge_web-jpg.webp",
+    "1": "https://science.nasa.gov/wp-content/uploads/2023/04/crab-nebula-mosaic-jpg.webp",
+    "57": "https://science.nasa.gov/wp-content/uploads/2023/04/ring-nebula-full_jpg-jpg.webp",
+    "45": "https://science.nasa.gov/wp-content/uploads/2023/04/interstellar_cloud_in_pleiades-jpg.webp",
+    "13": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/stars/globular-clusters/Hubble_M13_2010_potw1011a.jpg?w=1024&h=1024&fit=clip",
+    "51": "https://science.nasa.gov/wp-content/uploads/2023/04/m51-and-companion_0-jpg.webp",
+    "81": "https://science.nasa.gov/wp-content/uploads/2023/04/m81-print-jpg.webp",
+    "104": "https://science.nasa.gov/wp-content/uploads/2023/04/sombrero-galaxy-hubble-jpg.webp"
+};
+  const objects=entries.map(([n,kind,ra,dec,mag,ly,zh,en,cnNote,enNote,history,event])=>({
+    id:'M'+n,kind,ra,dec,mag,ly,vector:unit(ra,dec),color:{galaxy:'#7ad9df',nebula:'#e7abeb',cluster:'#fbd797'}[kind],
+    get name(){return 'M'+n+' '+tr(zh,en)},get type(){return tr(...types[kind])},
+    aliases:[zh,en,...types[kind],...(n===16?['创世之柱','鹰星云','NGC 6611']:[])],
+    note:[cnNote,enNote],history:[history,event],source:base+n+'/',url:images[n]
+  }));
+  const get=id=>objects.find(o=>o.id===id);
+  function update(){
+    for(const o of objects)Object.assign(o,horizontal(sky.matrix,o.vector));
+  }
+  function paint(c,project,x,y,w,h){
+    for(const o of objects){
+      if(o.alt<0||(!$(o.kind+'Layer').checked&&o.id!==selected))continue;
+      const p=project(o);
+      if(!p||p.x+x<0||p.x+x>w||p.y+y<0||p.y+y>h)continue;
+      hits.push({o,x:p.x+x,y:p.y+y});
+      c.save();c.translate(p.x,p.y);c.strokeStyle=o.color;c.lineWidth=1.6;
+      if(o.kind==='galaxy'){c.beginPath();c.ellipse(0,0,9,4,-.6,0,tau);c.stroke()}
+      if(o.kind==='cluster'){c.setLineDash([2,2]);ring(c,0,0,7,o.color,1.8);c.setLineDash([])}
+      if(o.kind==='nebula')c.strokeRect(-5,-5,10,10);
+      if(selected===o.id)ring(c,0,0,13,'#ffdc90',1.6);
+      if($('labels').checked){
+        c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle=o.color;
+        c.strokeStyle='#071627';c.lineWidth=3;c.strokeText(o.id,0,-15);c.fillText(o.id,0,-15);
+      }
+      c.restore();
+    }
+  }
+  return {objects,get,update,paint};
+})();
+
+// Observing facts are computed for the selected time, not for the photograph.
+const Dossier=(()=>{
+  const nasa='https://science.nasa.gov/',voyager=nasa+'mission/voyager/voyager-2/';
+  const milestones={
+    Moon:['1969 年 7 月，阿波罗 11 号完成首次载人登月。','In July 1969 Apollo 11 made the first crewed lunar landing.','https://www.nasa.gov/mission/apollo-11/'],
+    Sun:['2021 年，帕克太阳探测器首次进入日冕。请勿直视太阳。','Parker Solar Probe entered the corona in 2021. Never look directly at the Sun.',nasa+'svs/nasas-parker-solar-probe-touches-the-sun-for-the-first-time/'],
+    Mercury:['1974 年，水手十号首次近距离飞越水星。','Mariner 10 made the first Mercury flyby in 1974.',nasa+'mission/mariner-program/'],
+    Venus:['1962 年，水手二号成功飞越金星，测量了这颗行星的热辐射。','Mariner 2 measured thermal radiation during its 1962 Venus flyby.',nasa+'mission/mariner-program/'],
+    Mars:['1976 年，海盗一号着陆器在火星表面传回照片。','Viking 1 sent back pictures from the surface of Mars in 1976.',nasa+'mission/viking-1/'],
+    Jupiter:['1979 年，旅行者二号飞越木星及其卫星系统。','Voyager 2 flew through the Jovian system in 1979.',voyager],
+    Saturn:['1981 年，旅行者二号飞越土星，近距离研究了它的光环。','Voyager 2 studied the rings during its 1981 Saturn flyby.',voyager],
+    Uranus:['1986 年，旅行者二号首次近距离探访天王星。','Voyager 2 made the first visit to Uranus in 1986.',voyager],
+    Neptune:['1989 年，旅行者二号飞越海王星及其卫星海卫一。','Voyager 2 visited Neptune and its moon Triton in 1989.',voyager],
+    32349:['1862 年，克拉克在测试望远镜时看到了天狼星的暗伴星。它是一颗白矮星。','In 1862 Alvan Clark spotted the faint companion of Sirius while testing a telescope. It is a white dwarf.',nasa+'image-article/apod-2000-october-06-x-rays-from-sirius-b/'],
+    27989:['2019 至 2020 年，参宿四明显变暗。哈勃的观测帮助研究人员追踪抛出物与尘埃的作用。','Betelgeuse faded dramatically in 2019–20. Hubble helped trace the role of expelled material and dust.',nasa+'universe/what-is-betelgeuse-inside-the-strange-volatile-star/'],
+    91262:['1983 年，IRAS 探测到织女星周围的红外超量，为研究恒星周围的尘埃盘提供了线索。','IRAS detected excess infrared light around Vega in 1983, evidence for a disk of dust.','https://www.jpl.nasa.gov/news/iras-data-reveals-2nd-star/']
+  };
+  const hip=['1997 年，欧洲空间局发布依巴谷星表。该星在这份星表中的编号以 HIP 标识。','ESA released the Hipparcos catalogue in 1997. The HIP number identifies this star in that catalogue.','https://www.esa.int/Newsroom/Press_Releases/Hipparcos_Venice_97_Symposium'];
+  function summary(o){
+    const note=o.note||notes[o.id];
+    if(note)return tr(...note);
+    return objectGroup(o)+tr(' 的恒星。视星等越小，通常看起来越亮。',' is a catalogued star. Lower magnitudes indicate brighter objects.');
+  }
+  function show(o){
+    const page=$('guideMore');
+    const row=(tag,text)=>{
+      const el=document.createElement(tag);el.textContent=text;page.append(el);return el;
+    };
+    page.replaceChildren();
+    row('h3',tr('观测资料','Observing data'));
+    const stamp=local().replace('T',' ')+' · '+cityName(site);
+    row('small',stamp+' · '+zoneName());
+    row('p',tr('方位 ','Azimuth ')+o.az.toFixed(1)+'° · '+tr('高度 ','Altitude ')+o.alt.toFixed(1)+'° · '+
+      tr('视星等 ','Mag ')+o.mag.toFixed(1));
+    if(o.vector){
+      const {ra,dec}=o.kind?o:guideStars.get(o.id);
+      row('p','J2000 · '+tr('赤经 ','RA ')+(ra/15).toFixed(3)+'h · '+tr('赤纬 ','Dec ')+dec.toFixed(2)+'°');
+      if(o.kind){
+        row('p',tr('距离约 ','Around ')+o.ly.toLocaleString('en-US')+tr(' 光年。星等为整个天体的总亮度，照片可能仅展示局部，目视难以分辨同样的色彩和细节。',' light-years. Magnitude is integrated. Images can show a small region and colors that are difficult to see by eye.'));
+      }else{
+        const traditional=traditionalNames[o.id];
+        if(traditional)row('p',tr('传统星名 ','Chinese name ')+traditional);
+        const peak=Math.max(...Array.from({length:25},(_,i)=>horizontal(
+          A.Rotation_EQJ_HOR(new Date(instant+i*hr),obs).rot,o.vector).alt));
+        row('p',peak<0?tr('未来 24 小时均在地平线下。','Below the horizon for the next 24 hours.'):
+          tr('未来 24 小时最高约 ','Approximate highest altitude in 24 h: ')+Math.round(peak)+'°'+tr('（逐时采样，含白天）。',' (hourly samples including daytime).'));
+      }
+    }else{
+      const eq=A.Equator(o.id,new Date(instant),obs,true,true);
+      row('p',tr('距观测者约 ','Observer distance ≈ ')+(eq.dist*149597870.7).toLocaleString('en-US',{maximumFractionDigits:0})+' km');
+    }
+    const [zh,en,href]=o.kind?[...o.history,o.source]:milestones[o.id]||hip;
+    row('h3',tr(o.kind||milestones[o.id]?'历史与发现':'星表沿革',o.kind||milestones[o.id]?'History & discovery':'Catalogue history'));
+    row('p',tr(zh,en));
+    const link=row('a',tr('查阅来源','Read source')+' ↗');
+    link.href=href;link.target='_blank';link.rel='noreferrer';
+  }
+  return {summary,show};
+})();
+
+</script>
+<script>
+// Original pen outlines. Each emblem follows a J2000 anchor and the local
+// celestial north tangent. The four symbols represent regions, not boundaries.
+const MythArt=(()=>{
+  const west=[
+    ['猎户','Orion',84,-3,29,'M-8 -22a8 9 0 1 0 16 0a8 9 0 1 0 -16 0 M-8 -26L-1 -36L9 -26L1 -23L-2 -14 M-9 -15L-21 -23L-24 -37L-18 -38L-14 -29L-6 -20 M-21 -38L-31 -49L-37 -44L-25 -35 M-9 -14L8 -13L18 -7L31 -13L31 -8L19 1L11 -3L8 10L17 22L12 39L20 43L7 43L9 24L-1 14L-15 23L-21 39L-30 41L-21 19L-9 8Z M-10 4L9 0M-9 9L9 5M28 -30Q49 -12 30 15L28 -30L24 -3M22 -11L46 -12M39 -17L46 -12L39 -8'],
+    ['天鹅','Cygnus',305,40,26,'M-5 11Q-24 12 -46 -15L-35 -10L-42 -23L-27 -14L-31 -28Q-12 -22 -4 -3C-3 -12 6 -28 0 -34Q-5 -38 -10 -33L-17 -32L-10 -37C0 -47 15 -38 7 -15L5 -3Q21 -27 35 -25L29 -15L44 -21L37 -10L48 -13Q30 11 8 11L13 25L1 21L-10 28Z M-3 6L-25 -11M4 7L28 -10M-11 4L-29 -6M11 4L33 -6M0 5L1 21'],
+    ['狮子','Leo',161,16,28,'M-23 -24Q-36 -29 -36 -17L-45 -6L-40 -1L-30 -3L-31 10L-26 26L-35 30L-21 31L-14 11Q2 6 13 12L29 28L21 31L35 31L31 13Q26 -2 17 -9L-7 -12Q-11 -23 -23 -24Z M-32 -17L-34 -24L-24 -20L-18 -25L-14 -16L-9 -11L-15 -6L-12 4L-21 1L-26 11L-29 -4M-36 -12L-32 -12 M24 -4C49 -6 28 -39 43 -26L47 -32L41 -37L35 -30'],
+    ['飞马','Pegasus',345,22,25,'M-28 -6L-44 -1L-46 -6L-34 -20L-33 -29L-26 -24Q-16 -27 -10 -10L17 -8Q29 -8 27 7L38 21L33 25L14 11L-8 11L-28 28L-34 26L-20 7L-25 3Z M-14 -3Q-3 -32 34 -41L26 -30L42 -31L31 -21L41 -21Q33 -7 9 1Z M-6 -5L21 -27M3 -4L28 -17M24 -5Q43 -4 46 11L31 2M-33 -15L-30 -14'],
+    ['天蝎','Scorpius',254,-31,25,'M-17 -6Q-31 11 -6 24C30 45 51 2 28 -13Q17 -21 13 -11L16 -3L24 -12Q39 15 9 18Q-4 18 -4 -5Z M-16 -4L-31 -17L-29 -29L-39 -36L-38 -24L-48 -29Q-50 -13 -35 -12L-22 3M-6 -5L-4 -20Q9 -24 1 -40L-5 -31L-13 -39L-10 -23L-12 -8M-18 4L-36 3L-42 8M-16 11L-33 13L-38 20M-10 17L-24 25L-25 31M-4 9L5 0L10 5M-20 7L-4 2M-17 16L1 13M-5 24L7 17M11 30L13 17M29 24L20 14M37 8L26 5']
+  ];
+  const east=[
+    ['青龙','Azure Dragon',247,-26,34,'M-29 -12L-48 -14L-45 -4L-31 -1L-16 -8L-21 -22L-7 -35L-21 -29L-24 -42L-29 -24L-42 -30L-34 -18L-39 -15M-32 -15L-27 -13L-25 -16M-44 -4Q-54 8 -34 13M-18 -15C8 -38 46 -3 16 11C-17 25 16 42 43 14Q32 38 6 35C-22 32 -20 12 4 1Q24 -6 -5 -11L-23 -6M-17 -17L-9 -27L-5 -22L5 -30L9 -21L19 -24L19 -16L31 -14L26 -8L35 -2L26 1M-8 -9L-18 4L-30 5L-24 9L-30 15M4 9L-4 17L-3 26M19 -9L12 -3M20 3L13 2M5 27L9 35'],
+    ['白虎','White Tiger',62,20,34,'M-31 -14L-42 -26L-43 -17L-39 -10L-48 0L-43 7L-33 6L-26 2L-38 19L-47 22L-45 27L-29 25L-12 10L11 9L19 19L35 25L42 22L29 16L25 2Q19 -18 -13 -13L-21 -20L-19 -29Z M19 -7C32 -26 46 -5 44 -29C53 -7 39 -12 26 -2M-38 -6L-33 -4L-31 -6M-27 -13L-25 -4L-22 -13M-17 -15L-12 -4L-10 -11M-6 -13L0 1L3 -12M9 -10L12 1L17 -8M-29 18L-34 14M26 19L32 18M-34 1L-46 0M-34 3L-47 6'],
+    ['朱雀','Vermilion Bird',144,-8,34,'M-8 -12Q-11 -26 2 -25L13 -19L2 -19L5 -10Q22 -31 43 -32L35 -21L48 -23L29 -6L42 -9Q23 7 8 4C33 20 24 36 38 40Q12 34 6 16Q16 40 -2 49Q6 30 -5 17Q-11 40 -36 37Q-20 27 -11 4Q-28 2 -42 -12L-29 -7L-46 -27L-30 -21L-39 -35Q-14 -26 -8 -12 M-5 -24Q-16 -36 -3 -42L-2 -28L8 -38L4 -25M3 -3L30 -20M11 -1L27 -10M-8 -5L-27 -21M-13 -2L-31 -13M0 3L0 15'],
+    ['玄武','Tortoise & Serpent',317,-12,32,'M-34 11Q-32 -28 -4 -23Q22 -23 27 6L37 0Q47 -5 48 5L36 11L29 20L-26 21Z M-34 11Q-2 3 27 6M-23 18L-30 29L-18 28L-12 21M15 20L23 30L31 28L25 18M-13 -12L0 -15L10 -6L5 5L-11 6L-17 -3Z M-13 -12L-16 -21M0 -15L4 -21M10 -6L19 -12M-17 -3L-30 -5M-28 15C-63 8 -38 -32 -20 -32C14 -35 12 -2 34 -21Q46 -27 37 -36L25 -36L32 -29C25 -17 8 -43 -14 -38Q-48 -39 -46 -5Q-45 12 -31 18']
+  ];
+  for(const [list,color] of [[west,'#91cbff'],[east,'#efca82']]){
+    for(const item of list){
+      const [,,ra,dec]=item;
+      item.center=unit(ra,dec);item.north=unit(ra,dec+1);item.color=color;
+    }
+  }
+  function paint(c,project,X,Y){
+    if(typeof Path2D==='undefined')return;
+    for(const item of dual?[...west,...east]:eastern?east:west){
+      const p=project(item.center),n=project(item.north);
+      if(!p||!n||horizontal(sky.matrix,item.center).alt<0)continue;
+      const size=Math.min(Math.hypot(n.x-p.x,n.y-p.y)*item[4],Math.min(X,Y)*1.35);
+      if(size<12||Math.abs(p.x)>X+size||Math.abs(p.y)>Y+size)continue;
+      const scale=size/100;
+      c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(n.y-p.y,n.x-p.x)+Math.PI/2);c.scale(scale,scale);
+      c.lineJoin=c.lineCap='round';c.lineWidth=1.35/scale;
+      c.strokeStyle=item.color+(dual?'72':'ad');c.fillStyle=item.color+'17';
+      item.path??=new Path2D(item[5]);c.fill(item.path);c.stroke(item.path);c.restore();
+      if($('labels').checked){
+        c.save();c.fillStyle=item.color;c.textAlign='center';c.font='12px serif';
+        c.fillText('✦ '+tr(item[0],item[1]),p.x,p.y+size*.51);c.restore();
+      }
+    }
+  }
+  return {paint};
+})();
+
+</script>
+<script>
+// Evaluate independent positions. skyAt() would mutate the visible catalog.
+const Outlook=(()=>{
+  const starsToWatch=catalog.filter(o=>names[o.id]&&o.mag<3.1);
+  const systems=['Moon','Venus','Mars','Jupiter','Saturn','Mercury'];
+  let nights=[],key='',forecast=null,pending=null,notice='',expires=0;
+  const light=$('lightLevel'),weather=$('getClouds'),msg=$('weatherMsg');
+  function sample(start,observer){
+    const slots=[];
+    for(let time=start;time<start+24*hr;time+=30*min){
+      const date=new Date(time);
+      if(date.getUTCFullYear()>2101||local(time).slice(0,4)>'2100')break;
+      const pos=id=>{
+        const eq=A.Equator(id,date,observer,true,true);
+        const h=A.Horizon(date,observer,eq.ra,eq.dec);
+        return {id,alt:h.altitude,az:h.azimuth};
+      };
+      const sun=pos('Sun');
+      if(sun.alt> -12)continue;
+      const matrix=A.Rotation_EQJ_HOR(date,observer).rot,moon=pos('Moon');
+      const illuminated=A.Illumination('Moon',date).phase_fraction;
+      const glow=illuminated*Math.max(0,Math.sin(moon.alt*rad));
+      const objects=[];
+      for(const star of starsToWatch){
+        const p=horizontal(matrix,star.vector);
+        if(p.alt>=20)objects.push({...p,id:star.id,name:star.name,mag:star.mag});
+      }
+      for(const id of systems){
+        const p=id==='Moon'?moon:pos(id);
+        if(p.alt<20||(id==='Moon'&&illuminated<.08))continue;
+        objects.push({...p,mag:A.Illumination(id,date).mag,name:tr(bodies[id][0],id)});
+      }
+      slots.push({time,sun:sun.alt,moon,illuminated,glow,objects});
+    }
+    return slots;
+  }
+  function rank(slots,level,clouds,now){
+    const best=new Map();
+    let covered=0;
+    for(const slot of slots){
+      const {time,moon,glow,sun}=slot;
+      if(time<now)continue;
+      const wx=clouds?.get(Math.floor(time/hr)*hr);
+      if(wx)covered++;
+      if(wx&&(wx.cloud>=85||wx.rain>=70))continue;
+      for(const o of slot.objects){
+        const lunar=o.id==='Moon';
+        if(!lunar&&o.mag>[3.1,2.6,1.7,.9][level])continue;
+        const distance=Math.acos(Math.min(1,Math.max(-1,
+          Math.sin(o.alt*rad)*Math.sin(moon.alt*rad)+
+          Math.cos(o.alt*rad)*Math.cos(moon.alt*rad)*Math.cos((o.az-moon.az)*rad))))/rad;
+        const glare=lunar?0:glow*(12+28*Math.max(0,1-distance/75));
+        const visibility=lunar?12:(2.5-Math.max(-2,o.mag))*(4+level);
+        const score=38*Math.sin(o.alt*rad)+visibility-glare-
+          Math.max(0,18+sun)*1.7-(wx?wx.cloud*.56+wx.rain*.25:0);
+        const old=best.get(o.id);
+        const item={o,slot,score,wx};
+        if(!old||(!old.wx&&wx)||((!!old.wx===!!wx)&&old.score<score))best.set(o.id,item);
+      }
+    }
+    return [...best.values()].filter(x=>!covered||x.wx).sort((a,b)=>b.score-a.score).slice(0,3);
+  }
+  function parse(hourly){
+    const map=new Map(),percent=n=>Number.isFinite(n)&&n>=0&&n<=100;
+    if(!Array.isArray(hourly?.time))return map;
+    hourly.time.forEach((t,i)=>{
+      const cloud=hourly.cloud_cover?.[i],rain=hourly.precipitation_probability?.[i];
+      if(Number.isInteger(t)&&percent(cloud)&&percent(rain))map.set(t*1000,{cloud,rain});
+    });
+    return map;
+  }
+  function paint(){
+    const node=$('picks'),now=Date.now();
+    node.replaceChildren();
+    if(forecast&&now>=expires){forecast=null;notice=tr('预报已过期。','Forecast expired. ')}
+    const start=planStart,end=start+24*hr;
+    const today=start<=now&&end>now;
+    const rest=nights.filter(s=>!today||s.time>=now);
+    const count=rest.filter(s=>forecast?.has(Math.floor(s.time/hr)*hr)).length;
+    const picks=rank(rest,Number(light.value||1),forecast,-Infinity);
+    const label=count?tr('已计入预报','Forecast included'):tr('未计入天气','Weather excluded');
+    msg.textContent=notice+label+(count&&count<rest.length?tr(' · 仅推荐有预报的时段',' · Covered hours only'):'');
+    weather.disabled=!!pending||end<now||start>now+7*hr*24;
+    if(!picks.length){
+      node.textContent=!rest.length?tr('本晚没有剩余的深暮光或夜间时段，可查看下一晚。','No remaining dark samples. Try the next night.'):
+        tr('当前条件下暂无合适目标。可更换日期或检查现场光照设置。','No suitable targets. Check skyglow or try a different night.');
+      return;
+    }
+    for(const {o,slot,wx} of picks){
+      const button=document.createElement('button'),top=document.createElement('b'),small=document.createElement('small');
+      const t=local(slot.time),next=t.slice(0,10)!==local(start).slice(0,10);
+      top.textContent=o.name+'  ·  '+(next?tr('次日 ','+1d '):'')+t.slice(11)+'  ·  '+compass(o.az)+' '+Math.round(o.alt)+'°';
+      small.textContent=(slot.moon.alt<=0?tr('月落后或月出前','Moon down'):tr('月面照亮 ','Moon lit ')+Math.round(slot.illuminated*100)+'%')+
+        (wx?tr(' · 云量 ',' · Cloud ')+wx.cloud+'%'+tr(' · 降水概率 ',' · Rain chance ')+wx.rain+'%':'');
+      button.append(top);button.append(small);button.insertAdjacentHTML?.('beforeend',icon('right'));
+      button.onclick=()=>{
+        $('planDialog').close();change(slot.time);
+        select(sky.planets.find(p=>p.id===o.id)||catalog.find(p=>p.id===o.id));
+        $('field').scrollIntoView({block:'center'});
+      };
+      node.append(button);
+    }
+  }
+  function cancel(){
+    pending?.abort();pending=null;notice='';
+  }
+  function show(start,observer){
+    cancel();
+    const place=[lat.toFixed(1),lon.toFixed(1)].join(',');
+    if(place!==key){key=place;forecast=null}
+    nights=sample(start,observer);
+    paint();
+  }
+  weather.onclick=async()=>{
+    if(weather.disabled)return;
+    const controller=new AbortController();
+    pending=controller;notice=tr('查询中… ','Loading… ');paint();
+    const timeout=setTimeout(()=>controller.abort(),9500);
+    const [y,x]=key.split(',');
+    try{
+      const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+y+'&longitude='+x+
+        '&hourly=cloud_cover,precipitation_probability&timeformat=unixtime&forecast_days=8&past_days=1',
+        {signal:controller.signal,referrerPolicy:'no-referrer',credentials:'omit',cache:'no-store'});
+      if(!res.ok)throw Error();
+      const data=parse((await res.json()).hourly);
+      if(pending!==controller)return;
+      if(!data.size)throw Error();
+      forecast=data;expires=Date.now()+hr;notice='';
+    }catch{
+      if(pending!==controller)return;
+      forecast=null;notice=tr('天气服务不可用。','Forecast unavailable. ');
+    }finally{
+      clearTimeout(timeout);
+      if(pending===controller){pending=null;paint()}
+    }
+  };
+  $('planDialog').addEventListener('close',cancel);
+  light.onchange=paint;
+  return {show,sample,rank,parse};
+})();
 
 </script>
 <script>
@@ -1990,6 +3511,7 @@ const cities={
 const min=60000,hr=60*min;
 let site='北京',lat,lon,zone,locationRequest=0;
 [lat,lon,zone]=cities[site];
+let skyTools;
 let obs=new A.Observer(lat,lon,0),instant=Date.now(),follow=true,timer=null,tab='up',lastDay='';
 const local=(ms=instant)=>new Date(ms+zone*hr).toISOString().slice(0,16);
 const fromLocal=str=>Date.parse(str+'Z')-zone*hr;
@@ -2001,7 +3523,7 @@ function setDate(ms,live=false){
   instant=ms;follow=live;render();
 }
 function stopPlayback(){
-  clearInterval(timer);timer=null;
+  clearInterval(timer);timer=null;skyTools?.sync();
   $('play').innerHTML=icon('play');$('play').setAttribute('aria-label',tr('播放时间','Play'));
 }
 function change(ms,live=false){stopPlayback();setDate(ms,live)}
@@ -2024,13 +3546,15 @@ function solarTimes(){
 }
 function describe(o){
   $('info').hidden=!o;
+  $('skyRoute').hidden=!o||o.id==='Sun';
   const key=traditionalNames[o?.id]||'';
   const mansion=key[1]==='宿'?'角亢氐房心尾箕斗牛女虚危室壁奎娄胃昴毕觜参井鬼柳星张翼轸'.indexOf(key[0]):-1;
   $('storyBtn').hidden=mansion<0;
   $('storyBtn').dataset.mansion=mansion;
-  $('entryBtn').hidden=!o||!notes[o.id];
+  $('entryBtn').hidden=!o;
+  $('brief').textContent=o?Dossier.summary(o).match(/^.*?(?:。|\. |$)/)[0]:'';
   if(!o)return;
-  const type=o.vector?(names[o.id]?'HIP '+o.id:tr('恒星','Star')):
+  const type=o.kind?o.type:o.vector?(names[o.id]?'HIP '+o.id:tr('恒星','Star')):
     o.id==='Moon'?tr('天然卫星','Moon'):o.id==='Sun'?tr('恒星','Star'):tr('行星','Planet');
   const mag=o.mag.toFixed(1);
   const below=o.alt<0?tr(' · 地平线下',' · Below horizon'):'';
@@ -2038,6 +3562,7 @@ function describe(o){
     compass(o.az)+' '+o.az.toFixed(1)+'°'+tr('　高度 ',' · Alt ')+o.alt.toFixed(1)+'°'+below+'</div>';
 }
 function select(o,resetView=true){
+  if(o){skyTools?.endRoute();if(skyTools?.traveling)skyTools.travel(false)}
   selected=o?.id??null;
   describe(o);
   if(o&&resetView&&!motionPose){
@@ -2072,14 +3597,15 @@ function targets(){
   const bright=catalog.filter(o=>names[o.id]);
   const planets=sky.planets.filter(o=>!['Sun','Moon'].includes(o.id));
   const up=[...planets,...bright].filter(o=>o.alt>=0).sort((a,b)=>a.mag-b.mag);
-  rows($('list'),tab==='up'?up:tab==='planet'?planets:bright.slice().sort((a,b)=>b.alt-a.alt));
+  rows($('list'),tab==='deep'?Cosmos.objects.slice().sort((a,b)=>b.alt-a.alt):tab==='up'?up:tab==='planet'?planets:bright.slice().sort((a,b)=>b.alt-a.alt));
   $('hint').textContent=sky.planets.at(-1).alt>-6?tr('天色较亮，星图仅预示位置。请勿直视太阳。','Bright sky. Objects may be hard to see. Never look directly at the Sun.'):
     tab==='up'?tr('按视星等排序。实际可见性受天气和光污染影响。','Sorted by apparent magnitude. Weather and light pollution affect visibility.'):tr('负高度表示天体在地平线下。','Negative altitude means the object is below the horizon.');
 }
 function render(){
-  sky=skyAt(new Date(instant),obs);
+  sky=skyAt(new Date(instant),obs);Cosmos.update();
   $('city').textContent=cityName(site);
   $('mapTitle').textContent=motionPose?motionMap.title():eastern?tr('中国星图','Chinese sky'):tr('全天星图','Sky map');
+  skyTools?.sync();
   $('time').textContent=local().slice(11);
   $('date').textContent=day().replaceAll('-','.');
   $('editTime').title=zoneName()+tr(' · 修改观测时间',' · Change date and time');
@@ -2099,7 +3625,7 @@ function render(){
   const m=sky.planets[0];
   $('moonAlt').textContent=(m.alt<0?tr('地平线下','Below horizon'):compass(m.az))+' · '+m.alt.toFixed(1)+'°';
   solarTimes();targets();
-  describe(sky.planets.find(o=>o.id===selected)||catalog.find(o=>o.id===selected));
+  describe(sky.planets.find(o=>o.id===selected)||catalog.find(o=>o.id===selected)||Cosmos.get(selected));
   draw();
 }
 $('guideBtn').onclick=()=>openGuide(selected);
@@ -2115,7 +3641,9 @@ $('options').onchange=draw;
 $('expand').onclick=()=>{document.body.classList.toggle('big');draw()};
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
-  if(!$('options').hidden)$('layersBtn').click();
+  if(skyTools?.quiet)skyTools.focus(false);
+  else if(skyTools?.traveling)skyTools.travel(false);
+  else if(!$('options').hidden)$('layersBtn').click();
   else if(selected!==null)select(null);
   else if(document.body.classList.contains('big'))$('expand').click();
 });
@@ -2139,7 +3667,7 @@ function queueDraw(){
   if(frame===null)frame=requestAnimationFrame(()=>{frame=null;draw()});
 }
 function viewFromGesture(g,scale,x,y){
-  zoom=Math.max(1,Math.min(4,g.zoom*scale));
+  zoom=Math.max(1,Math.min(6,g.zoom*scale));
   if(motionPose){panX=panY=0;return}
   const factor=zoom/g.zoom;
   panX=x-(g.x-g.panX)*factor;
@@ -2158,6 +3686,10 @@ function centerOfTouches(){
   const y=(b?(a.y+b.y)/2:a.y)-rect.top-rect.height/2-(rect.width<580?6:0);
   return {x,y,distance:b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):0};
 }
+$('sky').onwheel=e=>{
+  if(!e.ctrlKey&&!document.body.classList.contains('big'))return;
+  e.preventDefault();zoomBy(e.deltaY<0?1.2:1/1.2);
+};
 $('sky').onpointerdown=e=>{
   if(e.button!==0||pointers.size>=2)return;
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -2166,9 +3698,16 @@ $('sky').onpointerdown=e=>{
 };
 $('sky').onpointermove=e=>{
   if(!pointers.has(e.pointerId)||!gesture)return;
+  const previous=pointers.get(e.pointerId);
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const p=centerOfTouches();
   if(Math.hypot(p.x-gesture.x,p.y-gesture.y)>5)gesture.moved=true;
+  // Keep one-finger page scrolling at rest. The browser must never cancel
+  // one pointer of a pinch, including when the first contact starts at 1×.
+  if(e.pointerType==='touch'&&pointers.size===1&&!gesture.pinched&&gesture.moved&&
+    (motionPose||zoom<=1)&&!document.body.classList.contains('big')){
+    window.scrollBy(0,previous.y-e.clientY);return;
+  }
   if(pointers.size===2 || (!motionPose&&zoom>1&&gesture.moved)){
     viewFromGesture(gesture,p.distance?p.distance/gesture.distance:1,p.x,p.y);
     queueDraw();
@@ -2177,13 +3716,13 @@ $('sky').onpointermove=e=>{
 function releasePointer(e){
   if(!pointers.delete(e.pointerId))return;
   const tap=gesture&&!gesture.moved&&e.type==='pointerup';
-  gesture=pointers.size?{...centerOfTouches(),zoom,panX,panY,moved:true}:null;
+  gesture=pointers.size?{...centerOfTouches(),zoom,panX,panY,moved:true,pinched:true}:null;
   if(!tap)return;
   const rect=$('sky').getBoundingClientRect();
   let best=15,found=null;
   for(const h of hits){
     const d=Math.hypot(e.clientX-rect.left-h.x,e.clientY-rect.top-h.y);
-    const score=d+(h.o.vector?Math.max(0,h.o.mag-1)*1.4:-3);
+    const score=d+(h.o.kind?-4:h.o.vector?Math.max(0,h.o.mag-1)*1.4:-3);
     if(score<best){best=score;found=h.o}
   }
   select(found,false);
@@ -2195,9 +3734,13 @@ $('next').onclick=()=>change(instant+hr);
 $('live').onclick=()=>change(Date.now(),true);
 $('play').onclick=()=>{
   if(timer){stopPlayback();return}
-  $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label',tr('暂停','Pause'));
-  timer=setInterval(()=>setDate(instant+5*min),250);
+  startPlayback(()=>5*min,250);
 };
+function startPlayback(step,delay){
+  $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label',tr('暂停','Pause'));
+  timer=setInterval(()=>setDate(instant+step()),delay);
+  skyTools?.sync();
+}
 function openDialog(id){stopPlayback();$(id).showModal()}
 $('editTime').onclick=()=>{
   $('timeZone').textContent=cityName(site)+' · '+zoneName();
@@ -2214,7 +3757,7 @@ for(const [name,coords] of Object.entries(cities)){
 const inputs=$('coords').elements;
 $('locationBtn').onclick=()=>{
   inputs.lat.value=lat;inputs.lon.value=lon;inputs.zone.value=zone;
-  $('geoMsg').textContent=tr('坐标仅在本页计算。自定义时区请自行计入夏令时。','Coordinates stay on this page. Include daylight saving in the UTC offset if applicable.');
+  $('geoMsg').textContent=tr('默认在本机计算，联网查天气另需点击授权。自定义时区请自行计入夏令时。','Coordinates stay local by default. Weather lookup is opt-in. Include daylight saving in the UTC offset if applicable.');
   openDialog('placeDialog');
 };
 $('coords').onsubmit=e=>{
@@ -2237,11 +3780,11 @@ $('geo').onclick=()=>{
 const normalizeName=name=>String(name).trim().toLowerCase().replace(/\s+/g,'');
 function matchingObjects(query){
   const q=normalizeName(query);
-  const objects=[...sky.planets,...catalog];
-  if(!q)return objects.filter(o=>!o.vector||names[o.id]);
+  const objects=[...sky.planets,...catalog,...Cosmos.objects];
+  if(!q)return objects.filter(o=>!o.vector||o.kind||names[o.id]);
   const exact=[],partial=[];
   for(const o of objects){
-    const aliases=o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id],traditionalNames[o.id]]:[o.id,bodies[o.id][0]];
+    const aliases=o.kind?[o.id,...o.aliases]:o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id],traditionalNames[o.id]]:[o.id,bodies[o.id][0]];
     const keys=aliases.filter(Boolean).map(normalizeName);
     if(keys.includes(q))exact.push(o);
     else if(keys.some(key=>key.includes(q)))partial.push(o);
@@ -2405,8 +3948,7 @@ const motionMap=(()=>{
     if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
       canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
     }
-    canvas.style.touchAction='pan-y';canvas.style.cursor='crosshair';
-    $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=4;
+    canvas.style.cursor='crosshair';
     const frame=motionPose,f=P.focal(w,h,86)*zoom;
     const project=v=>P.project(frame,v,f);
     const inside=(p,margin=0)=>p&&Math.abs(p.x)<=X+margin&&Math.abs(p.y)<=Y+margin;
@@ -2439,6 +3981,10 @@ const motionMap=(()=>{
       }
       c.setLineDash([]);
     }
+    if($('myths').checked)MythArt.paint(c,v=>{
+      const [n,w,u]=rotate(sky.matrix,v);
+      return project([-w,n,u]);
+    },X,Y);
     const labels=[],showLines=$('lines').checked,showNames=$('labels').checked;
     if(showLines||showNames)for(const {g,lines} of paths){
       const focus=isFocus(g),rank=focus?0:g.rank;
@@ -2499,6 +4045,8 @@ const motionMap=(()=>{
         c.fillStyle=color;c.fillText(name,x,yy);break;
       }
     }
+    Cosmos.paint(c,o=>project(P.direction(o.az,o.alt)),X,Y,w,h);
+    Passages.paint(c,o=>project(P.direction(o.az,o.alt)));
     c.restore();
     if(edge.length===2){
       line(c,...edge[0],...edge[1],'#7ed8c6c9',1.6);
@@ -2511,6 +4059,7 @@ const motionMap=(()=>{
     const ink=aim?'#ffda8c':'#b5ede2';
     ring(c,0,0,12,ink,1.2);
     for(const i of [-1,1]){line(c,i*8,0,i*17,0,ink,1.4);line(c,0,i*8,0,i*17,ink,1.4)}
+    skyTools?.arrow(c,frame,X,Y);
     c.restore();
     const item=$('motionTarget');
     item.disabled=!aim;
@@ -2603,7 +4152,7 @@ btn.setAttribute('aria-label',btn.title+' · '+label.textContent);
 }
 function off(){
 if(!enabled)return;
-feed.stop(onData);
+feed.stop(onData);skyTools?.endRoute();
 enabled=aligned=paused=false;mapHeading=offset=0;motionPose=null;
 if(restore){({zoom,panX,panY}=restore);restore=null}
 pointers.clear();gesture=null;
@@ -2638,7 +4187,7 @@ const first=!aligned;
 aligned=true;
 aim(feed.frame(offset),force);
 if(first){
-change(Date.now(),true);
+if(!skyTools?.traveling)change(Date.now(),true);
 hint(tr('用手机背面对准天空，勿对准太阳。点方位退出。','Point the back at the sky. Avoid the Sun. Tap the bearing to exit.'));
 }
 }
@@ -2651,7 +4200,7 @@ hint(tr('请先将手机平放，顶边朝正北。','Lay flat with the top edge
 offset=-(raw.alt< -65?P.heading(raw):raw.az);
 const first=!aligned;aligned=true;
 aim(feed.frame(offset),true);
-if(first)change(Date.now(),true);
+if(first&&!skyTools?.traveling)change(Date.now(),true);
 hint(tr('已设为北。抬起手机，背面对准星空。','North set. Point the back at the sky.'));
 };
 hold.onclick=()=>{
@@ -2675,7 +4224,269 @@ window.screen?.orientation?.addEventListener?.('change',refresh);
 window.addEventListener('orientationchange',refresh);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
 window.addEventListener('pagehide',off);
-return {stop:off,get offset(){return offset},get aligned(){return aligned}};
+return {stop:off,get enabled(){return enabled},get held(){return paused},get offset(){return offset},get aligned(){return aligned}};
+})();
+
+</script>
+<script>
+// Home-chart tools share the active sky and pose with the main renderer.
+skyTools=(()=>{
+  let target=null,quiet=false,wasBig=false,sign=1;
+  const badge=$('routeBadge'),bar=$('travelBar'),field=$('field');
+  bar.hidden=badge.hidden=true;
+  function endRoute(){
+    target=null;badge.hidden=true;
+  }
+  $('skyRoute').onclick=()=>{
+    if(selected===null||selected==='Sun')return;
+    target=selected;select(null,false);
+    if(!followSky.enabled)$('followHeading').click();
+    else if(followSky.held)$('holdMotion').click();
+    field.scrollIntoView({block:'center'});
+    queueDraw();
+  };
+  badge.onclick=()=>{endRoute();queueDraw()};
+  function arrow(c,pose,X,Y){
+    if(target===null)return;
+    const o=sky.planets.find(x=>x.id===target)||catalog.find(x=>x.id===target)||Cosmos.get(target);
+    if(!o){endRoute();return}
+    const {angle,separation}=Pointing.guide(pose,o);
+    const below=o.alt<0,found=separation<=2;
+    const message=below?tr('地平线下','Below horizon'):found?tr('已对准','On target'):
+      separation>179?tr('向后转','Turn around'):separation.toFixed(1)+'°';
+    const text=(follow?'':tr('预览 · ','Preview · '))+o.name+' · '+message+'  ×';
+    if(badge.textContent!==text)badge.textContent=text;
+    badge.hidden=false;
+    if(below)return;
+    c.save();c.strokeStyle='#ffda8b';c.fillStyle='#ffda8b';
+    if(found)ring(c,0,0,22,'#ffda8b',2);
+    else{
+      // Project the great-circle tangent onto the phone axes, including roll.
+      c.rotate(separation>179?0:angle);
+      c.translate(Math.min(78,X*.48,Y*.4,27+separation*1.4),0);
+      c.beginPath();c.moveTo(11,0);c.lineTo(-9,-8);c.lineTo(-5,0);c.lineTo(-9,8);c.closePath();
+      c.lineWidth=4;c.strokeStyle='#102637';c.stroke();c.fill();
+    }
+    c.restore();
+  }
+  function focus(on){
+    if(quiet===on)return;
+    const body=document.body;
+    if(on){
+      wasBig=body.classList.contains('big');
+      if(!wasBig)$('expand').click();
+      if(!$('options').hidden)$('layersBtn').click();
+      if(selected!==null)select(null,false);
+      // Best-effort native full screen. CSS alone works in standalone views.
+      try{field.requestFullscreen?.().catch(()=>{})}catch{}
+    }else{
+      if(document.fullscreenElement===field)document.exitFullscreen?.().catch(()=>{});
+      if(!wasBig&&body.classList.contains('big'))$('expand').click();
+    }
+    quiet=on;body.classList.toggle('quiet',on);
+    $('leaveQuiet').hidden=!on;queueDraw();
+  }
+  $('immerse').onclick=()=>focus(true);
+  $('leaveQuiet').onclick=()=>focus(false);
+  document.addEventListener('fullscreenchange',()=>{
+    if(!document.fullscreenElement&&quiet)focus(false);
+  });
+  function sync(){
+    if(bar.hidden)return;
+    $('travelDate').textContent=(follow?tr('实时','Live'):tr('预览','Preview'))+' · '+local().replace('T',' ');
+    $('travelPlay').textContent=timer?tr('暂停','Pause'):sign>0?tr('快进','Play'):tr('倒放','Reverse');
+  }
+  function travel(show){
+    bar.hidden=!show;$('travelBtn').setAttribute('aria-expanded',String(show));
+    if(!show){stopPlayback();Passages.clear();queueDraw()}
+    else if(selected!==null)select(null,false);
+    sync();
+  }
+  $('travelBtn').onclick=()=>travel(bar.hidden);
+  $('travelClose').onclick=()=>travel(false);
+  $('travelDate').onclick=()=>$('editTime').click();
+  const stride=()=>sign*Number($('timeStride').value||60)*min;
+  function step(direction){sign=direction;change(instant+stride());sync()}
+  $('travelBack').onclick=()=>step(-1);
+  $('travelAhead').onclick=()=>step(1);
+  $('travelPlay').onclick=()=>{
+    if(timer)stopPlayback();
+    else{
+      startPlayback(stride,600);
+      setDate(instant+stride());
+    }
+    sync();
+  };
+  $('travelNow').onclick=()=>{sign=1;change(Date.now(),true)};
+  return {arrow,endRoute,focus,sync,travel,get quiet(){return quiet},get traveling(){return !bar.hidden}};
+})();
+
+</script>
+<script>
+// The model is a synthetic texture on a rotating sphere. It never samples
+// the archive photo or implies we know the surface on the far side.
+const Inspector=(()=>{
+  const storeKey='star-atlas.watch.v1',liked=new Set();
+  try{
+    const ids=JSON.parse(localStorage.getItem(storeKey)||'[]');
+    if(Array.isArray(ids))for(const id of ids)liked.add(id);
+  }catch{}
+  let only=false,anchor=null,item,data;
+  function filter(objects,saved){
+    for(const o of catalog)if(liked.has(o.id)&&!objects.includes(o))objects.push(o);
+    const keep=objects.filter(o=>liked.has(o.id));
+    only=!!saved&&keep.length>0;
+    if(only)objects.splice(0,objects.length,...keep);
+  }
+  function show(o){
+    item=o;
+    $('orbitView').hidden=!!o.kind;
+    $('likeStar').textContent=liked.has(o.id)?tr('★ 已收藏','★ Saved'):tr('☆ 收藏','☆ Save');
+    $('savedOnly').textContent=only?tr('全部','All'):tr('观测清单','My list')+' '+liked.size;
+    $('savedOnly').disabled=!liked.size;
+    $('savedOnly').setAttribute('aria-pressed',String(only));
+    $('angleAnchor').textContent=anchor?tr('结束测角','End measure'):tr('测角起点','Measure');
+    const value=$('separation');
+    value.textContent='';
+    if(anchor){
+      const a=Pointing.direction(anchor.az,anchor.alt),b=Pointing.direction(o.az,o.alt);
+      const theta=Math.acos(Math.max(-1,Math.min(1,a.reduce((sum,x,i)=>sum+x*b[i],0))))/rad;
+      value.textContent=anchor.id===o.id?tr('切换天体查看角距离','Choose a second object'):anchor.name+' ↔ '+o.name+' · '+theta.toFixed(2)+'°';
+    }
+  }
+  $('likeStar').onclick=()=>{
+    if(liked.has(item.id))liked.delete(item.id);else liked.add(item.id);
+    let temporary=false;
+    try{localStorage.setItem(storeKey,JSON.stringify([...liked]))}catch{temporary=true}
+    if(only)openGuide(item.id,only);else show(item);
+    if(temporary)$('separation').textContent=tr('未能写入本机，仅本次有效。','Storage unavailable. Session only.');
+  };
+  $('savedOnly').onclick=()=>openGuide(item.id,!only);
+  $('angleAnchor').onclick=()=>{anchor=anchor?null:item;show(item)};
+  $('guideDialog').addEventListener('close',()=>{anchor=null});
+  const dialog=$('lookDialog'),stage=$('lookStage'),canvas=$('globe'),img=$('largePhoto');
+  let model=false,zoom=1,dx=0,dy=0,yaw=0,pitch=0,auto=false,raf=0,last=0,texture;
+  const pointers=new Map(),size=400;
+  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+  function surface(o){
+    const map=new Uint8ClampedArray(512*256*3);
+    const star=!!o.vector||o.id==='Sun',giant=['Jupiter','Saturn','Neptune','Uranus','Venus'].includes(o.id);
+    const base=[1,3,5].map(i=>parseInt(o.color.slice(i,i+2),16));
+    let seed=Number(o.id)||o.id.charCodeAt(0);
+    const noise=()=>((seed=seed*16807%2147483647)/2147483647-.5);
+    for(let y=0,k=0;y<256;y++)for(let x=0;x<512;x++){
+      const a=x*tau/512,b=y*Math.PI/256;
+      const u=Math.sin(a)*Math.sin(b),v=Math.cos(a)*Math.sin(b),w=Math.cos(b);
+      const wave=Math.sin(17*u+8*v+Math.sin(25*w))+Math.cos(21*v+12*w+Math.sin(16*u));
+      const fine=Math.sin(82*u+15*wave)*Math.cos(118*v+5*w);
+      const belt=b*42+wave*.4;
+      let light=star?.9+.09*wave+.11*fine+.2*noise():giant?.89+.09*Math.cos(belt)+.07*Math.sin(belt*.26)+noise()*.028:.78+.14*wave+.065*fine+noise()*.18;
+      if(star&&wave>1.83&&w<.55&&w>-.45)light*=.55;
+      const spot=o.id==='Jupiter'&&((x-285)/22)**2+((y-154)/9)**2<1;
+      for(let j=0;j<3;j++)map[k++]=spot?[206,102,67][j]:base[j]*light;
+    }
+    return map;
+  }
+  function sphere(){
+    const c=canvas.getContext('2d'),image=c.createImageData(size,size),buf=image.data;
+    const sat=item.id==='Saturn',star=!!item.vector||item.id==='Sun',r=(sat?89:168)*zoom;
+    const cp=Math.cos(pitch),sp=Math.sin(pitch);
+    for(let j=0,k=0;j<size;j++)for(let i=0;i<size;i++,k+=4){
+      const x=(i-size/2)/r,y=(j-size/2)/r,q=1-x*x-y*y,z=q>=0?Math.sqrt(q):-2;
+      if(sat&&Math.abs(sp)>.006){
+        const d=Math.sqrt(x*x+y*y/(sp*sp));
+        if(d>1.18&&d<2.18&&(-y*cp/sp)>z&&Math.abs(d-1.83)>.033){
+          const value=(.68+.13*Math.sin(d*88)+.1*Math.cos(d*27))*(d>1.85?.72:1);
+          buf[k]=245*value;buf[k+1]=219*value;buf[k+2]=173*value;buf[k+3]=238;continue;
+        }
+      }
+      if(q<0){
+        if(star){buf[k]=255;buf[k+1]=213;buf[k+2]=156;buf[k+3]=113*Math.exp(q*13)}
+        continue;
+      }
+      const lon=Math.atan2(x,z*cp-y*sp)+yaw,lat=Math.asin(clamp(y*cp+z*sp,-1,1));
+      const u=256+lon*512/tau,v=clamp(128+lat*256/Math.PI,0,254.999);
+      const ix=Math.floor(u)&511,iy=Math.floor(v),fx=u-Math.floor(u),fy=v-iy;
+      const a=3*(ix+512*iy),b=3*(((ix+1)&511)+512*iy);
+      const L=star?.54+.62*Math.sqrt(z):.15+.95*Math.max(0,-.54*x-.34*y+.77*z);
+      for(let l=0;l<3;l++){
+        const upper=texture[a+l]*(1-fx)+texture[b+l]*fx;
+        const lower=texture[a+1536+l]*(1-fx)+texture[b+1536+l]*fx;
+        buf[k+l]=(upper*(1-fy)+lower*fy)*L;
+      }
+      buf[k+3]=255;
+    }
+    c.putImageData(image,0,0);
+  }
+  function drawLook(){
+    if(model)sphere();
+    else{
+      dx=clamp(dx,-stage.clientWidth*(zoom-1)/2,stage.clientWidth*(zoom-1)/2);
+      dy=clamp(dy,-stage.clientHeight*(zoom-1)/2,stage.clientHeight*(zoom-1)/2);
+      img.style.transform='translate('+dx+'px,'+dy+'px) scale('+zoom+')';
+    }
+  }
+  function tick(ms){
+    if(!auto||!dialog.open)return;
+    if(ms-last>=50){yaw+=.00032*Math.min(100,ms-last);drawLook();last=ms}
+    raf=requestAnimationFrame(tick);
+  }
+  function spin(on){
+    cancelAnimationFrame(raf);auto=on;
+    $('spin').textContent=auto?tr('暂停','Pause'):tr('自动环绕','Auto orbit');
+    if(on)raf=requestAnimationFrame(tick);
+  }
+  function reset(){
+    zoom=1;dx=dy=yaw=0;pitch=item.id==='Saturn'?.38:.1;drawLook();
+  }
+  function open(orbit){
+    model=orbit;spin(false);
+    $('lookTitle').textContent=item.name+tr(orbit?' · 三维示意':' · 观测影像',orbit?' · 3D model':' · Image');
+    img.hidden=$('fullPhoto').hidden=orbit;canvas.hidden=$('spin').hidden=!orbit;
+    if(orbit){
+      canvas.width=canvas.height=size;texture=surface(item);
+      $('lookHint').textContent=tr('拖动环绕，双指缩放。颜色和纹理为示意，不代表真实表面或背面观测。','Drag to orbit. Pinch to zoom. Illustrative colors and textures. No far-side observations.');
+    }else{
+      const url=data.survey?data.url.replace('width=640&height=640','width=1600&height=1600'):data.url;
+      $('fullPhoto').href=url;img.alt=item.name;
+      $('lookHint').textContent=tr('正在加载…','Loading…');
+      img.onload=()=>{$('lookHint').textContent=photoLabel(item.id,data)+' · '+data.credit+' · '+img.naturalWidth+' × '+img.naturalHeight};
+      img.onerror=()=>{
+        if(img.getAttribute('src')&&img.src!==data.url){img.src=data.url;return}
+        $('lookHint').textContent=tr('图片加载失败，可稍后重试或打开来源。','Image unavailable. Retry later or open the source.');
+      };
+      img.src=url;
+    }
+    dialog.showModal();reset();
+  }
+  function scale(f){zoom=clamp(zoom*f,model?.6:1,model?3:8);drawLook()}
+  $('magnify').onclick=$('photoFrame').onclick=()=>open(false);
+  $('orbitView').onclick=()=>open(true);
+  $('spin').onclick=()=>spin(!auto);
+  $('lookReset').onclick=reset;$('lookIn').onclick=()=>scale(1.3);$('lookOut').onclick=()=>scale(1/1.3);
+  stage.onwheel=e=>{e.preventDefault();scale(e.deltaY<0?1.15:1/1.15)};
+  stage.onpointerdown=e=>{
+    if(pointers.size>=2)return;
+    spin(false);stage.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  };
+  stage.onpointermove=e=>{
+    const old=pointers.get(e.pointerId);
+    if(!old)return;
+    const x=e.clientX,y=e.clientY;
+    if(pointers.size===2){
+      const [u,v]=[...pointers.values()].find(p=>p!==old);
+      scale(Math.hypot(x-u,y-v)/Math.max(1,Math.hypot(old[0]-u,old[1]-v)));
+    }else{
+      if(model){yaw-=(x-old[0])*.012/zoom;pitch=clamp(pitch+(y-old[1])*.012/zoom,-Math.PI/2,Math.PI/2)}
+      else{dx+=x-old[0];dy+=y-old[1]}
+      drawLook();
+    }
+    pointers.set(e.pointerId,[x,y]);
+  };
+  stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>pointers.delete(e.pointerId);
+  dialog.addEventListener('close',()=>{spin(false);pointers.clear();img.onload=img.onerror=null;img.removeAttribute?.('src');texture=null});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)spin(false)});
+  return {show,filter,photo(info){data=info}};
 })();
 
 </script>
@@ -3113,7 +4924,7 @@ const finderTarget=(()=>{
   let mode='manual',aligned=false,relative=false,tracking=false,stream=null,token=0;
   let clock,frame,drag,notice='',noticeTimer,scheduled=0;
   let sensorAt=-Infinity,sensorSequence=0,captureJob=null,visionWork=null,visionExpiry;
-  const lookup=id=>sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id);
+  const lookup=id=>sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id)||(typeof Cosmos!=='undefined'&&Cosmos.get(id));
   const fmt=x=>Math.round(x)+'°';
   const place=o=>compass(o.az)+' '+fmt(Math.round(o.az)%360)+' · '+tr('高度 ','Alt ')+fmt(o.alt);
   const frameNow=()=>tracking?feed.frame(offset):P.pose(-az,90+alt,0);
@@ -3276,7 +5087,7 @@ const finderTarget=(()=>{
   }
   function rebuild(){
     scene=sky;
-    objects=[...sky.planets,...catalog].filter(valid).map(o=>({o,v:P.direction(o.az,o.alt)}));
+    objects=[...sky.planets,...catalog,...(typeof Cosmos==='undefined'?[]:Cosmos.objects)].filter(valid).map(o=>({o,v:P.direction(o.az,o.alt)}));
     segments=[];labelsCN=[];
     for(const pattern of charts()){
       const centre=[0,0,0];
@@ -3313,7 +5124,7 @@ const finderTarget=(()=>{
       else{clearVision('invalid_solution');correction=null}
     }
     const ready=mode==='manual'||(tracking&&aligned);
-    const f=P.focal(w,h,fov,stream?video.videoWidth:0,stream?video.videoHeight:0)*(correction?correction.result.focalScale:1);
+    const f=viewZoom*P.focal(w,h,fov,stream?video.videoWidth:0,stream?video.videoHeight:0)*(correction?correction.result.focalScale:1);
     const project=v=>P.project(frame,v,f);
     const goal=lookup(target);
     $('findCity').textContent=cityName(site)+' · '+local().slice(11);
@@ -3344,6 +5155,7 @@ const finderTarget=(()=>{
       const labels=[],matched=new Set(correction?.result.matches?.map(m=>m.id));
       let best=Infinity;
       for(const {o,v} of objects){
+        if(o.kind&&o.id!==target&&!$(o.kind+'Layer').checked)continue;
         const p=project(v);
         if(!p||Math.abs(p.x)>X||Math.abs(p.y)>Y)continue;
         const {x,y}=p,dist=Math.hypot(x,y);
@@ -3354,11 +5166,12 @@ const finderTarget=(()=>{
         const r=o.vector?Math.max(.65,2.5-o.mag*.35):o.id==='Moon'?9:4;
         if(o.mag<2.6)glow(c,x,y,r*5,o.color+'66');
         if(o.id==='Moon')c.drawImage($('phase'),x-r,y-r,2*r,2*r);
+        else if(o.kind)ring(c,x,y,7,o.color,1.5);
         else if(stream)ring(c,x,y,r+1,o.color+'df',1);
         else dot(c,x,y,r,o.color+(o.mag>4?'bc':'ff'));
         if(matched.has(o.id))ring(c,x,y,9,'#8bffd4',1.6);
         if(o.id===target)ring(c,x,y,13,'#ffe198',2);
-        if(o.id===target||($('labels').checked&&(!o.vector||names[o.id]||matched.has(o.id))))labels.push({o,x,y:y+21});
+        if(o.id===target||($('labels').checked&&(!o.vector||o.kind||names[o.id]||matched.has(o.id))))labels.push({o,x,y:y+21});
       }
       if($('labels').checked)for(const {name,v} of labelsCN){
         const p=project(v);
@@ -3387,7 +5200,7 @@ const finderTarget=(()=>{
     $('unlock').hidden=!goal;
     $('aimName').disabled=!goal&&!near;
     $('aimName').textContent=goal?goal.name:near?tr('锁定 ','Lock ')+near.name:tr('中心准星','Crosshair');
-    $('findAtlas').disabled=!notes[(goal||near)?.id];
+    $('findAtlas').disabled=!(goal||near);
     $('directions').textContent=goal?instructions(goal,nav):near?place(near):
       tr('轻点星点或搜索目标','Tap a star or search for a target');
     if(!$('tuning').hidden){
@@ -3444,7 +5257,7 @@ const finderTarget=(()=>{
   $('findPlace').onclick=()=>$('locationBtn').click();
   $('placeDialog').addEventListener('close',schedule);
   $('findSearch').onclick=()=>$('searchBtn').click();
-  $('findAtlas').onclick=()=>{const o=lookup(target)||near;if(o&&notes[o.id])openGuide(o.id)};
+  $('findAtlas').onclick=()=>{const o=lookup(target)||near;if(o)openGuide(o.id)};
   $('guideLocate').addEventListener('click',()=>{if(dlg.open)dlg.close()});
   $('unlock').onclick=()=>choose(null);
   $('aimName').onclick=()=>{if(target!==null)choose(target);else if(near)choose(near.id)};
@@ -3516,22 +5329,44 @@ const finderTarget=(()=>{
   video.onresize=()=>{clearVision('view_changed',true);schedule()};
   window.screen?.orientation?.addEventListener?.('change',()=>{clearVision('view_changed',true);schedule()});
   $('language').addEventListener('click',schedule);
+  // Digital zoom crops the camera and the projected chart by the same
+  // factor. Recognition and calibration continue to use the full sensor.
+  let viewZoom=1,pinch=0,initialZoom=1;
+  const touches=new Map();
+  function setScale(value){
+    viewZoom=Math.max(1,Math.min(6,value));
+    $('findReset').textContent=Number(viewZoom.toFixed(1))+'×';
+    $('findMinus').disabled=viewZoom<=1;$('findPlus').disabled=viewZoom>=6;
+    video.style.transform='scale('+viewZoom+')';schedule();
+  }
+  $('findPlus').onclick=()=>setScale(viewZoom*1.45);
+  $('findMinus').onclick=()=>setScale(viewZoom/1.45);
+  $('findReset').onclick=()=>setScale(1);
+  function spacing(){
+    const [a,b]=touches.values();
+    return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+  }
   view.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0)return;
+    if(e.button!==0||touches.size>=2)return;
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     view.setPointerCapture(e.pointerId);
+    if(touches.size===2){pinch=spacing();initialZoom=viewZoom;drag=null;return}
     drag={x:e.clientX,y:e.clientY,az,alt,moved:false};
   };
   view.onpointermove=e=>{
-    if(!drag||!e.isPrimary)return;
+    if(!touches.has(e.pointerId))return;
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size===2){setScale(initialZoom*spacing()/pinch);return}
+    if(!drag)return;
     const x=e.clientX-drag.x,y=e.clientY-drag.y;
     if(Math.hypot(x,y)>5)drag.moved=true;
     if(mode!=='manual'||!drag.moved)return;
-    const k=1/(rad*P.focal(view.clientWidth,view.clientHeight,fov));
+    const k=1/(viewZoom*rad*P.focal(view.clientWidth,view.clientHeight,fov));
     az=P.wrap(drag.az-x*k/Math.max(.18,Math.cos(drag.alt*rad)));
     alt=Math.max(-10,Math.min(90,drag.alt+y*k));schedule();
   };
   view.onpointerup=e=>{
-    if(!drag||!e.isPrimary)return;
+    if(!touches.delete(e.pointerId)||!drag)return;
     const moved=drag.moved;drag=null;
     if(moved)return;
     const rect=view.getBoundingClientRect(),x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
@@ -3542,7 +5377,7 @@ const finderTarget=(()=>{
     }
     if(pick)choose(pick.id);
   };
-  view.onpointercancel=view.onlostpointercapture=()=>{drag=null};
+  view.onpointercancel=view.onlostpointercapture=e=>{if(touches.delete(e.pointerId))drag=null};
   view.onkeydown=e=>{
     if(mode!=='manual'||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
     e.preventDefault();
@@ -3551,13 +5386,13 @@ const finderTarget=(()=>{
   };
   function enter(){
     change(Date.now(),true);
-    openDialog('finder');manual();
+    openDialog('finder');setScale(1);manual();
     az=0;alt=30;choose(selected);
     message(tr('请确认观测地。体感使用方向传感器，AR 另用后摄，画面仅留在本机。请勿对准太阳。','Check your location. Motion uses orientation. AR also uses local rear video. Avoid the Sun.'),8500);
     clock=setInterval(()=>{if(dlg.open&&!document.hidden){setDate(Date.now(),true);schedule()}},10000);
   }
   function leave(){
-    clearInterval(clock);manual();drag=null;
+    clearInterval(clock);manual();drag=null;touches.clear();
     if(scheduled)cancelAnimationFrame(scheduled);
     scheduled=0;scene=null;objects=segments=points=[];
   }
@@ -14999,7 +16834,7 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
     setPlace('北京',cities['北京']);change(Date.now(),true);
   }
   function setPage(key){
-    if(key!=='sky')followSky.stop();
+    if(key!=='sky'){followSky.stop();skyTools?.travel(false)}
     Spatial.close();stopMeasurement();
     advanced.cancel();if(page!=='sky')remember();
     stopPlayback();page=key;

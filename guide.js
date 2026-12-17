@@ -161,9 +161,11 @@ const imageCredits={
   32349:['NASA, ESA, H. Bond (STScI) & M. Barstow (University of Leicester)','https://esahubble.org/images/heic0516a/'],
   27989:['ESO / M. Montargès et al. · VLT / SPHERE','https://www.eso.org/public/images/eso2003b/']
 };
-const guideStars=new Map(stars.filter(([id])=>names[id]).map(([id,ra,dec])=>
+const guideStars=new Map(stars.map(([id,ra,dec])=>
   [id,{ra:(ra+360)%360,dec}]));
 function photosFor(id){
+  const deep=typeof Cosmos!=='undefined'&&Cosmos.get(id);
+  if(deep)return [{url:deep.url,credit:'Hubble · NASA / ESA · '+tr('完整署名','Full credits'),source:deep.source,survey:false}];
   const images=[];
   if(archiveImages[id]){
     const [credit,source]=imageCredits[id];
@@ -183,6 +185,7 @@ function photosFor(id){
   return images;
 }
 function objectGroup(o){
+  if(o.kind)return o.type+' · '+o.id;
   if(o.vector){
     const {ra,dec}=guideStars.get(o.id);
     const code=A.Constellation(ra/15,dec).symbol;
@@ -194,7 +197,7 @@ function objectGroup(o){
   return ['Saturn','Jupiter'].includes(o.id)?tr('气态巨行星','Gas giant'):tr('冰巨行星','Ice giant');
 }
 function guideObjects(){
-  return [...sky.planets,...catalog.filter(o=>guideStars.has(o.id))];
+  return [...sky.planets,...catalog.filter(o=>names[o.id])];
 }
 function photoLabel(id,image){
   if(image.survey)return tr('巡天照片 · 目标位于中央，视场 1.5°','Survey image · centered on the target, 1.5° field');
@@ -214,6 +217,7 @@ function displayPhoto(o,index=0){
   const version=photoVersion,images=photosFor(o.id),data=images[index];
   const status=$('photoStatus');
   $('retryPhoto').hidden=true;
+  Inspector.photo(data);
   $('photoCaption').textContent=photoLabel(o.id,data);
   $('photoSource').href=data.source;
   $('photoSource').textContent=data.credit+' ↗';
@@ -247,9 +251,9 @@ function displayPhoto(o,index=0){
   img.src=data.url;
 }
 function showGuideEntry(o){
-  $('guideChoose').value=String(o.id);
+  $('guideChoose').value=String(o.id);Inspector.show(o);
   $('guideType').textContent=objectGroup(o);
-  $('guideNote').textContent=tr(...notes[o.id]);
+  $('guideNote').textContent=Dossier.summary(o);Dossier.show(o);
   $('guidePosition').textContent=compass(o.az)+' '+o.az.toFixed(1)+'° · '+tr('高度 ','Alt ')+o.alt.toFixed(1)+'°'+
     (o.alt<0?tr(' · 地平线下',' · Below horizon'):'');
   $('guideLocate').textContent=tr('在星图中选中','Select on map');
@@ -257,14 +261,17 @@ function showGuideEntry(o){
   displayPhoto(o);
   $('guideDialog').scrollTop=0;
 }
-function openGuide(id){
-  const objects=guideObjects();
+function openGuide(id,saved=false){
+  const objects=[...guideObjects(),...Cosmos.objects];
+  const faint=catalog.find(o=>o.id===id&&!names[id]);
+  if(faint)objects.push(faint);
+  Inspector.filter(objects,saved);
   const picker=$('guideChoose');
   picker.replaceChildren();
   for(const o of objects){
     const option=document.createElement('option');
     option.value=String(o.id);
-    option.textContent=tr(o.name+'  ·  '+(o.vector?starsEn[o.id]:o.id),o.name);
+    option.textContent=o.kind||o===faint?o.name:tr(o.name+'  ·  '+(o.vector?starsEn[o.id]:o.id),o.name);
     picker.append(option);
   }
   picker.onchange=()=>showGuideEntry(objects[picker.selectedIndex]);
@@ -274,6 +281,6 @@ function openGuide(id){
   $('guidePrev').onclick=()=>step(-1);
   $('guideNext').onclick=()=>step(1);
   $('guideDialog').onclose=cancelPhoto;
-  openDialog('guideDialog');
+  if(!$('guideDialog').open)openDialog('guideDialog');
   showGuideEntry(objects.find(o=>o.id===id)||objects[0]);
 }

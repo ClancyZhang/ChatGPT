@@ -53,6 +53,7 @@ let planStart;
 function showNight(start){
   planStart=start;
   const plan=nightPlan(start,obs);
+  Outlook.show(start,obs);
   const stamp=ms=>local(ms).slice(5,10).replace('-','/');
   $('planDate').textContent=cityName(site)+' · '+stamp(start)+' – '+stamp(start+24*hr)+' · '+zoneName();
   $('earlierNight').disabled=local(start-24*hr).slice(0,4)<'1000';
