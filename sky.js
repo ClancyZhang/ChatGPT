@@ -67,7 +67,7 @@ function skyAt(date,obs){
   for(const star of catalog) Object.assign(star,horizontal(matrix,star.vector));
   return {matrix,planets,phase:A.MoonPhase(date),lit:A.Illumination('Moon',date).phase_fraction};
 }
-let mapHeading=0;
+let mapHeading=0,motionPose=null;
 function xy(p,r){
   const d=r*(90-p.alt)/90;
   return {x:-d*Math.sin((p.az-mapHeading)*rad),y:-d*Math.cos((p.az-mapHeading)*rad)};
@@ -128,6 +128,7 @@ function sprite(canvas,obj){
 let zoom=1,panX=0,panY=0,hits=[],selected=null,sky;
 function draw(){
   const canvas=$('sky'),c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight;
+  if(motionPose){motionMap.render(canvas,c,w,h);return}
   const ratio=Math.min(3,window.devicePixelRatio||1),mobile=w<580;
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
   const base=Math.max(40,Math.min(w/2-(mobile?35:48),h/2-(mobile?82:42)));

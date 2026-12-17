@@ -60,5 +60,11 @@ body:has(#finder[open]){overflow:hidden}
 .mapCompass button{background:#0b192de6;border:1px solid #344760;padding:0 10px;font-size:13px;color:#c2d5e7;gap:5px;min-height:36px}
 #followHeading[aria-pressed=true],#northAlign{color:var(--gold);border-color:#786242}
 #headingHint{position:absolute;top:120px;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;padding:7px 12px;border-radius:9px;background:#0a172bef;font-size:13px;color:#ffdfaf;text-align:center;pointer-events:none}
-@media(max-width:830px){.mapCompass{top:63px;left:14px}#headingHint{top:108px}.mapCompass button{min-height:34px;padding:0 7px}}
-@media(max-width:540px){#northAlign{position:absolute;top:39px;left:0;white-space:nowrap}#headingHint{top:147px}}
+@media(max-width:830px){.mapCompass{top:63px;left:14px}#headingHint{top:108px}.mapCompass button{min-height:34px;padding:0 7px;white-space:nowrap}}
+#holdMotion[aria-pressed=true]{color:#a7f5df;border-color:#468c7a}
+#motionTarget{position:absolute;top:calc(50% + 32px);left:50%;transform:translateX(-50%);max-width:78%;min-height:38px;padding:6px 14px;border-radius:20px;color:var(--gold);background:#0a192eed;border:1px solid #91744d;font-size:14px}
+#motionTarget:disabled{pointer-events:none;opacity:1;min-height:28px;font-size:12px;color:#b3c9dc;background:#081423bd;border-color:transparent}
+.field:has(#info:not([hidden])) #motionTarget{display:none}
+@media(max-width:540px){#headingHint{top:105px}.mapCompass{max-width:calc(100% - 24px)}}
+@media(max-width:365px){.mapCompass button{font-size:12px;padding:0 6px}#followHeading svg{display:none}}
+@media(max-height:440px) and (orientation:landscape){#headingHint{top:auto;bottom:54px;max-width:60%}}

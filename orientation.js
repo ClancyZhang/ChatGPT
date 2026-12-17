@@ -46,68 +46,109 @@ const orientationFeed=(()=>{
       },fail);
     }catch{fail()}
   }
-  return {start,stop,frame};
+  return {start,stop,frame,get sample(){return sample}};
 })();
 
 const followSky=(()=>{
   const P=Pointing,feed=orientationFeed;
-  let enabled=false,aligned=false,offset=0,previous=null,last=0,timeout,settle;
-  const btn=$('followHeading'),align=$('northAlign'),label=$('headingLabel');
+  let enabled=false,aligned=false,offset=0,timeout,paused=false,restore=null;
+  const btn=$('followHeading'),align=$('northAlign'),label=$('headingLabel'),hold=$('holdMotion');
   function hint(text='',persistent=false){
     clearTimeout(timeout);
     $('headingHint').textContent=text;$('headingHint').hidden=!text;
-    if(text&&!persistent)timeout=setTimeout(()=>hint(),5200);
+    if(text&&!persistent)timeout=setTimeout(()=>hint(),4200);
+  }
+  function controls(){
+    hold.hidden=$('motionTarget').hidden=!motionPose;
+    hold.setAttribute('aria-pressed',String(paused));
+    hold.textContent=paused?tr('继续','Resume'):tr('定格','Hold');
+    align.hidden=paused||!enabled||!feed.frame();
+    $('mapTitle').textContent=motionMap.title();
+    btn.setAttribute('aria-pressed',String(enabled));
+    btn.title=enabled?tr('退出体感，恢复全天星图','Return to the overhead map'):tr('跟随朝向','Follow');
+    if(motionPose)bearing();
+  }
+  function bearing(){
+    const {alt,az}=motionPose;
+    const facing=Math.abs(alt)>89?tr(alt>0?'天顶':'朝下',alt>0?'Zenith':'Down'):compass(az)+' '+Math.round(az)%360+'°';
+    const text=facing+' · '+(Math.round(alt)>0?'+':'')+Math.round(alt)+'°';
+    if(label.textContent===text)return;
+    label.textContent=text;
+    btn.setAttribute('aria-label',btn.title+' · '+label.textContent);
   }
   function off(){
-    clearTimeout(settle);feed.stop(onData);
-    enabled=aligned=false;previous=null;mapHeading=offset=0;
-    align.hidden=true;btn.setAttribute('aria-pressed','false');
-    label.textContent=tr('跟随朝向','Follow');hint();queueDraw();
+    if(!enabled)return;
+    feed.stop(onData);
+    enabled=aligned=paused=false;mapHeading=offset=0;motionPose=null;
+    if(restore){({zoom,panX,panY}=restore);restore=null}
+    pointers.clear();gesture=null;
+    label.textContent=tr('跟随朝向','Follow');
+    controls();btn.removeAttribute?.('aria-label');hint();queueDraw();
   }
-  function update(value){
-    if(Math.abs(P.delta(value,mapHeading))<0.35 && label.dataset.live==='1')return;
-    mapHeading=value;label.dataset.live='1';
-    label.textContent=compass(value)+' '+Math.round(value)%360+'°';queueDraw();
+  function aim(frame,force=false){
+    if(!force&&P.frameDistance(frame,motionPose)<.12/zoom)return;
+    const first=!motionPose;
+    if(first){
+      restore={zoom,panX,panY};zoom=1;panX=panY=0;
+      pointers.clear();gesture=null;
+    }
+    motionPose=frame;
+    mapHeading=frame.alt< -65?P.heading(frame):frame.az;
+    if(first||force)controls();else bearing();
+    queueDraw();
   }
-  function onData(sample){
+  function onData(sample,force=false){
     if(!sample){
       off();hint(tr('未收到方向数据。请检查手机权限，或使用手动寻星。','No orientation data. Check permissions or use the manual finder.'));return;
     }
-    align.hidden=false;
-    if(!aligned && sample.source==='relative'){
-      label.textContent=tr('待校准','Align');
-      hint(tr('将手机平放，顶边指向正北，点「设为北」。','Hold the phone flat, point its top edge north, then tap Set north.'),true);
+    if(paused||$('finder').open)return;
+    if(!aligned&&sample.source==='relative'){
+      if(align.hidden||force){
+        controls();label.textContent=tr('待校准','Align');
+        hint(tr('将手机平放，顶边指向正北，点「设为北」。','Lay flat, point the top edge north, then tap Set north.'),true);
+      }
       return;
     }
-    if(!aligned){aligned=true;hint(tr('星图跟随朝向。再点一次恢复北朝上。','Following heading. Tap again for north up.'))}
-    if($('finder').open)return;
-    const now=performance.now(),raw=P.heading(feed.frame(offset));
-    // A final reading can be the last one a stationary phone sends.
-    clearTimeout(settle);
-    settle=setTimeout(()=>{previous=raw;update(raw)},110);
-    if(previous!==null&&now-last<65)return;
-    previous=previous===null?raw:P.wrap(previous+P.delta(raw,previous)*0.65);
-    last=now;update(previous);
+    const first=!aligned;
+    aligned=true;
+    aim(feed.frame(offset),force);
+    if(first){
+      change(Date.now(),true);
+      hint(tr('用手机背面对准天空，勿对准太阳。点方位退出。','Point the back at the sky. Avoid the Sun. Tap the bearing to exit.'));
+    }
   }
   align.onclick=()=>{
-    if(!feed.frame())return;
-    clearTimeout(settle);offset=-P.heading(feed.frame());aligned=true;previous=null;
-    mapHeading=0;label.textContent=tr('北 0°','N 0°');queueDraw();
-    hint(tr('已设为正北。转动手机即可跟随。','North set. Turn your phone to follow.'));
+    const raw=feed.frame();
+    if(!enabled||paused||!raw)return;
+    if(raw.alt>65){
+      hint(tr('请先将手机平放，顶边朝正北。','Lay flat with the top edge north first.'));return;
+    }
+    offset=-(raw.alt< -65?P.heading(raw):raw.az);
+    const first=!aligned;aligned=true;
+    aim(feed.frame(offset),true);
+    if(first)change(Date.now(),true);
+    hint(tr('已设为北。抬起手机，背面对准星空。','North set. Point the back at the sky.'));
+  };
+  hold.onclick=()=>{
+    if(!motionPose)return;
+    paused=!paused;controls();hint();
+    if(!paused)refresh();
   };
   btn.onclick=()=>{
     if(enabled){off();return}
-    enabled=true;label.dataset.live='0';btn.setAttribute('aria-pressed','true');
+    enabled=true;btn.setAttribute('aria-pressed','true');
     label.textContent=tr('连接中…','Starting…');feed.start(onData);
   };
   function refresh(){
-    if(enabled&&feed.frame()){
-      label.dataset.live='0';previous=null;feed.start(onData);
-    }
+    if(!enabled)return;
+    if(paused){controls();queueDraw();return}
+    if(feed.sample)onData(feed.sample,true);
   }
   $('finder').addEventListener('close',refresh);
   $('language').addEventListener('click',refresh);
   window.screen?.orientation?.addEventListener?.('change',refresh);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&enabled)off()});
-  return {get offset(){return offset},get aligned(){return aligned}};
+  window.addEventListener('orientationchange',refresh);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
+  window.addEventListener('pagehide',off);
+  return {stop:off,get offset(){return offset},get aligned(){return aligned}};
 })();

@@ -88,7 +88,7 @@ function describe(o){
 function select(o,resetView=true){
   selected=o?.id??null;
   describe(o);
-  if(o&&resetView){
+  if(o&&resetView&&!motionPose){
     panX=panY=0;zoom=1;
     if($('field').getBoundingClientRect().top<0)$('field').scrollIntoView({block:'start'});
   }
@@ -127,7 +127,7 @@ function targets(){
 function render(){
   sky=skyAt(new Date(instant),obs);
   $('city').textContent=cityName(site);
-  $('mapTitle').textContent=eastern?tr('中国星图','Chinese sky'):tr('全天星图','Sky map');
+  $('mapTitle').textContent=motionPose?motionMap.title():eastern?tr('中国星图','Chinese sky'):tr('全天星图','Sky map');
   $('time').textContent=local().slice(11);
   $('date').textContent=day().replaceAll('-','.');
   $('editTime').title=zoneName()+tr(' · 修改观测时间',' · Change date and time');
@@ -188,6 +188,7 @@ function queueDraw(){
 }
 function viewFromGesture(g,scale,x,y){
   zoom=Math.max(1,Math.min(4,g.zoom*scale));
+  if(motionPose){panX=panY=0;return}
   const factor=zoom/g.zoom;
   panX=x-(g.x-g.panX)*factor;
   panY=y-(g.y-g.panY)*factor;
@@ -216,7 +217,7 @@ $('sky').onpointermove=e=>{
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const p=centerOfTouches();
   if(Math.hypot(p.x-gesture.x,p.y-gesture.y)>5)gesture.moved=true;
-  if(pointers.size===2 || (zoom>1&&gesture.moved)){
+  if(pointers.size===2 || (!motionPose&&zoom>1&&gesture.moved)){
     viewFromGesture(gesture,p.distance?p.distance/gesture.distance:1,p.x,p.y);
     queueDraw();
   }

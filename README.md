@@ -32,7 +32,7 @@ A repository specifically for testing GPT
 
 ### 跟随朝向与实景寻星
 
-1. 确认右上角的城市或应用手机坐标，点「现在」。全天图点「跟随朝向」后，允许读取方向。平持时手机顶边所指的方位会转到上方，竖持时使用后置镜头朝向。文字保持正立，再点方位按钮恢复北朝上。若缺少绝对方向或方位有偏差，将手机平放，顶边朝正北，点「设为北」。
+1. 确认观测地点，点首页「跟随朝向」并允许读取方向。收到数据后会切回当前时间。手机背面指向哪里，准星就指向那片天空，转身、抬头、侧倾都能跟随，无需相机。若提示校准或方位有偏差，将手机屏幕朝上平放，顶边指向正北，点「设为北」。对准亮星后点准星下的名称查看详情。点「定格」锁住视角，点「继续」恢复跟随。再点方位读数可返回原来的全天图和缩放。请勿对准太阳。
 2. 点「体感寻星」打开当前时刻的局部视野。手动模式可拖动或使用方向键。点「选目标」搜索，或在全天图选中天体后点「实时导航」。点「体感」后将手机背面朝向天空，跟随箭头和转动角度移动。准星附近可锁定天体，有条目的目标可打开图鉴。地平线下的目标会显示负高度。请勿直视或将镜头对准太阳。
 3. 点「AR 实景」后才会尝试调用后置相机。相机预览只在本机显示，不录音、不保存或上传画面。切换到手动或体感、退出寻星、切到后台时停止相机。相机不可用时可用体感，传感器不可用时可手动浏览。
 4. 若方位有偏差，远离磁性配件，打开「校准」。将镜头水平对准正北，或先选中已知亮星，将真实亮星放在准星中心后点对应按钮。可微调方位修正及镜头视角。校准仅对当前会话有效。仅提供相对方向的手机需先校准。
@@ -133,7 +133,7 @@ Tap **Atlas** next to Observing targets, or select a named object and choose **P
 
 ### Follow and AR finder
 
-Check the location and tap **Now**. Tap **Follow** to rotate the overhead map with the phone. To align, hold it flat, point the top edge north and tap **Set north**. Tap the heading again to reset the map.
+Check your location, then tap **Follow** and allow orientation access. This switches to live time and follows the direction of the back of the phone, including tilt and roll. No camera is needed. If alignment is required, lay the phone face up with its top edge pointing north and tap **Set north**. Aim at a bright star and tap its name below the reticle. **Hold** locks the view and **Resume** follows again. Tap the bearing to restore the overhead map and zoom. Avoid the Sun.
 
 Open **Finder** for the current sky or select an object and choose **Find live**. Drag in **Manual**, use **Target** to search, then select **Motion** for arrow guidance or **AR camera** for a rear camera overlay. Use **Calibrate** to align to true north or a known object and adjust the lens field of view. Never aim at the Sun.
 

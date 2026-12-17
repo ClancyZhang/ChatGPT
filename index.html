@@ -52,8 +52,10 @@
     </div>
     <div class="mapCompass">
       <button id="followHeading" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" fill="none"/><path fill="currentColor" d="m12 3 4 12-4-2-4 2z"/></svg><span id="headingLabel" data-en="Follow">跟随朝向</span></button>
+      <button id="holdMotion" hidden aria-pressed="false">定格</button>
       <button id="northAlign" hidden><span data-en="Set north">设为北</span></button>
     </div>
+    <button id="motionTarget" type="button" hidden disabled></button>
     <div id="headingHint" role="status" hidden></div>
     <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view" data-icon="target"></button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
     <button id="redMode" data-icon="moon" aria-label="红光模式" data-aria-en="Red light mode" aria-pressed="false"><span data-en="Red light">红光</span></button>
@@ -206,7 +208,7 @@
 <dialog id="helpDialog"><h2><span data-en="Reading the sky map">如何对照星空</span></h2>
   <h3><span data-en="01　Choose a place and time">01　先选地点和时间</span></h3><p><span data-en="Choose a city or enter coordinates at the top right. During daylight in Beijing, the map opens at 21:00 there. Tap Now for the live sky. Drag the timeline or press Play to see the sky change.">点击右上角切换城市或填写坐标。白天首次打开默认预览北京今晚 21:00，点击「现在」跟随时钟。拖动时间轴或播放，可看星空随时间变化。</span></p>
   <h3><span data-en="02　Face north and look up">02　举起屏幕，面向北方</span></h3><p><span data-en="Hold the map overhead with north at the top and east on the left. The center is directly overhead. The outer edge is the horizon. Dashed rings show 30° and 60° altitude. Azimuth runs clockwise from north.">想象把图举到头顶，北在上，东在左。圆心是头顶，外圈是地平线，虚线圈分别代表 30° 和 60° 高度。方位角从正北顺时针计量。</span></p>
-  <p><span data-en="Tap Follow and turn with your phone held flat. The top of the map follows your heading. For calibration, point the top edge at true north and select Set north. Tap Follow again to return to north up.">点「跟随朝向」，将手机平放并转动，星图上方随手机朝向变化。需校准时，将手机顶边指向正北，点「设为北」。再点朝向按钮可恢复北朝上。</span></p>
+  <p><span data-en="Tap Follow for the live sky in the direction the back of your phone points. Tilt or turn to explore. Hold freezes the direction. Tap a star or the name below the reticle. To align, lay flat with the top edge north and tap Set north. Tap the bearing to leave. Avoid pointing at the Sun.">点「跟随朝向」，手机背面朝向哪里，准星就指向哪里的实时星空。转身或抬头看不同天区，点「定格」暂停方向跟随。点星点或准星下的名称查看详情。校准时平放手机，顶边朝正北，点「设为北」。点方位按钮退出。请勿对准太阳。</span></p>
   <h3><span data-en="03　Find an object">03　寻找天体</span></h3><p><span data-en="Tap a star or a target for its direction and altitude. Pinch to zoom, then drag to pan. Tap the crosshair to reset. The Moon is shown north up. Symbol sizes and Milky Way brightness are illustrative.">轻点星点或目标看方位和高度。双指缩放，放大后拖动画面，按准星复位。月相按北向上示意，图标大小和银河亮度仅作示意。</span></p>
   <p><span data-en="The map shows geometric positions. Terrain, weather, light pollution and atmospheric refraction can affect visibility. Never look directly at the Sun or view it with an unfiltered telescope.">星图显示几何位置，未考虑地形、天气、光污染或大气折射。地平线上方的天体也可能看不见。切勿直视太阳或用普通望远镜观察太阳。</span></p>
   <h3><span data-en="04　Plan a night">04　安排观测</span></h3>
@@ -227,6 +229,7 @@
 <script src="planner.js"></script>
 <script src="app.js?v=studio1"></script>
 <script src="pointing.js"></script>
+<script src="motion.js"></script>
 <script src="orientation.js"></script>
 <script src="starvision.js"></script>
 <script src="vision-session.js"></script>

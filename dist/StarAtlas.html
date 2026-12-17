@@ -323,8 +323,14 @@ body:has(#finder[open]){overflow:hidden}
 .mapCompass button{background:#0b192de6;border:1px solid #344760;padding:0 10px;font-size:13px;color:#c2d5e7;gap:5px;min-height:36px}
 #followHeading[aria-pressed=true],#northAlign{color:var(--gold);border-color:#786242}
 #headingHint{position:absolute;top:120px;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;padding:7px 12px;border-radius:9px;background:#0a172bef;font-size:13px;color:#ffdfaf;text-align:center;pointer-events:none}
-@media(max-width:830px){.mapCompass{top:63px;left:14px}#headingHint{top:108px}.mapCompass button{min-height:34px;padding:0 7px}}
-@media(max-width:540px){#northAlign{position:absolute;top:39px;left:0;white-space:nowrap}#headingHint{top:147px}}
+@media(max-width:830px){.mapCompass{top:63px;left:14px}#headingHint{top:108px}.mapCompass button{min-height:34px;padding:0 7px;white-space:nowrap}}
+#holdMotion[aria-pressed=true]{color:#a7f5df;border-color:#468c7a}
+#motionTarget{position:absolute;top:calc(50% + 32px);left:50%;transform:translateX(-50%);max-width:78%;min-height:38px;padding:6px 14px;border-radius:20px;color:var(--gold);background:#0a192eed;border:1px solid #91744d;font-size:14px}
+#motionTarget:disabled{pointer-events:none;opacity:1;min-height:28px;font-size:12px;color:#b3c9dc;background:#081423bd;border-color:transparent}
+.field:has(#info:not([hidden])) #motionTarget{display:none}
+@media(max-width:540px){#headingHint{top:105px}.mapCompass{max-width:calc(100% - 24px)}}
+@media(max-width:365px){.mapCompass button{font-size:12px;padding:0 6px}#followHeading svg{display:none}}
+@media(max-height:440px) and (orientation:landscape){#headingHint{top:auto;bottom:54px;max-width:60%}}
 
 </style>
 <style>
@@ -626,8 +632,10 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
     </div>
     <div class="mapCompass">
       <button id="followHeading" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" fill="none"/><path fill="currentColor" d="m12 3 4 12-4-2-4 2z"/></svg><span id="headingLabel" data-en="Follow">跟随朝向</span></button>
+      <button id="holdMotion" hidden aria-pressed="false">定格</button>
       <button id="northAlign" hidden><span data-en="Set north">设为北</span></button>
     </div>
+    <button id="motionTarget" type="button" hidden disabled></button>
     <div id="headingHint" role="status" hidden></div>
     <div class="zoom"><button id="plus" aria-label="放大" data-aria-en="Zoom in" data-icon="plus"></button><button id="reset" aria-label="还原视野" data-aria-en="Reset view" data-icon="target"></button><button id="minus" aria-label="缩小" data-aria-en="Zoom out" data-icon="minus"></button></div>
     <button id="redMode" data-icon="moon" aria-label="红光模式" data-aria-en="Red light mode" aria-pressed="false"><span data-en="Red light">红光</span></button>
@@ -769,7 +777,7 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 <dialog id="helpDialog"><h2><span data-en="Reading the sky map">如何对照星空</span></h2>
   <h3><span data-en="01　Choose a place and time">01　先选地点和时间</span></h3><p><span data-en="Choose a city or enter coordinates at the top right. During daylight in Beijing, the map opens at 21:00 there. Tap Now for the live sky. Drag the timeline or press Play to see the sky change.">点击右上角切换城市或填写坐标。白天首次打开默认预览北京今晚 21:00，点击「现在」跟随时钟。拖动时间轴或播放，可看星空随时间变化。</span></p>
   <h3><span data-en="02　Face north and look up">02　举起屏幕，面向北方</span></h3><p><span data-en="Hold the map overhead with north at the top and east on the left. The center is directly overhead. The outer edge is the horizon. Dashed rings show 30° and 60° altitude. Azimuth runs clockwise from north.">想象把图举到头顶，北在上，东在左。圆心是头顶，外圈是地平线，虚线圈分别代表 30° 和 60° 高度。方位角从正北顺时针计量。</span></p>
-  <p><span data-en="Tap Follow and turn with your phone held flat. The top of the map follows your heading. For calibration, point the top edge at true north and select Set north. Tap Follow again to return to north up.">点「跟随朝向」，将手机平放并转动，星图上方随手机朝向变化。需校准时，将手机顶边指向正北，点「设为北」。再点朝向按钮可恢复北朝上。</span></p>
+  <p><span data-en="Tap Follow for the live sky in the direction the back of your phone points. Tilt or turn to explore. Hold freezes the direction. Tap a star or the name below the reticle. To align, lay flat with the top edge north and tap Set north. Tap the bearing to leave. Avoid pointing at the Sun.">点「跟随朝向」，手机背面朝向哪里，准星就指向哪里的实时星空。转身或抬头看不同天区，点「定格」暂停方向跟随。点星点或准星下的名称查看详情。校准时平放手机，顶边朝正北，点「设为北」。点方位按钮退出。请勿对准太阳。</span></p>
   <h3><span data-en="03　Find an object">03　寻找天体</span></h3><p><span data-en="Tap a star or a target for its direction and altitude. Pinch to zoom, then drag to pan. Tap the crosshair to reset. The Moon is shown north up. Symbol sizes and Milky Way brightness are illustrative.">轻点星点或目标看方位和高度。双指缩放，放大后拖动画面，按准星复位。月相按北向上示意，图标大小和银河亮度仅作示意。</span></p>
   <p><span data-en="The map shows geometric positions. Terrain, weather, light pollution and atmospheric refraction can affect visibility. Never look directly at the Sun or view it with an unfiltered telescope.">星图显示几何位置，未考虑地形、天气、光污染或大气折射。地平线上方的天体也可能看不见。切勿直视太阳或用普通望远镜观察太阳。</span></p>
   <h3><span data-en="04　Plan a night">04　安排观测</span></h3>
@@ -1354,7 +1362,7 @@ function skyAt(date,obs){
   for(const star of catalog) Object.assign(star,horizontal(matrix,star.vector));
   return {matrix,planets,phase:A.MoonPhase(date),lit:A.Illumination('Moon',date).phase_fraction};
 }
-let mapHeading=0;
+let mapHeading=0,motionPose=null;
 function xy(p,r){
   const d=r*(90-p.alt)/90;
   return {x:-d*Math.sin((p.az-mapHeading)*rad),y:-d*Math.cos((p.az-mapHeading)*rad)};
@@ -1415,6 +1423,7 @@ function sprite(canvas,obj){
 let zoom=1,panX=0,panY=0,hits=[],selected=null,sky;
 function draw(){
   const canvas=$('sky'),c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight;
+  if(motionPose){motionMap.render(canvas,c,w,h);return}
   const ratio=Math.min(3,window.devicePixelRatio||1),mobile=w<580;
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
   const base=Math.max(40,Math.min(w/2-(mobile?35:48),h/2-(mobile?82:42)));
@@ -2031,7 +2040,7 @@ function describe(o){
 function select(o,resetView=true){
   selected=o?.id??null;
   describe(o);
-  if(o&&resetView){
+  if(o&&resetView&&!motionPose){
     panX=panY=0;zoom=1;
     if($('field').getBoundingClientRect().top<0)$('field').scrollIntoView({block:'start'});
   }
@@ -2070,7 +2079,7 @@ function targets(){
 function render(){
   sky=skyAt(new Date(instant),obs);
   $('city').textContent=cityName(site);
-  $('mapTitle').textContent=eastern?tr('中国星图','Chinese sky'):tr('全天星图','Sky map');
+  $('mapTitle').textContent=motionPose?motionMap.title():eastern?tr('中国星图','Chinese sky'):tr('全天星图','Sky map');
   $('time').textContent=local().slice(11);
   $('date').textContent=day().replaceAll('-','.');
   $('editTime').title=zoneName()+tr(' · 修改观测时间',' · Change date and time');
@@ -2131,6 +2140,7 @@ function queueDraw(){
 }
 function viewFromGesture(g,scale,x,y){
   zoom=Math.max(1,Math.min(4,g.zoom*scale));
+  if(motionPose){panX=panY=0;return}
   const factor=zoom/g.zoom;
   panX=x-(g.x-g.panX)*factor;
   panY=y-(g.y-g.panY)*factor;
@@ -2159,7 +2169,7 @@ $('sky').onpointermove=e=>{
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const p=centerOfTouches();
   if(Math.hypot(p.x-gesture.x,p.y-gesture.y)>5)gesture.moved=true;
-  if(pointers.size===2 || (zoom>1&&gesture.moved)){
+  if(pointers.size===2 || (!motionPose&&zoom>1&&gesture.moved)){
     viewFromGesture(gesture,p.distance?p.distance/gesture.distance:1,p.x,p.y);
     queueDraw();
   }
@@ -2352,6 +2362,167 @@ return {pose,heading,sensor,direction,wrap,delta,project,guide,focal,coverGeomet
 
 </script>
 <script>
+// Perspective chart embedded in the home canvas. Local coordinates are
+// east, north, up. Never request a camera stream for this view.
+const motionMap=(()=>{
+  const P=Pointing;
+  let snapshot,figures,points,paths,milky,aim=null;
+  const grid=[];
+  for(let az=0;az<360;az+=30)
+    grid.push(Array.from({length:10},(_,i)=>P.direction(az,i*10)));
+  for(const alt of [30,60])
+    grid.push(Array.from({length:91},(_,i)=>P.direction(i*4,alt)));
+  function rebuild(){
+    snapshot=sky;figures=charts();
+    const enu=vec=>{const [n,w,u]=rotate(sky.matrix,vec);return [-w,n,u]};
+    points=[...sky.planets,...catalog].filter(o=>o.alt>=0&&o.id!=='Sun')
+      .map(o=>({o,v:P.direction(o.az,o.alt)}));
+    paths=figures.map(g=>({g,lines:g.paths.map(path=>path.map(enu))}));
+    milky=band.map(enu).filter(v=>v[2]>=0);
+  }
+  function title(){
+    return motionPose?tr('体感星图','Motion sky'):eastern?tr('中国星图','Chinese sky'):tr('全天星图','Sky map');
+  }
+  // A screen pixel corresponds to f*forward + x*right - y*up.
+  // Clip the sky to the positive vertical component, even when rolled.
+  function horizon(frame,f,X,Y){
+    const height=([x,y])=>frame.forward[2]*f+frame.right[2]*x-frame.up[2]*y;
+    const corners=[[-X,-Y],[X,-Y],[X,Y],[-X,Y]],polygon=[],edge=[];
+    for(const [i,a] of corners.entries()){
+      const b=corners[(i+1)%4],u=height(a),v=height(b);
+      if(u>=0)polygon.push(a);
+      if((u>=0)!==(v>=0)){
+        const t=u/(u-v),hit=a.map((x,j)=>x+(b[j]-x)*t);
+        polygon.push(hit);edge.push(hit);
+      }
+    }
+    return {polygon,edge};
+  }
+  function render(canvas,c,w,h){
+    if(!w||!h)return;
+    if(snapshot!==sky||figures!==charts())rebuild();
+    const X=w/2,Y=h/2,scale=Math.min(2,window.devicePixelRatio||1);
+    if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
+      canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+    }
+    canvas.style.touchAction='pan-y';canvas.style.cursor='crosshair';
+    $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=4;
+    const frame=motionPose,f=P.focal(w,h,86)*zoom;
+    const project=v=>P.project(frame,v,f);
+    const inside=(p,margin=0)=>p&&Math.abs(p.x)<=X+margin&&Math.abs(p.y)<=Y+margin;
+    const {polygon,edge}=horizon(frame,f,X,Y);
+    c.save();c.setTransform(scale,0,0,scale,X*scale,Y*scale);
+    c.fillStyle='#091619';c.fillRect(-X,-Y,w,h);
+    c.save();c.beginPath();
+    for(let i=0;i<polygon.length;i++){
+      const [x,y]=polygon[i];if(i)c.lineTo(x,y);else c.moveTo(x,y);
+    }
+    c.closePath();c.clip();
+    const dusk=c.createRadialGradient(0,0,0,0,0,Math.hypot(X,Y));
+    dusk.addColorStop(0,'#102341');dusk.addColorStop(1,'#050c19');
+    c.fillStyle=dusk;c.fillRect(-X,-Y,w,h);
+    if($('galaxy').checked){
+      const size=Math.min(240,f*.33);
+      for(const v of milky){
+        const p=project(v);if(inside(p,size))glow(c,p.x,p.y,size,'#6499ed0c');
+      }
+    }
+    const stroke=(a,b,color,width)=>{
+      if(a&&b&&(inside(a,25)||inside(b,25)||a.x*b.x<=0||a.y*b.y<=0))
+        line(c,a.x,a.y,b.x,b.y,color,width);
+    };
+    if($('grid').checked){
+      c.setLineDash([3,6]);
+      for(const curve of grid){
+        let prev=null;
+        for(const v of curve){const p=project(v);stroke(prev,p,'#91b8e83b',.8);prev=p}
+      }
+      c.setLineDash([]);
+    }
+    const labels=[],showLines=$('lines').checked,showNames=$('labels').checked;
+    if(showLines||showNames)for(const {g,lines} of paths){
+      const focus=isFocus(g),rank=focus?0:g.rank;
+      const tint=focus?'#ffda82':g.zh?'#e8bb76':'#8dbaf7';
+      let x=0,y=0,n=0;
+      for(const segment of lines){
+        let prev=null;
+        for(const v of segment){
+          const p=project(v);
+          if(showLines)stroke(prev,p,tint+(focus?'ff':rank===1?'a8':'66'),focus?2:1);
+          if(v[2]>=0&&inside(p)){x+=p.x;y+=p.y;n++}
+          prev=p;
+        }
+      }
+      if(showNames&&n>=(focus?1:2)&&rank<=zoom+1)
+        labels.push({x:x/n,y:y/n,name:groupTitle(g),priority:focus?-2:rank+3,color:tint});
+    }
+    aim=null;hits=[];
+    let best=Infinity;
+    const radius=Math.min(32,Math.max(16,f*Math.tan(3*rad)));
+    for(let i=points.length-1;i>=0;i--){
+      const {o,v}=points[i],p=project(v);if(!inside(p))continue;
+      const {x,y}=p,planet=!o.vector,chosen=o.id===selected;
+      hits.push({o,x:x+X,y:y+Y});
+      const r=planet?(o.id==='Moon'?10:3.4):Math.max(.58,2.55-o.mag*.36)*Math.min(1.45,Math.sqrt(zoom));
+      if(o.mag<2.7||planet)glow(c,x,y,r*5,o.color+'75');
+      if(o.id==='Moon')c.drawImage($('phase'),x-r,y-r,r*2,r*2);
+      else dot(c,x,y,r,o.color+(o.mag>5?'ac':'ff'));
+      if(planet&&o.id!=='Moon')ring(c,x,y,r+2,o.color+'b0',.8);
+      if(chosen)ring(c,x,y,12,'#ffdc90',1.6);
+      const named=planet||(eastern&&traditionalNames[o.id])||tr(names[o.id],starsEn[o.id]);
+      if(showNames&&(chosen||planet||(named&&o.mag<2.5+zoom*.65)))
+        labels.push({x,y,name:o.name,priority:chosen?-4:planet?-3:o.mag,color:planet?'#ffde9d':'#ecf4ff'});
+      const d=Math.hypot(x,y);
+      if(d<radius&&frame.alt>=0&&(named||chosen||o.mag<=3)){
+        const score=d+(named?0:6)+Math.max(0,o.mag)*1.3;
+        if(score<best){best=score;aim=o}
+      }
+    }
+    if(guest&&Math.abs(instant-guest.epoch)<=86400000){
+      const s=stories[guest.id],o=horizontal(sky.matrix,unit(s[1],s[2])),p=project(P.direction(o.az,o.alt));
+      if(o.alt>=0&&inside(p)){
+        ring(c,p.x,p.y,11,'#ffce83',2);
+        labels.push({...p,name:tr(s[3],s[4]),color:'#ffe5ba',priority:-5});
+      }
+    }
+    c.font='500 12px system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle';
+    const used=[{x:0,y:0,half:18}];
+    for(const {x,y,name,priority,color} of labels.sort((a,b)=>a.priority-b.priority)){
+      const half=c.measureText(name).width/2;
+      if(Math.abs(x)+half>X-5)continue;
+      for(const gap of (priority>3?[-18,18]:[17,-17])){
+        const yy=y+gap;
+        if(yy+Y<60||(yy+Y<104&&x+X-half<285)||yy>Y-12)continue;
+        if(Math.abs(x)<half+80&&yy>22&&yy<80)continue;
+        if(used.some(t=>Math.abs(yy-t.y)<19&&Math.abs(x-t.x)<half+t.half+7))continue;
+        used.push({x,y:yy,half});c.strokeStyle='#081528d9';c.lineWidth=3;c.strokeText(name,x,yy);
+        c.fillStyle=color;c.fillText(name,x,yy);break;
+      }
+    }
+    c.restore();
+    if(edge.length===2){
+      line(c,...edge[0],...edge[1],'#7ed8c6c9',1.6);
+      c.textAlign='center';c.textBaseline='middle';c.font='bold 13px system-ui';
+      for(let i=0;i<8;i++){
+        const p=project(P.direction(i*45,0));if(!inside(p,-14))continue;
+        c.fillStyle='#97e3cb';c.fillText(compass(i*45),p.x-16*frame.right[2],p.y+16*frame.up[2]);
+      }
+    }
+    const ink=aim?'#ffda8c':'#b5ede2';
+    ring(c,0,0,12,ink,1.2);
+    for(const i of [-1,1]){line(c,i*8,0,i*17,0,ink,1.4);line(c,0,i*8,0,i*17,ink,1.4)}
+    c.restore();
+    const item=$('motionTarget');
+    item.disabled=!aim;
+    const text=aim?tr('查看 ','View ')+aim.name:frame.alt<0?tr('地平线下 · 抬高手机背面','Below horizon · tilt up'):tr('对准亮星查看','Aim at a bright star');
+    if(item.textContent!==text)item.textContent=text;
+  }
+  $('motionTarget').onclick=()=>{if(aim&&motionPose)select(aim,false)};
+  return {render,horizon,title};
+})();
+
+</script>
+<script>
 // One sensor subscription, shared only between explicitly enabled views.
 const orientationFeed=(()=>{
 const P=Pointing,subscribers=new Set();
@@ -2400,70 +2571,111 @@ deadline=setTimeout(fail,4500);
 },fail);
 }catch{fail()}
 }
-return {start,stop,frame};
+return {start,stop,frame,get sample(){return sample}};
 })();
 
 const followSky=(()=>{
 const P=Pointing,feed=orientationFeed;
-let enabled=false,aligned=false,offset=0,previous=null,last=0,timeout,settle;
-const btn=$('followHeading'),align=$('northAlign'),label=$('headingLabel');
+let enabled=false,aligned=false,offset=0,timeout,paused=false,restore=null;
+const btn=$('followHeading'),align=$('northAlign'),label=$('headingLabel'),hold=$('holdMotion');
 function hint(text='',persistent=false){
 clearTimeout(timeout);
 $('headingHint').textContent=text;$('headingHint').hidden=!text;
-if(text&&!persistent)timeout=setTimeout(()=>hint(),5200);
+if(text&&!persistent)timeout=setTimeout(()=>hint(),4200);
+}
+function controls(){
+hold.hidden=$('motionTarget').hidden=!motionPose;
+hold.setAttribute('aria-pressed',String(paused));
+hold.textContent=paused?tr('继续','Resume'):tr('定格','Hold');
+align.hidden=paused||!enabled||!feed.frame();
+$('mapTitle').textContent=motionMap.title();
+btn.setAttribute('aria-pressed',String(enabled));
+btn.title=enabled?tr('退出体感，恢复全天星图','Return to the overhead map'):tr('跟随朝向','Follow');
+if(motionPose)bearing();
+}
+function bearing(){
+const {alt,az}=motionPose;
+const facing=Math.abs(alt)>89?tr(alt>0?'天顶':'朝下',alt>0?'Zenith':'Down'):compass(az)+' '+Math.round(az)%360+'°';
+const text=facing+' · '+(Math.round(alt)>0?'+':'')+Math.round(alt)+'°';
+if(label.textContent===text)return;
+label.textContent=text;
+btn.setAttribute('aria-label',btn.title+' · '+label.textContent);
 }
 function off(){
-clearTimeout(settle);feed.stop(onData);
-enabled=aligned=false;previous=null;mapHeading=offset=0;
-align.hidden=true;btn.setAttribute('aria-pressed','false');
-label.textContent=tr('跟随朝向','Follow');hint();queueDraw();
+if(!enabled)return;
+feed.stop(onData);
+enabled=aligned=paused=false;mapHeading=offset=0;motionPose=null;
+if(restore){({zoom,panX,panY}=restore);restore=null}
+pointers.clear();gesture=null;
+label.textContent=tr('跟随朝向','Follow');
+controls();btn.removeAttribute?.('aria-label');hint();queueDraw();
 }
-function update(value){
-if(Math.abs(P.delta(value,mapHeading))<0.35 && label.dataset.live==='1')return;
-mapHeading=value;label.dataset.live='1';
-label.textContent=compass(value)+' '+Math.round(value)%360+'°';queueDraw();
+function aim(frame,force=false){
+if(!force&&P.frameDistance(frame,motionPose)<.12/zoom)return;
+const first=!motionPose;
+if(first){
+restore={zoom,panX,panY};zoom=1;panX=panY=0;
+pointers.clear();gesture=null;
 }
-function onData(sample){
+motionPose=frame;
+mapHeading=frame.alt< -65?P.heading(frame):frame.az;
+if(first||force)controls();else bearing();
+queueDraw();
+}
+function onData(sample,force=false){
 if(!sample){
 off();hint(tr('未收到方向数据。请检查手机权限，或使用手动寻星。','No orientation data. Check permissions or use the manual finder.'));return;
 }
-align.hidden=false;
-if(!aligned && sample.source==='relative'){
-label.textContent=tr('待校准','Align');
-hint(tr('将手机平放，顶边指向正北，点「设为北」。','Hold the phone flat, point its top edge north, then tap Set north.'),true);
+if(paused||$('finder').open)return;
+if(!aligned&&sample.source==='relative'){
+if(align.hidden||force){
+controls();label.textContent=tr('待校准','Align');
+hint(tr('将手机平放，顶边指向正北，点「设为北」。','Lay flat, point the top edge north, then tap Set north.'),true);
+}
 return;
 }
-if(!aligned){aligned=true;hint(tr('星图跟随朝向。再点一次恢复北朝上。','Following heading. Tap again for north up.'))}
-if($('finder').open)return;
-const now=performance.now(),raw=P.heading(feed.frame(offset));
-// A final reading can be the last one a stationary phone sends.
-clearTimeout(settle);
-settle=setTimeout(()=>{previous=raw;update(raw)},110);
-if(previous!==null&&now-last<65)return;
-previous=previous===null?raw:P.wrap(previous+P.delta(raw,previous)*0.65);
-last=now;update(previous);
+const first=!aligned;
+aligned=true;
+aim(feed.frame(offset),force);
+if(first){
+change(Date.now(),true);
+hint(tr('用手机背面对准天空，勿对准太阳。点方位退出。','Point the back at the sky. Avoid the Sun. Tap the bearing to exit.'));
+}
 }
 align.onclick=()=>{
-if(!feed.frame())return;
-clearTimeout(settle);offset=-P.heading(feed.frame());aligned=true;previous=null;
-mapHeading=0;label.textContent=tr('北 0°','N 0°');queueDraw();
-hint(tr('已设为正北。转动手机即可跟随。','North set. Turn your phone to follow.'));
+const raw=feed.frame();
+if(!enabled||paused||!raw)return;
+if(raw.alt>65){
+hint(tr('请先将手机平放，顶边朝正北。','Lay flat with the top edge north first.'));return;
+}
+offset=-(raw.alt< -65?P.heading(raw):raw.az);
+const first=!aligned;aligned=true;
+aim(feed.frame(offset),true);
+if(first)change(Date.now(),true);
+hint(tr('已设为北。抬起手机，背面对准星空。','North set. Point the back at the sky.'));
+};
+hold.onclick=()=>{
+if(!motionPose)return;
+paused=!paused;controls();hint();
+if(!paused)refresh();
 };
 btn.onclick=()=>{
 if(enabled){off();return}
-enabled=true;label.dataset.live='0';btn.setAttribute('aria-pressed','true');
+enabled=true;btn.setAttribute('aria-pressed','true');
 label.textContent=tr('连接中…','Starting…');feed.start(onData);
 };
 function refresh(){
-if(enabled&&feed.frame()){
-label.dataset.live='0';previous=null;feed.start(onData);
-}
+if(!enabled)return;
+if(paused){controls();queueDraw();return}
+if(feed.sample)onData(feed.sample,true);
 }
 $('finder').addEventListener('close',refresh);
 $('language').addEventListener('click',refresh);
 window.screen?.orientation?.addEventListener?.('change',refresh);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&enabled)off()});
-return {get offset(){return offset},get aligned(){return aligned}};
+window.addEventListener('orientationchange',refresh);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
+window.addEventListener('pagehide',off);
+return {stop:off,get offset(){return offset},get aligned(){return aligned}};
 })();
 
 </script>
@@ -14787,6 +14999,7 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
     setPlace('北京',cities['北京']);change(Date.now(),true);
   }
   function setPage(key){
+    if(key!=='sky')followSky.stop();
     Spatial.close();stopMeasurement();
     advanced.cancel();if(page!=='sky')remember();
     stopPlayback();page=key;
