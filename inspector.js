@@ -1,15 +1,45 @@
 // The model is a synthetic texture on a rotating sphere. It never samples
 // the archive photo or implies we know the surface on the far side.
 const Inspector=(()=>{
-  const storeKey='star-atlas.watch.v1',liked=new Set();
-  try{
-    const ids=JSON.parse(localStorage.getItem(storeKey)||'[]');
-    if(Array.isArray(ids))for(const id of ids)liked.add(id);
-  }catch{}
+  // A single list for the atlas, global search, map and observing planner.
+  const storeKey='star-atlas.watch.v2',liked=new Set();
+  const resolve=id=>mapObject(typeof id==='string'&&/^\d+$/.test(id)?Number(id):id);
+  const entries=()=>Array.from(liked,resolve).filter(Boolean);
+  function restore(){
+    const read=key=>{
+      try{
+        const ids=JSON.parse(localStorage.getItem(key));
+        if(Array.isArray(ids))return ids;
+      }catch{}
+    };
+    // Read older lists only until the first successful write, so removing the
+    // final favourite cannot resurrect the old IDs on next launch.
+    const ids=read(storeKey)??[...(read('star-atlas.watch.v1')||[]),...(read('atlas.favourites')||[])];
+    for(const id of ids){
+      if(typeof id!=='number'&&typeof id!=='string')continue;
+      const o=resolve(id);
+      if(o)liked.add(o.id);
+    }
+  }
+  restore();
+  function toggle(id){
+    const o=resolve(id);if(!o)return false;
+    if(liked.has(o.id))liked.delete(o.id);else liked.add(o.id);
+    if(o.id===selected)quick(o);
+    try{localStorage.setItem(storeKey,JSON.stringify([...liked]));return true}
+    catch{return false}
+  }
+  function quick(o){
+    const active=liked.has(o.id);
+    $('quickSave').textContent=active?tr('★ 已收藏','★ Saved'):tr('☆ 收藏','☆ Save');
+    $('quickSave').setAttribute('aria-pressed',String(active));
+  }
+  $('quickSave').onclick=()=>{
+    if(!toggle(selected))$('quickSave').textContent+=tr(' · 仅本次',' · Session only');
+  };
   let only=false,anchor=null,item,data;
   function filter(objects,saved){
-    for(const o of catalog)if(liked.has(o.id)&&!objects.includes(o))objects.push(o);
-    for(const id of liked){const o=Depth.get(id);if(o&&!objects.includes(o))objects.push(o)}
+    for(const o of entries())if(!objects.includes(o))objects.push(o);
     const keep=objects.filter(o=>liked.has(o.id));
     only=!!saved&&keep.length>0;
     if(only)objects.splice(0,objects.length,...keep);
@@ -31,9 +61,7 @@ const Inspector=(()=>{
     }
   }
   $('likeStar').onclick=()=>{
-    if(liked.has(item.id))liked.delete(item.id);else liked.add(item.id);
-    let temporary=false;
-    try{localStorage.setItem(storeKey,JSON.stringify([...liked]))}catch{temporary=true}
+    const temporary=!toggle(item.id);
     if(only)openGuide(item.id,only);else show(item);
     if(temporary)$('separation').textContent=tr('未能写入本机，仅本次有效。','Storage unavailable. Session only.');
   };
@@ -162,5 +190,5 @@ const Inspector=(()=>{
   stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>pointers.delete(e.pointerId);
   dialog.addEventListener('close',()=>{spin(false);pointers.clear();img.onload=img.onerror=null;img.removeAttribute?.('src');texture=null});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)spin(false)});
-  return {show,filter,photo(info){data=info}};
+  return {show,filter,entries,resolve,toggle,quick,has:id=>liked.has(id),photo(info){data=info}};
 })();

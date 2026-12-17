@@ -471,7 +471,10 @@ const finderTarget=(()=>{
     az=P.wrap(az+(e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0));
     alt=Math.max(-10,Math.min(90,alt+(e.key==='ArrowUp'?5:e.key==='ArrowDown'?-5:0)));schedule();
   };
+  let returnTime=null;
   function enter(){
+    // Live finder temporarily owns the clock. Keep the user's manual preview.
+    returnTime=typeof previewPinned!=='undefined'&&previewPinned&&!follow?instant:null;
     change(Date.now(),true);
     openDialog('finder');setScale(1);manual();
     az=0;alt=30;choose(selected);
@@ -482,6 +485,10 @@ const finderTarget=(()=>{
     clearInterval(clock);manual();drag=null;touches.clear();
     if(scheduled)cancelAnimationFrame(scheduled);
     scheduled=0;scene=null;objects=segments=points=[];
+    if(returnTime!==null){
+      const time=returnTime;returnTime=null;
+      change(time);
+    }
   }
   $('finderBtn').onclick=$('navigateBtn').onclick=enter;
   dlg.onclose=leave;

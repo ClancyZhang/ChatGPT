@@ -16,31 +16,31 @@ const Events=(()=>{
     const start=fromLocal(month+'-01T00:00'),[year,m]=month.split('-').map(Number);
     const end=Date.UTC(year,m,1)-zone*hr;
     const within=t=>t>=start&&t<end,list=[];
-    const add=(time,title,id,detail='')=>{if(within(time))list.push({time,title,id,detail})};
+    const add=(type,time,title,id,detail='')=>{if(within(time))list.push({time,title,id,detail,type})};
     let phase=A.SearchMoonQuarter(new Date(start));
     while(phase.time.date.getTime()<end){
-      add(+phase.time.date,tr(['新月','上弦月','满月','下弦月'],['New moon','First quarter','Full moon','Last quarter'])[phase.quarter],'Moon');
+      add('moon',+phase.time.date,tr(['新月','上弦月','满月','下弦月'],['New moon','First quarter','Full moon','Last quarter'])[phase.quarter],'Moon');
       phase=A.NextMoonQuarter(phase);
     }
     for(const [mo,L,zh,en] of showers){
       if(m!==mo)continue;
       const p=A.SearchSunLongitude(L,new Date(start-dayMs),34);
-      if(p)add(+p.date,tr(zh+'流星雨',en),null,tr('常年峰值估算 · IMO','Nominal peak · IMO'));
+      if(p)add('shower',+p.date,tr(zh+'流星雨',en),null,tr('常年峰值估算 · IMO','Nominal peak · IMO'));
     }
     const kind=k=>({total:tr('全','total'),partial:tr('偏','partial'),annular:tr('环','annular'),penumbral:tr('半影','penumbral')})[k];
     const lunar=A.SearchLunarEclipse(new Date(start)),peak=+lunar.peak.date;
-    if(within(peak))add(peak,tr(kind(lunar.kind)+'月食','Lunar eclipse · '+kind(lunar.kind)),'Moon',
+    if(within(peak))add('eclipse',peak,tr(kind(lunar.kind)+'月食','Lunar eclipse · '+kind(lunar.kind)),'Moon',
       position({id:'Moon'},peak).alt>0?tr('食甚时在地平线上','Above horizon at maximum'):tr('食甚时在地平线下','Below horizon at maximum'));
     const solar=A.SearchGlobalSolarEclipse(new Date(start-dayMs));
     if(+solar.peak.date<end+dayMs){
       const localE=A.SearchLocalSolarEclipse(new Date(start-dayMs),obs),at=+localE.peak.time.date;
       if(Math.abs(at-solar.peak.date)<dayMs&&within(at))
-        add(at,tr('本地日食','Local solar eclipse'),'Sun',tr('本地食甚 · 勿直视','Local maximum · do not look at Sun'));
-      else add(+solar.peak.date,tr('全球日食','Global solar eclipse'),'Sun',tr('全球食甚 · 不代表本地可见','Global peak only'));
+        add('eclipse',at,tr('本地日食','Local solar eclipse'),'Sun',tr('本地食甚 · 勿直视','Local maximum · do not look at Sun'));
+      else add('eclipse',+solar.peak.date,tr('全球日食','Global solar eclipse'),'Sun',tr('全球食甚 · 不代表本地可见','Global peak only'));
     }
     for(const id of ['Mars','Jupiter','Saturn','Uranus','Neptune']){
       const t=A.SearchRelativeLongitude(id,0,new Date(start));
-      add(+t.date,tr(bodies[id][0]+'冲日',id+' opposition'),id);
+      add('opp',+t.date,tr(bodies[id][0]+'冲日',id+' opposition'),id);
     }
     // Geocentric ecliptic longitude conjunctions with the Moon.
     for(const id of ['Mercury','Venus','Mars','Jupiter','Saturn']){
@@ -52,51 +52,133 @@ const Events=(()=>{
           let a=t-dayMs,b=t;
           while(b-a>30000){const mid=(a+b)/2;if(delta(mid)<0)a=mid;else b=mid}
           const at=new Date(b),angle=A.AngleBetween(A.GeoVector('Moon',at,true),A.GeoVector(id,at,true));
-          add(b,tr(bodies[id][0]+'合月',id+'–Moon conjunction'),id,tr('地心角距 ','Geocentric separation ')+angle.toFixed(1)+'°');
+          add('pair',b,tr(bodies[id][0]+'合月',id+'–Moon conjunction'),id,tr('地心角距 ','Geocentric separation ')+angle.toFixed(1)+'°');
         }
         prev=d;
       }
     }
     return list.sort((a,b)=>a.time-b.time);
   }
-  function ics(list){
+  function ics(list,delay=60){
+    const clean=value=>String(value||'').replace(/([\\;,])/g,'\\$1').replace(/\r\n?|\n/g,'\\n');
+    // Fold by UTF-8 octets without splitting Chinese characters.
+    function fold(row){
+      let out='',n=0;
+      for(const ch of row){
+        const u=ch.codePointAt(0),size=u<128?1:u<2048?2:u<65536?3:4;
+        if(n+size>75){out+='\r\n ';n=1}
+        out+=ch;n+=size;
+      }
+      return out;
+    }
     const rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Star Atlas//Sky 2//EN'];
-    for(const e of list)rows.push('BEGIN:VEVENT','UID:'+e.time+'-'+(e.id||'meteor')+'@star-atlas.local',
-      'DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(new Date(e.time)),'DURATION:PT30M','SUMMARY:'+e.title,
-      'DESCRIPTION:'+e.detail,'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT1H','DESCRIPTION:'+e.title,'END:VALARM','END:VEVENT');
-    return rows.concat('END:VCALENDAR','').join('\r\n');
+    for(const e of list){
+      rows.push('BEGIN:VEVENT','UID:'+Math.round(e.time/60000)+'-'+(e.id||'meteor')+'-'+e.type+'@star-atlas.local',
+        'DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(new Date(e.time)),'DURATION:PT30M','SUMMARY:'+clean(e.title),
+        'DESCRIPTION:'+clean(e.detail));
+      if(delay>0)rows.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT'+delay+'M','DESCRIPTION:'+clean(e.title),'END:VALARM');
+      rows.push('END:VEVENT');
+    }
+    return rows.concat('END:VCALENDAR','').map(fold).join('\r\n');
+  }
+  async function download(rows,name,delay){
+    if(!rows.length)return;
+    try{
+      await saveAtlasFile(new Blob([ics(rows,delay)],{type:'text/calendar'}),'StarAtlas-'+name+'.ics');
+      $('eventMsg').textContent=tr('请在系统日历中导入并核对提醒。','Import into your calendar and verify alerts.');
+      $('eventMsg').scrollIntoView({block:'nearest'});
+    }catch{$('eventMsg').textContent=tr('导出未完成','Export did not finish')}
   }
   function preview(time,id){
-    $('events').close();change(time);
+    $('events').close();skyTools.endRoute();change(time);
     select(id?mapObject(id):null);
     if(!id)skyTools.travel(true);
     $('field').scrollIntoView({block:'center'});
   }
-  let list=[];
+  let list=[],monthRows=[],watchRows=[];
   function button(parent,title,hint,onclick){
     const el=document.createElement('button'),b=document.createElement('b'),s=document.createElement('small');
     el.className='eventRow';b.textContent=title;s.textContent=hint;el.append(b,s);el.onclick=onclick;parent.append(el);
   }
+  function renderMonth(){
+    const type=$('eventKind').value||'all';
+    list=monthRows.filter(e=>type==='all'||type===e.type);
+    $('eventsList').replaceChildren();$('saveDates').disabled=!list.length;
+    $('eventMsg').textContent='';
+    if(!list.length)$('eventsList').textContent=tr('此月没有符合筛选的天象。','No matching events this month.');
+    for(const e of list){
+      const row=document.createElement('div');row.className='dateEntry';
+      button(row,stamp(e.time)+'　'+e.title,e.detail,()=>preview(e.time,e.id));
+      const save=document.createElement('button');
+      save.textContent='+ ICS';save.setAttribute('aria-label',tr('导出 ','Export ')+e.title+' '+stamp(e.time));
+      save.onclick=()=>download([e],e.type+'-'+Math.floor(e.time/min),+$('alarmDelay').value);
+      row.append(save);$('eventsList').append(row);
+    }
+  }
   function showMonth(month){
-    if(!/^\d{4}-(0[1-9]|1[012])$/.test(month)||month<'1901-01'||month>'2099-12')return;
+    if(!/^\d{4}-(0[1-9]|1[012])$/.test(month)||month<'1901-01'||month>'2099-12'){
+      monthRows=[];renderMonth();
+      $('eventsList').textContent=tr('请输入 1901-01 至 2099-12 的月份。','Enter a month from 1901-01 to 2099-12.');
+      $('prevMonth').disabled=$('nextMonth').disabled=true;return;
+    }
     $('eventMonth').value=month;
     $('prevMonth').disabled=month==='1901-01';$('nextMonth').disabled=month==='2099-12';
     $('eventMsg').textContent='';
     $('eventHint').textContent=cityName(site)+' · '+zoneName()+tr(' · 点事件预览时刻',' · Tap an event to preview');
-    list=calendar(month);$('eventsList').replaceChildren();
-    for(const e of list)button($('eventsList'),stamp(e.time)+'　'+e.title,e.detail,()=>preview(e.time,e.id));
+    monthRows=calendar(month);renderMonth();
   }
   function shift(n){
     const [y,m]=$('eventMonth').value.split('-').map(Number);
     if(y&&m)showMonth(new Date(Date.UTC(y,m-1+n)).toISOString().slice(0,7));
   }
-  function path(o,start){
-    const out=[];
+  function timeline(start){
+    const rows=[];
     for(let i=0;i<=144;i++){
-      const time=start+i*10*min,p=position(o,time);
-      out.push({...p,time,visible:p.alt>obstruction(p.az),night:position({id:'Sun'},time).alt<-6});
+      const time=start+i*10*min;
+      if(local(time).slice(0,4)>'2100')break;
+      rows.push({time,sun:position({id:'Sun'},time).alt,matrix:A.Rotation_EQJ_HOR(new Date(time),obs).rot});
     }
-    return out;
+    return rows;
+  }
+  function path(o,start,grid=timeline(start)){
+    return grid.map(({time,sun,matrix})=>{
+      const p=o.vector?horizontal(matrix,o.vector):position(o,time);
+      return {...p,time,sun,visible:p.alt>obstruction(p.az),night:sun< -6};
+    });
+  }
+  // Each block is contiguous. Show the block containing the highest eligible sample.
+  function bestBlock(samples,minAlt,dark){
+    let best,block;
+    for(const p of samples){
+      if(!p.visible||p.alt<minAlt||p.sun>=dark){block=null;continue}
+      if(!block)block={start:p.time,peak:p};
+      block.end=p.time;
+      if(p.alt>block.peak.alt)block.peak=p;
+      if(!best||block.peak.alt>best.peak.alt)best=block;
+    }
+    return best;
+  }
+  function showList(){
+    const items=Inspector.entries(),root=$('watchRows');
+    const elevation=parseInt($('watchElev').value,10)||0,dark=Number($('watchDark').value)||-12;
+    const grid=timeline(Math.floor(instant/min)*min);
+    const plan=items.map(o=>({o,slot:bestBlock(path(o,instant,grid),elevation,dark)}));
+    plan.sort((a,b)=>(a.slot?.peak.time??Infinity)-(b.slot?.peak.time??Infinity));
+    root.replaceChildren();watchRows=[];$('eventMsg').textContent='';
+    $('watchHint').textContent=cityName(site)+' · '+zoneName()+' · '+(follow?tr('实时','Live'):tr('预览','Preview'))+' '+stamp(instant)+' → '+stamp(grid.at(-1).time);
+    if(!items.length)root.textContent=tr('在星图、详情或全局搜索点 ☆ 收藏，再来这里查看推荐时刻。','Save a target on the map, in Details or Search to see its best time here.');
+    for(const {o,slot} of plan){
+      const row=document.createElement('div');row.className='dateEntry';
+      const p=slot?.peak;
+      const windowText=slot?stamp(slot.start)+(slot.start===slot.end?'':' – '+stamp(slot.end)):'';
+      const label=p?tr('推荐 ','Best ')+stamp(p.time)+' · '+compass(p.az)+' '+Math.round(p.az)%360+'° · '+tr('仰角 ','Alt ')+p.alt.toFixed(1)+'°':
+        o.id==='Sun'?tr('不安排太阳观测，请勿直视。','Solar observing excluded. Never look at the Sun.'):tr('没有符合条件的采样点','No matching samples');
+      button(row,o.name+(p?'  ·  '+windowText:''),label,()=>preview(p?.time??instant,o.id));
+      const pathButton=document.createElement('button');pathButton.textContent=tr('轨迹','Path');
+      pathButton.onclick=()=>open(true,o);row.append(pathButton);root.append(row);
+      if(p)watchRows.push({type:'watch',time:p.time,id:o.id,title:tr('观测 ','Observe ')+o.name,detail:windowText+' · '+zoneName()+' · '+label});
+    }
+    $('watchExport').disabled=!watchRows.length;
   }
   function transit(o,start){
     const date=new Date(start);
@@ -121,17 +203,19 @@ const Events=(()=>{
       if(crossing<0)continue;
       let a=samples[crossing-1].time,b=a+10*min;
       for(let j=0;j<7;j++){const mid=(a+b)/2;if(position(o,mid).alt*n>0)b=mid;else a=mid}
-      parts.push(tr(zh,en)+' '+stamp(b));
+      parts.push({time:b,title:tr(zh,en)});
     }
     const meridian=transit(o,instant);
-    if(meridian<=instant+dayMs)parts.push(tr('中天 ','Transit ')+stamp(meridian));
-    $('trackSummary').textContent=cityName(site)+' · '+zoneName()+' · '+tr('未来 24 小时','Next 24 hours')+'\n'+parts.join(' · ')+
+    if(meridian<=samples.at(-1).time)parts.push({time:meridian,title:tr('中天','Transit')});
+    parts.sort((a,b)=>a.time-b.time);
+    $('trackSummary').textContent=cityName(site)+' · '+zoneName()+' · '+tr('未来 24 小时','Next 24 hours')+'\n'+parts.map(p=>p.title+' '+stamp(p.time)).join(' · ')+
       (parts.length?'\n':'')+tr('最高采样 ','Highest sample ')+stamp(highest.time)+' · '+highest.alt.toFixed(1)+'°';
     const canvas=$('trackPlot'),c=canvas.getContext('2d');canvas.width=740;canvas.height=310;
     c.fillStyle='#091323';c.fillRect(0,0,740,310);
-    const y=v=>244-Math.max(-16,v)*2.38;
+    const floor=Math.min(0,Math.floor(Math.min(...samples.map(p=>p.alt))/30)*30);
+    const y=v=>250-(v-floor)*220/(90-floor);
     c.font='20px system-ui';
-    for(const d of [0,30,60,90]){
+    for(let d=floor;d<=90;d+=30){
       line(c,66,y(d),712,y(d),d?'#223955':'#7e978b',2);c.fillStyle='#99b0c6';c.fillText(d+'°',12,y(d)+5);
     }
     c.textAlign='center';
@@ -141,21 +225,42 @@ const Events=(()=>{
       if(!i)return;
       line(c,x-4.4,y(samples[i-1].alt),x,y(p.alt),!p.visible?'#56708a':p.night?'#79e2cb':'#f0c17a',4);
     });
+    const plot=document.createElement('canvas');
+    plot.width=canvas.width;plot.height=canvas.height;
+    plot.getContext('2d').drawImage(canvas,0,0);
+    const slider=$('trackScrub'),jump=$('trackJump');
+    slider.max=String(samples.length-1);slider.value='0';
+    function scrub(){
+      const p=samples[+slider.value],x=66+4.4*Number(slider.value);
+      c.drawImage(plot,0,0);
+      line(c,x,16,x,258,'#f4e2bb96',2);
+      dot(c,x,y(p.alt),9,'#f8d58e');ring(c,x,y(p.alt),10,'#08142e',2);
+      jump.textContent=stamp(p.time)+' · '+compass(p.az)+' '+Math.round(p.az)%360+'° · '+p.alt.toFixed(1)+'° '+tr('看星图','Map');
+      jump.onclick=()=>preview(p.time,o.id);
+    }
+    slider.oninput=scrub;scrub();
+    canvas.onclick=e=>{
+      const rect=canvas.getBoundingClientRect();
+      slider.value=String(Math.round(((e.clientX-rect.left)*740/rect.width-66)/4.4));scrub();
+    };
     const panel=$('trackPoints');panel.replaceChildren();
-    for(let i=0;i<=144;i+=12){
+    for(let i=0;i<samples.length;i+=12){
       const p=samples[i];button(panel,stamp(p.time)+'　'+compass(p.az)+' '+Math.round(p.az)+'° · '+p.alt.toFixed(1)+'°',
         p.alt<=0?tr('地平线下','Below horizon'):!p.visible?tr('地景遮挡','Obstructed'):p.night?tr('夜间','Night'):tr('日光或暮光','Day or twilight'),()=>preview(p.time,o.id));
     }
   }
-  function open(track=false){
+  function open(track=false,object=null,watch=false){
+    stopPlayback();
     if(!$('events').open)openDialog('events');
-    $('calTab').setAttribute('aria-pressed',String(!track));$('trackTab').setAttribute('aria-pressed',String(track));
-    $('monthPanel').hidden=track;$('trackPanel').hidden=!track;$('eventMsg').textContent='';
+    $('calTab').setAttribute('aria-pressed',String(!track&&!watch));$('trackTab').setAttribute('aria-pressed',String(track));
+    $('watchPanel').hidden=!watch;$('watchTab').setAttribute('aria-pressed',String(watch));
+    $('monthPanel').hidden=track||watch;$('trackPanel').hidden=!track;$('eventMsg').textContent='';
+    if(watch)return showList();
     if(!track){
       const month=day().slice(0,7);showMonth(month<'1901-01'||month>'2099-12'?local(Date.now()).slice(0,7):month);
     }else{
       const menu=$('trackSelect');menu.replaceChildren();
-      const objects=[...guideObjects(),...Cosmos.objects],o=mapObject(selected);
+      const objects=[...guideObjects(),...Cosmos.objects],o=object||mapObject(selected);
       if(o&&!objects.includes(o))objects.unshift(o);
       for(const p of objects)menu.append(new Option(p.name,p.id));
       menu.value=String(o?.id||'Moon');trace();
@@ -168,11 +273,10 @@ const Events=(()=>{
   $('prevMonth').onclick=()=>shift(-1);$('nextMonth').onclick=()=>shift(1);
   $('eventMonth').onchange=e=>showMonth(e.target.value);
   $('thisMonth').onclick=()=>showMonth(local(Date.now()).slice(0,7));
-  $('saveDates').onclick=async()=>{
-    try{
-      await saveAtlasFile(new Blob([ics(list)],{type:'text/calendar'}),'StarAtlas-'+$('eventMonth').value+'.ics');
-      $('eventMsg').textContent=tr('请在系统日历中导入并确认提醒。','Import into your calendar and verify alerts.');
-    }catch{$('eventMsg').textContent=tr('导出未完成','Export did not finish')}
-  };
-  return {calendar,path,position,transit,ics,mask,obstruction};
+  $('eventKind').onchange=renderMonth;
+  $('watchTab').onclick=()=>open(false,null,true);
+  $('watchElev').onchange=$('watchDark').onchange=showList;
+  $('watchExport').onclick=()=>download(watchRows,'Watch-'+day(),15);
+  $('saveDates').onclick=()=>download(list,$('eventMonth').value,+$('alarmDelay').value);
+  return {calendar,bestBlock,path,position,transit,ics,mask,obstruction};
 })();

@@ -55,26 +55,15 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
   function glossary(filter=''){
     return block(L('术语速查 · 点开阅读','Glossary'),dictionary.filter(v=>v.join(' ').toLowerCase().includes(filter)).map(([zh,en,a,b])=>fold(zh+' · '+en,note(L(a,b)))).join(''));
   }
-  const savedStars=new Set();
-  try{
-    const raw=JSON.parse(localStorage.getItem('atlas.favourites')||'[]');
-    if(Array.isArray(raw))for(const id of raw)if(typeof id==='string')savedStars.add(id);
-  }catch{}
-  const objectFor=id=>sky.planets.find(o=>String(o.id)===id)||catalog.find(o=>String(o.id)===id);
-  function favourite(id){
-    if(!objectFor(id))return;
-    if(savedStars.has(id))savedStars.delete(id);else savedStars.add(id);
-    try{localStorage.setItem('atlas.favourites',JSON.stringify([...savedStars]));return true}
-    catch{return false}
-  }
+  const favourite=id=>Inspector.toggle(id);
   function starLink(o){
-    const on=savedStars.has(String(o.id));
+    const on=Inspector.has(o.id);
     return '<span class="starLink">'+btn('lookup:'+o.id,esc(o.name))+
       '<button type="button" data-act="favourite:'+o.id+'" aria-pressed="'+on+'" aria-label="'+
         L('收藏 ','Favourite ')+esc(o.name)+'">'+(on?'★':'☆')+'</button></span>';
   }
   function favourites(){
-    const list=[...savedStars].map(objectFor).filter(Boolean);
+    const list=Inspector.entries();
     return list.length?block(L('收藏天体','Favourite objects'),list.map(starLink).join('')):'';
   }
   function results(value){

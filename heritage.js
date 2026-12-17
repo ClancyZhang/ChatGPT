@@ -588,7 +588,7 @@
         if(!ok)$('journalMsg').textContent=L('收藏仅本次有效。','Favourite changed for this session only.');
         break;
       }
-      case 'lookup':setPage('sky');select([...sky.planets,...catalog].find(v=>String(v.id)===arg));break;
+      case 'lookup':setPage('sky');select(Inspector.resolve(arg));break;
       case 'lookupItem':
         studio.click('filter',0,()=>{});studio.click('layoutTab',1,()=>{});studio.click('piece',i,()=>setPage('layout'));break;
       case 'route':setPage(arg);break;

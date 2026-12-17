@@ -266,7 +266,7 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 #dock.eastMode{border-top-color:#644c41}
 #dock .icon{flex-shrink:0}
 .edition{border:1px solid #6e5c42;color:var(--gold);border-radius:5px;font:11px/1.25 system-ui;padding:2px 4px}
-#pathBtn,#alignStar{font-size:13px;color:#9ce0d3;margin-right:10px}
+#quickLog,#quickSave,#pathBtn,#alignStar{font-size:13px;color:#9ce0d3;margin-right:10px}
 #dock button{white-space:nowrap}
 .lab{width:min(96vw,580px);padding:22px;overscroll-behavior:contain;background:linear-gradient(160deg,#132639,#091322 60%);max-height:94dvh}
 .lab h2{font-size:20px;margin:0 38px 14px 0;letter-spacing:.06em}
@@ -316,3 +316,33 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
  #lightStudy article{padding:15px 12px}
 }
 @media(max-width:385px){.edition{display:none}#dock button{font-size:11px}.lab .labTabs button:not(.close){font-size:12px}}
+
+#quickSave[aria-pressed=true]{color:var(--gold)}
+#events .dateEntry{display:flex;align-items:center;gap:8px;border-bottom:1px solid #26384b}
+#events .dateEntry button.eventRow{min-width:0;flex:1;overflow-wrap:anywhere;border:0}
+#events .dateEntry button+button{font-size:12px;padding:5px 8px;color:#9ce0d3}
+#watchRows{color:#bfd2e6;font-size:14px;line-height:1.6}
+#watchRows small{color:#a8d8d0}
+#trackPlot{cursor:crosshair}
+#trackScrub{margin:0;padding:0;accent-color:#8ae0cd}
+#trackJump{width:100%;justify-content:center}
+#eventMsg{display:block;padding-top:8px}
+#lightStudy .seasons{align-items:center;grid-template-columns:1.2fr 1fr 1fr;gap:3px}
+#lightStudy summary{padding:4px}
+#lightStudy summary::after{display:none}
+#lightStudy details p{font-variant-numeric:tabular-nums;color:#bde0d9}
+#lightStudy #lightMsg{display:block}
+@media(max-width:380px){
+ #events .labTabs button:not(.close){padding:3px 4px;font-size:11px}
+ #events .dateEntry{gap:4px}
+ #lightStudy .seasons{font-size:11px}
+ #lightStudy .seasons span{padding:5px 2px}
+}
+
+#detail small{display:inline-block}
+#lightStudy .seasons span{white-space:nowrap}
+#lightStudy summary{display:flex;align-items:center;gap:4px;list-style:none;cursor:pointer}
+#lightStudy summary::-webkit-details-marker{display:none}
+#lightStudy summary::before{content:'›';color:var(--gold)}
+#lightStudy details[open] summary::before{transform:rotate(90deg)}
+#lightStudy .seasons{flex:1}

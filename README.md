@@ -7,7 +7,16 @@ A repository specifically for testing GPT
 
 默认中文。点击页顶 **EN** 切换至英文，点击 **中文** 切回。浏览器允许本地存储时会记住选择。两种界面均可搜索中文星名、英文星名和 HIP 编号，例如“北极星”、Polaris 或 HIP 11767。
 
-### 星野 2.0 快速上手
+### 星野 2.1 · 从选星到观测
+
+- 星图选中目标即可收藏或记日志。图鉴、今日、全局搜索与观测单共用本机收藏。首次读取合并旧收藏并按天体编号去重，首次修改成功后使用新清单。不会跨浏览器、网页版和 APK 同步。
+- **天象 → 观测单** 从星图时刻起每 10 分钟采样，按最低仰角、太阳高度与八方地景筛选未来 24 小时。展示含最高合格采样点的一段连续时段，并按推荐时刻排序。未扣除月光、云层与光污染。点目标预览，点「轨迹」可在高度曲线或滑块上选时间。实景寻星使用实时位置，关闭后恢复先前手动设置的时间。
+- **天象 → 日历** 支持筛选类型、单条或整组导出。可选提前 15 分钟、1 小时、3 小时或关闭提醒。观测单单独导出，提前 15 分钟提醒。请将 .ics 文件导入系统日历并确认提醒权限，应用不在后台推送。
+- **东方文化 → 堪舆** 分析住宅后比较两扇窗。点「展开逐月对比」计算每月 21 日，点日期展开直射时段。可导出不含住宅坐标的 TXT 报告。计算使用当地时差、窗向和遮挡角，不能用来判断室内亮度或预测运势。
+
+**Version 2.1**　Saved targets from Search and Details share one local list. Open **Events → List** for estimated observing windows and tap **Path** to explore altitude over time. Filter calendar events or export individual reminders. Import the ICS file to enable calendar alerts. Under **Heritage → Home**, expand monthly comparisons for direct sunlight intervals on the 21st and save a text report.
+
+### 星野功能与数据说明
 
 - **星图**　调时间后再跟随朝向或选星导航，预览会保留到点「现在」。到「图层」调防抖和响应速度。实时下用不同亮星分别居中，再点「校星」合并方位偏差。只校方位，不能替代相机标定。实时寻星与 AR 仍使用当前时刻。
 - **探索**　点太阳系、木星系、近邻恒星或银河系。拖动旋转，双指缩放，点目标居中。日心与木心位置按 Astronomy Engine 计算，轨迹线为打开时附近一个周期的采样。距离压缩时地月间隔放大，天体尺寸为示意。近邻图按星表距离显示 281 颗近邻与亮星，银河系旋臂为艺术示意。

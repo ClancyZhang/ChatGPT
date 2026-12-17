@@ -174,6 +174,11 @@ const Album=(()=>{
     if(key==='gear')Gear.open();
   }
   for(const key of ['post','journal','gear','offline'])$(key+'Tab').onclick=()=>tab(key);
+  $('quickLog').onclick=()=>{
+    if(selected===null)return;
+    stopPlayback();openDialog('album');tab('journal');
+    $('logText').focus();
+  };
   $('albumBtn').onclick=()=>{
     openDialog('album');tab('post');$('postTime').value=local();useSite();
     $('postBirth').disabled=!window.currentBirth();preview();

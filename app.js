@@ -83,6 +83,7 @@ function describe(o){
   $('entryBtn').hidden=!o;
   $('brief').textContent=o?Dossier.summary(o).match(/^.*?(?:。|\. |$)/)[0]:'';
   if(!o)return;
+  Inspector.quick(o);
   const type=o.kind?o.type:o.vector?(names[o.id]?'HIP '+o.id:tr('恒星','Star')):
     o.id==='Moon'?tr('天然卫星','Moon'):o.id==='Sun'?tr('恒星','Star'):tr('行星','Planet');
   const mag=o.mag.toFixed(1);
@@ -94,7 +95,7 @@ function select(o,resetView=true){
   if(o){skyTools?.endRoute();if(skyTools?.traveling)skyTools.travel(false)}
   selected=o?.id??null;
   describe(o);
-  if(o&&resetView&&!motionPose&&!o.faint){
+  if(o&&resetView&&!motionPose){
     panX=panY=0;zoom=1;
     if($('field').getBoundingClientRect().top<0)$('field').scrollIntoView({block:'start'});
   }

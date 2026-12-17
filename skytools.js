@@ -20,8 +20,8 @@ skyTools=(()=>{
     const o=mapObject(target);
     if(!o){endRoute();return}
     const {angle,separation}=Pointing.guide(pose,o);
-    const below=o.alt<0,found=separation<=2;
-    const message=below?tr('地平线下','Below horizon'):found?tr('已对准','On target'):
+    const below=o.alt<0,blocked=o.alt<=Events.obstruction(o.az),found=separation<=2;
+    const message=below?tr('地平线下','Below horizon'):blocked?tr('地景遮挡','Obstructed'):found?tr('已对准','On target'):
       separation>179?tr('向后转','Turn around'):separation.toFixed(1)+'°';
     const text=(follow?'':tr('预览 · ','Preview · '))+o.name+' · '+message+'  ×';
     if(badge.textContent!==text)badge.textContent=text;
@@ -87,5 +87,5 @@ skyTools=(()=>{
     sync();
   };
   $('travelNow').onclick=()=>{sign=1;change(Date.now(),true)};
-  return {arrow,endRoute,focus,sync,travel,get quiet(){return quiet},get traveling(){return !bar.hidden}};
+  return {get target(){return target},arrow,endRoute,focus,sync,travel,get quiet(){return quiet},get traveling(){return !bar.hidden}};
 })();

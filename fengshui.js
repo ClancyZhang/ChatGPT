@@ -26,16 +26,21 @@ const FengShui=(()=>{
     const order='木火土金水';
     return Tradition.mod(order.indexOf(sector)-order.indexOf(day),5);
   }
-  function sunlight({date,latitude,longitude,offset,windowAz,obstruction=0}){
+  function sunPath({date,latitude,longitude,offset}){
     const start=Date.parse(date+'T00:00Z')-offset*3600000;
-    const observer=new A.Observer(latitude,longitude,0),windows=[],slots=[];
-    let minutes=0;
-    // Sample each bin at its midpoint. The sun must be above the horizon
-    // and on the outward side of a vertical window. Preserve split periods.
+    const observer=new A.Observer(latitude,longitude,0),samples=[];
     for(let t=0;t<1440;t+=10){
       const at=new Date(start+(t+5)*60000);
       const eq=A.Equator('Sun',at,observer,true,true);
-      const h=A.Horizon(at,observer,eq.ra,eq.dec);
+      samples.push(A.Horizon(at,observer,eq.ra,eq.dec));
+    }
+    return samples;
+  }
+  function sunlight(config,path=sunPath(config)){
+    const {windowAz,obstruction=0}=config,windows=[],slots=[];
+    let minutes=0;
+    for(const [i,h] of path.entries()){
+      const t=i*10;
       const lit=h.altitude>obstruction && Math.abs(Pointing.delta(h.azimuth,windowAz))<90;
       slots.push(lit?2:h.altitude>0?1:0);
       if(!lit)continue;
@@ -50,5 +55,5 @@ const FengShui=(()=>{
     const windowAz=bearing(data.windowAz??face.az).az;
     return {...data,face,seat,windowAz,sun:sunlight({...data,windowAz})};
   }
-  return {mountains,sectors,bearing,person,interaction,sunlight,analyze};
+  return {mountains,sectors,bearing,person,interaction,sunPath,sunlight,analyze};
 })();

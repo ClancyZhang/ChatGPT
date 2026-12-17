@@ -23,7 +23,7 @@
   </filter>
 </defs></svg>
 <header>
-  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span><small class="edition">2.0</small></div>
+  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span><small class="edition">2.1</small></div>
   <nav>
     <button id="language" aria-label="Switch to English">EN</button>
     <button id="locationBtn" data-icon="pin"><span id="city"></span><i data-icon="down"></i></button>
@@ -86,7 +86,7 @@
     </div>
     <button id="redMode" data-icon="moon" aria-label="红光模式" data-aria-en="Red light mode" aria-pressed="false"><span data-en="Red light">红光</span></button>
     <button id="expand" data-icon="expand" aria-label="切换大图" data-aria-en="Toggle large map"></button>
-    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><p id="brief"></p><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="pathBtn" data-en="Path">轨迹</button><button id="alignStar" hidden data-en="Align">校星</button><button id="skyRoute"><span data-en="Guide here">星图导航</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Details">详情</span></button></div>
+    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><p id="brief"></p><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="quickSave"></button><button id="quickLog" data-en="Log">记录</button><button id="pathBtn" data-en="Path">轨迹</button><button id="alignStar" hidden data-en="Align">校星</button><button id="skyRoute"><span data-en="Guide here">星图导航</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Details">详情</span></button></div>
   </div>
   <div class="timeline">
     <div class="control">
@@ -139,11 +139,17 @@
 </dialog>
 <dialog id="events" class="lab" aria-labelledby="eventsTitle">
  <h2 id="eventsTitle" data-en="Sky events">天象与轨迹</h2>
- <nav class="labTabs"><button id="calTab" data-en="Calendar">天象日历</button><button id="trackTab" data-en="Path">天体轨迹</button><button id="passesTab" data-en="Passes">卫星与彗星</button></nav>
- <div id="monthPanel"><div class="lineControls"><button id="prevMonth" aria-label="上月" data-aria-en="Earlier">‹</button><input id="eventMonth" type="month" min="1901-01" max="2099-12" aria-label="月份" data-aria-en="Month"><button id="nextMonth" aria-label="下月" data-aria-en="Later">›</button><button id="thisMonth" data-en="Today">本月</button></div>
- <p id="eventHint"></p><div id="eventsList"></div><button id="saveDates" class="accent" data-en="Calendar file · 1 h alert">导出日历 · 提前 1 小时提醒</button>
+ <nav class="labTabs"><button id="calTab" data-en="Calendar">日历</button><button id="trackTab" data-en="Path">轨迹</button><button id="watchTab" data-en="List">观测单</button><button id="passesTab" data-en="Passes">卫星彗星</button></nav>
+ <div id="monthPanel"><div class="lineControls"><button id="prevMonth" aria-label="上月" data-aria-en="Earlier">‹</button><input id="eventMonth" type="month" min="1901-01" max="2099-12" aria-label="月份" data-aria-en="Month"><button id="nextMonth" aria-label="下月" data-aria-en="Later">›</button><button id="thisMonth" data-en="Current">本月</button></div>
+ <div class="lineControls"><select id="eventKind" aria-label="筛选天象" data-aria-en="Event type"><option value="all" data-en="All events">全部天象</option><option value="moon" data-en="Phases">月相</option><option value="shower" data-en="Showers">流星雨</option><option value="eclipse" data-en="Eclipses">日月食</option><option value="pair" data-en="Conjunctions">行星合月</option><option value="opp" data-en="Oppositions">行星冲日</option></select><select id="alarmDelay" aria-label="日历提醒" data-aria-en="Calendar alert"><option value="0" data-en="No alert">不提醒</option><option value="15" data-en="15 min before">提前 15 分钟</option><option selected value="60" data-en="1 h before">提前 1 小时</option><option value="180" data-en="3 h before">提前 3 小时</option></select></div>
+ <p id="eventHint"></p><div id="eventsList"></div><button id="saveDates" class="accent" data-en="Export listed events">导出当前列表</button>
  <p data-en="Shower peaks are estimates. Visibility depends on local conditions. Never look directly at the Sun.">流星雨极大为估算时段，可见性受当地条件影响。请勿直视太阳。</p></div>
- <div id="trackPanel" hidden><select id="trackSelect" aria-label="轨迹目标" data-aria-en="Target"></select><p id="trackSummary"></p><canvas id="trackPlot"></canvas><div id="trackPoints"></div></div>
+ <div id="watchPanel" hidden>
+ <div class="lineControls"><label><span data-en="Minimum altitude">最低仰角</span><select id="watchElev"><option>0°</option><option>10°</option><option selected>20°</option><option>30°</option><option>45°</option></select></label><label><span data-en="Sun below">太阳低于</span><select id="watchDark"><option value="-6">−6°</option><option value="-12" selected>−12°</option><option value="-18">−18°</option></select></label></div>
+ <p id="watchHint"></p><div id="watchRows"></div>
+ <p data-en="Uses your skyline and 10-minute samples, without weather, skyglow or moonlight. Times do not guarantee visibility.">每 10 分钟采样，计入八向遮挡。未计天气、光污染及月光，时段仅供参考。</p>
+ <button id="watchExport" class="accent" data-en="Export peaks · 15 min alert">导出推荐时刻 · 提前 15 分钟提醒</button></div>
+ <div id="trackPanel" hidden><select id="trackSelect" aria-label="轨迹目标" data-aria-en="Target"></select><p id="trackSummary"></p><canvas id="trackPlot"></canvas><p data-en="Tap the plot or slide to preview. Teal marks night, gold daylight or twilight, grey hidden.">点曲线或拖动滑块选时刻。青色为夜间，金色为日光或暮光，灰色为遮挡或地平线下。</p><input id="trackScrub" type="range" min="0" max="144" value="0" aria-label="轨迹时刻" data-aria-en="Track time"><button id="trackJump" class="accent"></button><div id="trackPoints"></div></div>
  <small id="eventMsg" role="status"></small>
 </dialog>
 <dialog id="album" class="lab" aria-labelledby="albumTitle">
@@ -313,6 +319,7 @@
 </dialog>
 <dialog id="helpDialog"><h2><span data-en="Reading the sky map">如何对照星空</span></h2>
   <p data-en="Explore the solar system and nearby stars, preview events or save a birth sky poster from the bottom bar. Choose Eastern traditions for the Chinese sky, birth charts and home tools.">底部「探索」可旋转太阳系、查看近邻恒星。「天象」可预览事件和升落轨迹。「星册」可制作出生海报、记观测日志和模拟望远镜视场。点「东方文化」进入星官、命理和堪舆。</p>
+  <p data-en="Save a target with ☆. In Events → List, set altitude and twilight limits for the next 24 hours. Choose + ICS for one event and import it into your calendar.">点 ☆ 收藏后，在「天象 → 观测单」设置最低仰角与太阳高度，查看未来一天的推荐时段。日历里点 + ICS 可以单独导出一条天象，需导入系统日历。</p>
   <p data-en="Select a time before following your phone to keep that preview. Tap Now to resume live time. Adjust motion response in Layers. A dot on Passes means orbit data need refreshing soon.">先调时间再跟随朝向，可在预览时刻寻星。点「现在」恢复实时。「图层」可调体感响应速度。「卫星彗星」亮点提示轨道将到期或已过期。</p>
   <h3><span data-en="01　Choose a place and time">01　先选地点和时间</span></h3><p><span data-en="Choose a city or enter coordinates at the top right. During daylight in Beijing, the map opens at 21:00 there. Tap Now for the live sky. Drag the timeline or press Play to see the sky change.">点击右上角切换城市或填写坐标。白天首次打开默认预览北京今晚 21:00，点击「现在」跟随时钟。拖动时间轴或播放，可看星空随时间变化。</span></p>
   <h3><span data-en="02　Face north and look up">02　举起屏幕，面向北方</span></h3><p><span data-en="Hold the map overhead with north at the top and east on the left. The center is directly overhead. The outer edge is the horizon. Dashed rings show 30° and 60° altitude. Azimuth runs clockwise from north.">想象把图举到头顶，北在上，东在左。圆心是头顶，外圈是地平线，虚线圈分别代表 30° 和 60° 高度。方位角从正北顺时针计量。</span></p>

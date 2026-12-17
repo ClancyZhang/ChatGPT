@@ -128,7 +128,9 @@ const followSky=(()=>{
   }
   function onData(sample,force=false){
     if(!sample){
-      off();hint(tr('未收到方向数据。请检查手机权限，或使用手动寻星。','No orientation data. Check permissions or use the manual finder.'));return;
+      const id=skyTools.target;
+      off();if(id!==null)select(mapObject(id),false);
+      hint(tr('未收到方向数据。请检查手机权限，或使用手动寻星。','No orientation data. Check permissions or use the manual finder.'));return;
     }
     if(paused||$('finder').open)return;
     if(!aligned&&sample.source==='relative'){
