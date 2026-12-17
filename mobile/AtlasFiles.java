@@ -1,6 +1,19 @@
 package io.github.clancyzhang.staratlas;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.os.Build;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Base64;
@@ -13,8 +26,72 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.OutputStream;
 import java.util.concurrent.atomic.AtomicReference;
 
-@CapacitorPlugin(name = "AtlasFiles")
+@CapacitorPlugin(name = "AtlasFiles", permissions = @Permission(alias = "alerts", strings = {"android.permission.POST_NOTIFICATIONS"}))
 public class AtlasFiles extends Plugin {
+    private static final String CHANNEL = "observations";
+    private static final int FLAGS = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
+
+    public static class Reminder extends BroadcastReceiver {
+        @Override public void onReceive(Context ctx, Intent event) {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (!nm.areNotificationsEnabled()) return;
+            String title = event.getStringExtra("title");
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ?
+                    new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);
+            b.setSmallIcon(ctx.getApplicationInfo().icon).setContentTitle("星野 · Star Atlas")
+                    .setContentText(title).setStyle(new Notification.BigTextStyle().bigText(title))
+                    .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(ctx, 0,
+                            new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), FLAGS));
+            try { nm.notify(event.getIntExtra("key", 0), b.build()); }
+            catch (SecurityException ignored) { /* permission revoked */ }
+        }
+    }
+
+    @PluginMethod
+    public void schedule(PluginCall call) {
+        JSONArray rows = call.getArray("rows");
+        if (rows == null || rows.length() > 400) { call.reject("Invalid list"); return; }
+        if (rows.length() > 0 && Build.VERSION.SDK_INT >= 33 && getPermissionState("alerts") != PermissionState.GRANTED) {
+            requestPermissionForAlias("alerts", call, "setAlerts");
+        } else setAlerts(call);
+    }
+
+    @PermissionCallback
+    private synchronized void setAlerts(PluginCall call) {
+        Context ctx = getContext();
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        AlarmManager alarm = ctx.getSystemService(AlarmManager.class);
+        JSONArray rows = call.getArray("rows");
+        try {
+            if (rows.length() > 0) {
+                if (!nm.areNotificationsEnabled()) { call.reject("Notifications disabled"); return; }
+                if (Build.VERSION.SDK_INT >= 26) {
+                    nm.createNotificationChannel(new NotificationChannel(CHANNEL, "天象 · Sky events", NotificationManager.IMPORTANCE_DEFAULT));
+                    if (nm.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                        call.reject("Channel disabled"); return;
+                    }
+                }
+                for (int i = 0; i < rows.length(); i++) {
+                    JSONObject row = rows.getJSONObject(i);
+                    if (row.getLong("time") <= System.currentTimeMillis() || row.getString("title").length() > 256)
+                        throw new IllegalArgumentException();
+                }
+            }
+            android.content.SharedPreferences prefs = ctx.getSharedPreferences(CHANNEL, Context.MODE_PRIVATE);
+            int count = Math.max(rows.length(), prefs.getInt("count", 0));
+            prefs.edit().putInt("count", count).apply();
+            for (int i = 0; i < count; i++) {
+                Intent event = new Intent(ctx, Reminder.class).putExtra("key", i);
+                if (i < rows.length()) event.putExtra("title", rows.getJSONObject(i).getString("title"));
+                PendingIntent pi = PendingIntent.getBroadcast(ctx, i, event, FLAGS);
+                alarm.cancel(pi);
+                if (i < rows.length()) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, rows.getJSONObject(i).getLong("time"), pi);
+            }
+            prefs.edit().putInt("count", rows.length()).apply();
+            call.resolve();
+        } catch (Exception e) { call.reject("Alert scheduling failed"); }
+    }
+
     // No storage permission. Write only to a location chosen in the system picker.
     private final AtomicReference<byte[]> pending = new AtomicReference<>();
 

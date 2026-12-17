@@ -77,6 +77,8 @@ const followSky=(()=>{
     btn.setAttribute('aria-label',btn.title+' · '+label.textContent);
   }
   const references=new Map();
+  let fit=null;
+  const calibrated=()=>fit?Alignment.correct(feed.frame(),fit):feed.frame(offset);
   const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a];
   function filtered(a,b){
     const d=P.frameDistance(a,b);
@@ -93,19 +95,15 @@ const followSky=(()=>{
     if(Math.abs(raw.alt-star.alt)>6||Math.abs(P.delta(star.az,raw.az+offset))>25){
       hint(tr('先把选中的亮星对准准星，再点校星。','Center the selected star before alignment.'));return;
     }
-    const diff=P.delta(star.az,raw.az);
-    if(references.size&&Math.abs(P.delta(diff,offset))>6){
-      hint(tr('与上次偏差过大，请重新设北后复核。','Large discrepancy. Set north again.'));return;
-    }
-    references.set(star.id,diff*rad);
-    const v=[...references.values()],sum=f=>v.reduce((a,x)=>a+f(x),0);
-    offset=Math.atan2(sum(Math.sin),sum(Math.cos))/rad;
-    aim(feed.frame(offset),true);
-    hint(tr('已校正方位 · '+v.length+' 个参考目标','Bearing corrected · '+v.length+' references'));
+    const result=Alignment.add(references,raw,star);
+    if(!result){hint(tr('请换一颗相距较远的亮星，或重新设北。','Use a well-separated star or reset north.'));return}
+    fit=result.fit;offset=result.offset;
+    aim(calibrated(),true);
+    hint(fit?tr('三轴校准 · ','3-axis fit · ')+references.size+' · RMS '+fit.rms.toFixed(2)+'°':tr('已校正方位，请再对准另一颗星。','Bearing set. Center another star.'));
   };
   function off(){
     if(!enabled)return;
-    references.clear();$('alignStar').hidden=true;
+    fit=null;references.clear();$('alignStar').hidden=true;
     feed.stop(onData);skyTools?.endRoute();
     enabled=aligned=paused=false;mapHeading=offset=0;motionPose=null;
     if(restore){({zoom,panX,panY}=restore);restore=null}
@@ -142,7 +140,7 @@ const followSky=(()=>{
     }
     const first=!aligned;
     aligned=true;
-    aim(feed.frame(offset),force);
+    aim(calibrated(),force);
     if(first){
       if(!skyTools?.traveling&&!previewPinned)change(Date.now(),true);else describe(mapObject(selected));
       hint(tr('用手机背面对准天空，勿对准太阳。点方位退出。','Point the back at the sky. Avoid the Sun. Tap the bearing to exit.'));
@@ -154,9 +152,9 @@ const followSky=(()=>{
     if(raw.alt>65){
       hint(tr('请先将手机平放，顶边朝正北。','Lay flat with the top edge north first.'));return;
     }
-    references.clear();offset=-(raw.alt< -65?P.heading(raw):raw.az);
+    fit=null;references.clear();offset=-(raw.alt< -65?P.heading(raw):raw.az);
     const first=!aligned;aligned=true;
-    aim(feed.frame(offset),true);
+    aim(calibrated(),true);
     if(first&&!previewPinned&&!skyTools?.traveling)change(Date.now(),true);
     hint(tr('已设为北。抬起手机，背面对准星空。','North set. Point the back at the sky.'));
   };
@@ -181,5 +179,5 @@ const followSky=(()=>{
   window.addEventListener('orientationchange',refresh);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
   window.addEventListener('pagehide',off);
-  return {stop:off,get enabled(){return enabled},get held(){return paused},get offset(){return offset},get aligned(){return aligned}};
+  return {stop:off,get enabled(){return enabled},get held(){return paused},get fit(){return fit},get offset(){return offset},get aligned(){return aligned}};
 })();

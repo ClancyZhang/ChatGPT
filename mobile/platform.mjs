@@ -29,7 +29,9 @@ if(android){
     writeFileSync(activity,source);
   }
   const gradle='android/app/build.gradle';
-  const build=readFileSync(gradle,'utf8');
+  const build=readFileSync(gradle,'utf8')
+    .replace(/versionCode [1-4]\s*\n(\s*)versionName "(?:1\.0|2\.[01])"/,'versionCode 5\n$1versionName "2.2"');
+  writeFileSync(gradle,build);
   if(!build.includes("buildTypes.create('preview')"))writeFileSync(gradle,build+`
 android.buildTypes.create('preview') {
     initWith android.buildTypes.release
@@ -41,7 +43,8 @@ android.buildTypes.create('preview') {
 }
 `);
 
-  for(const name of ['CAMERA','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION']){
+  if(!xml.includes('AtlasFiles$Reminder'))xml=xml.replace('</application>','<receiver android:name="io.github.clancyzhang.staratlas.AtlasFiles$Reminder" android:exported="false" />\n    </application>');
+  for(const name of ['POST_NOTIFICATIONS','CAMERA','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION']){
     const permission='android.permission.'+name;
     if(!xml.includes('"'+permission+'"'))xml=xml.replace('</manifest>','    <uses-permission android:name="'+permission+'" />\n</manifest>');
   }

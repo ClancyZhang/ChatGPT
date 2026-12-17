@@ -87,3 +87,51 @@ const Pointing = (() => {
   }
   return {pose,heading,sensor,direction,wrap,delta,project,guide,focal,coverGeometry,frameDistance};
 })();
+
+// Fit a rigid rotation from two or more non-collinear reference directions.
+// TRIAD seeds the fit, then small rotations reduce squared chord distance.
+const Alignment=(()=>{
+  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+  const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
+  const norm=v=>v.map(x=>x/Math.hypot(...v));
+  const basis=(a,b)=>{const z=norm(cross(a,b));return [a,cross(z,a),z]};
+  const mul=(axes,v)=>axes.map(a=>dot(a,v));
+  const transpose=m=>m[0].map((_,i)=>m.map(v=>v[i]));
+  function solve(rows){
+    let pair,score=.27;
+    for(const a of rows)for(const b of rows){
+      const d=Math.min(Math.hypot(...cross(a.raw,b.raw)),Math.hypot(...cross(a.sky,b.sky)));
+      if(d>score){score=d;pair=[a,b]}
+    }
+    if(!pair)return null;
+    const [a,b]=pair,source=basis(a.raw,b.raw),target=transpose(basis(a.sky,b.sky));
+    let m=target.map(row=>mul(transpose(source),row));
+    for(let i=0;i<32;i++){
+      const step=[0,0,0];
+      for(const r of rows)cross(mul(m,r.raw),r.sky).forEach((v,j)=>step[j]+=v/rows.length);
+      const angle=Math.hypot(...step);
+      if(angle<1e-8)break;
+      const k=norm(step),c=Math.cos(angle),s=Math.sin(angle);
+      m=transpose(transpose(m).map(v=>cross(k,v).map((x,j)=>v[j]*c+x*s+k[j]*dot(k,v)*(1-c))));
+    }
+    const errors=rows.map(r=>Math.acos(Math.max(-1,Math.min(1,dot(mul(m,r.raw),r.sky))))*180/Math.PI);
+    const rms=Math.hypot(...errors)/Math.sqrt(errors.length);
+    if(!Number.isFinite(rms)||Math.max(...errors)>3)return null;
+    return {m,rms};
+  }
+  function correct(raw,fit){
+    if(!fit||!raw)return raw;
+    const [forward,right,up]=[raw.forward,raw.right,raw.up].map(v=>mul(fit.m,v));
+    return {forward,right,up,az:Pointing.wrap(Math.atan2(forward[0],forward[1])*180/Math.PI),alt:Math.asin(Math.max(-1,Math.min(1,forward[2])))*180/Math.PI};
+  }
+  function add(refs,raw,o){
+    if(!o||!raw||o.id==='Sun'||o.kind||o.alt<5||o.alt>80||Math.abs(raw.alt-o.alt)>8)return;
+    const next=new Map(refs);
+    next.set(o.id,{raw:raw.forward,sky:Pointing.direction(o.az,o.alt)});
+    const fit=next.size>1?solve([...next.values()]):null;
+    if(next.size>1&&!fit)return;
+    refs.set(o.id,next.get(o.id));
+    return {fit,offset:Pointing.delta(o.az,raw.az)};
+  }
+  return {solve,correct,add};
+})();

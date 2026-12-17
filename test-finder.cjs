@@ -147,7 +147,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   run("finderTarget('Sun')");flush();assert.match(els.directions.textContent,/请勿/);els.finder.close();
   assert.equal(run("matchingObjects('创世之柱')[0].id"),'M16');
   assert.equal(run("matchingObjects('Pillars of Creation')[0].kind"),'nebula');
-  assert.equal(run("Cosmos.objects.length"),110);
+  assert.equal(run("Cosmos.objects.filter(o=>/^M[0-9]+$/.test(o.id)).length"),110);
   run("select(Cosmos.get('M16'))");els.entryBtn.click();
   assert.match(els.guideNote.textContent,/尘埃/);
   assert.equal(els.orbitView.hidden,true);
@@ -171,7 +171,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   assert.equal(run('Outlook.rank(slots,1,new Map(slots.map(s=>[Math.floor(s.time/hr)*hr,{cloud:99,rain:0}])),0).length'),0);
   console.log('Passed AR zoom, home navigation, deep sky, time travel, orbital bounds and weather filters.');
   assert.ok(run("Cosmos.objects.every(o=>Number.isFinite(o.alt+o.az+o.mag)&&photosFor(o.id).length>0)"));
-  assert.equal(run("new Set(Cosmos.objects.map(o=>o.id)).size"),110);
+  assert.equal(run("new Set(Cosmos.objects.map(o=>o.id)).size"),119);
   assert.ok(run("Depth.visible(4).length>1000"));
   assert.ok(run("Depth.field(12).length>Depth.field(2).length && Depth.field(1,Depth.visible(4)[0].id).length===1"));
   assert.ok(run("Math.abs(Pointing.delta(HomeCheck.stats([359,0,1]).mean,0))<.01"));
@@ -187,7 +187,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   console.log('Passed 2.0 catalog, transit, eclipse, shower, compass, orbit and time retention checks.');
   const dateList=run("Events.calendar('2027-08')");
   assert.ok(dateList.some(e=>e.type==='shower'));
-  assert.ok(dateList.every(e=>['moon','shower','eclipse','pair','opp'].includes(e.type)));
+  assert.ok(dateList.every(e=>['moon','shower','eclipse','pair','planets','opp'].includes(e.type)));
   assert.ok(!run("Events.ics(Events.calendar('2027-08'),0)").includes('VALARM'));
   const file=run("Events.ics([{time:instant,type:'watch',id:'M16',title:'a,b;\\\\c',detail:'星'.repeat(90)}],15)");
   assert.ok(file.includes('TRIGGER:-PT15M')&&file.includes('SUMMARY:a\\,b\\;\\\\c'));
@@ -210,6 +210,14 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   els.live.click();els.closeInfo.click();
   assert.ok(run("(()=>{const v={date:'2026-06-21',latitude:39.9,longitude:116.4,offset:8,windowAz:90};const path=FengShui.sunPath(v);return path.length===144&&FengShui.sunlight(v,path).minutes>0&&FengShui.sunlight({...v,obstruction:90},path).minutes===0})()"));
   console.log('Passed 2.1 calendar, watch windows, shared favourites and clock recovery.');
+  assert.ok(run("Cosmos.objects.filter(o=>o.record?.length===2).length===110&&Cosmos.objects.filter(o=>o.feature).length===9"));
+  assert.ok(run("Object.values(satellites22).flat().length===15 && masers.length===168 && Object.keys(planetMaps).length===10"));
+  assert.ok(run("starCodes(32349).join(' ').includes('HD 48915')"));
+  assert.ok(run("HeritageSky.sectors(new Date()).length===28&&halleySeries.every(([date])=>Math.abs(Math.hypot(...HeritageSky.comet(Date.parse(date)))-1)<1e-6)"));
+  assert.ok(run("Events.calendar('2020-12').some(e=>e.type==='planets'&&e.id==='Saturn'&&new Date(e.time).getUTCDate()===21)"));
+  assert.ok(run("(()=>{Events.recordRidge(350,20);Events.recordRidge(10,40);const mid=Events.obstruction(0);Events.resetRidge();return mid===30&&Events.obstruction(0)===0})()"));
+  assert.ok(run("(()=>{const rows=[[1,0,0],[0,1,0],[0,0,1]].map(raw=>({raw,sky:[raw[2],raw[0],raw[1]]}));const fit=Alignment.solve(rows);return fit.rms<.001&&!Alignment.solve([rows[0],rows[0]])&&!Alignment.solve([...rows,{raw:[0,1,0],sky:[1,0,0]}])})()"));
+  console.log('Passed 2.2 data, conjunction, sector, interpolation and rigid calibration tests.');
   // Exercise the offline interface in both locales without saving private data.
   ctx.scrollTo=()=>{};
   els.culture.querySelectorAll=els.dock.querySelectorAll=()=>[];
@@ -303,6 +311,8 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   visit('chart');
   input({birthLongitude:'114.06',born:'2000-08-16',hour:'04:00',offsetBirth:'8',flowYear:'2026',flowMonth:'1',sex:'1',focus:'0',town:'<input>',question:'<img>',num1:1,num2:1});
   submit('birthForm');assert.match(els.culture.innerHTML,/合参/);
+  assert.match(run('window.profileSummary()'),/八字.*紫微/);
+  assert.doesNotMatch(run('window.profileSummary()'),/undefined|NaN/);
   assert.ok(els.culture.innerHTML.includes('&lt;input&gt;'));
   assert.match(els.culture.innerHTML,/真太阳时校正/);
   assert.match(els.culture.innerHTML,/四柱与月令/);

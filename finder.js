@@ -11,7 +11,9 @@ const finderTarget=(()=>{
   const lookup=id=>typeof mapObject==='function'?mapObject(id):sky.planets.find(o=>o.id===id)||catalog.find(o=>o.id===id)||(typeof Cosmos!=='undefined'&&Cosmos.get(id));
   const fmt=x=>Math.round(x)+'°';
   const place=o=>compass(o.az)+' '+fmt(Math.round(o.az)%360)+' · '+tr('高度 ','Alt ')+fmt(o.alt);
-  const frameNow=()=>tracking?feed.frame(offset):P.pose(-az,90+alt,0);
+  const refs=new Map();
+  let fit=null,jitter=0,previousFrame=null;
+  const frameNow=()=>tracking?(fit?Alignment.correct(feed.frame(),fit):feed.frame(offset)):P.pose(-az,90+alt,0);
   const valid=o=>o&&o.alt>=0&&o.id!=='Sun';
   function visionContext(){
     return {
@@ -85,6 +87,7 @@ const finderTarget=(()=>{
       state.phase==='fallback'?visionReason(state.reason)+' · '+tr('已回退方向估算','Using orientation estimates'):
       tr('待识星 · 目前使用方向估算','Ready to scan · using orientation estimates');
     if(result&&Number.isFinite(result.confidence))text+='\n'+tr('置信评分 ','Confidence score ')+Math.round(result.confidence*100)+'/100'+tr('（非概率）',' (not a probability)');
+    if(result?.accepted)text+=' · RMS '+result.rmsPx.toFixed(2)+' px · '+tr('焦距比 ','Focal ×')+result.focalScale.toFixed(3);
     if(result&&Number.isInteger(result.inliers))text+=' · '+result.inliers+tr(' 颗匹配',' matched stars');
     if(result&&Number.isFinite(result.rmsPx))text+=' · '+tr('残差 ','RMS ')+result.rmsPx.toFixed(2)+' px';
     $('visionStatus').textContent=text;
@@ -104,7 +107,7 @@ const finderTarget=(()=>{
       const current=visionContext();
       if(!vision.capture(ticket,current)){schedule();return}
       if(current.now-sensorAt>1500){vision.fail(ticket,'stale_sensor');schedule();return}
-      const geometry=P.coverGeometry(view.clientWidth,view.clientHeight,fov,video.videoWidth,video.videoHeight,480);
+      const geometry=P.coverGeometry(view.clientWidth,view.clientHeight,fov,video.videoWidth,video.videoHeight,640);
       if(!geometry){vision.fail(ticket,'camera_not_ready');schedule();return}
       const work={canvas:document.createElement('canvas'),image:null,timer:0,apply:0};
       visionWork=work;
@@ -239,6 +242,8 @@ const finderTarget=(()=>{
         const a=project(P.direction(i,0)),b=project(P.direction(i+3,0));
         if(a&&b)line(c,a.x,a.y,b.x,b.y,'#69ddd3b0',1.5);
       }
+      if(typeof HeritageSky!=='undefined'&&$('xiuGrid').checked)HeritageSky.draw(c,o=>project(P.direction(o.az,o.alt)));
+      if(typeof Events!=='undefined')Events.skyline(c,h=>project(P.direction(h.az,h.alt)));
       const labels=[],matched=new Set(correction?.result.matches?.map(m=>m.id));
       let best=Infinity;
       for(const {o,v} of objects){
@@ -291,7 +296,9 @@ const finderTarget=(()=>{
     $('directions').textContent=goal?instructions(goal,nav):near?place(near):
       tr('轻点星点或搜索目标','Tap a star or search for a target');
     if(!$('tuning').hidden){
-      const ref=valid(goal)&&goal.alt<85;
+      const ref=valid(goal)&&goal.alt>=5&&goal.alt<=80&&!goal.kind;
+      $('ridgeSample').disabled=!tracking||!aligned||frame.alt<0;
+      $('poseHealth').textContent=tracking?[(relative?tr('相对','Relative'):tr('绝对','Absolute')),tr('帧间变化 ','Motion ')+jitter.toFixed(2)+'°',tr('样本年龄 ','Sample age ')+Math.round(performance.now()-sensorAt)+' ms',fit?'3D RMS '+fit.rms.toFixed(2)+'°':tr('参考星 ','Stars ')+refs.size].join(' · '):'';
       $('setReference').disabled=!ref||!tracking;
       $('setReference').textContent=ref?tr('对准','Align to ')+goal.name:tr('先选可见目标','Pick a visible target');
       $('setNorth').disabled=!tracking;
@@ -331,16 +338,29 @@ const finderTarget=(()=>{
     const raw=feed.frame();
     if(Math.abs(raw.alt)>85){message(tr('方向接近垂直，请放低手机。','Lower the phone away from vertical.'),3500);return}
     clearVision('calibration_changed',true);
-    offset=P.delta(heading,raw.az);aligned=true;tune(false);
+    fit=null;refs.clear();offset=P.delta(heading,raw.az);aligned=true;tune(false);
     message(tr('方位已校准','Heading calibrated'),2500);
   }
   $('calibrate').onclick=()=>tune(true);
   $('tuneDone').onclick=()=>tune(false);
   $('setNorth').onclick=()=>calibrate(0);
-  $('setReference').onclick=()=>{const o=lookup(target);if(valid(o)&&o.alt<85)calibrate(o.az)};
-  $('offset').oninput=e=>{clearVision('calibration_changed',true);offset=+e.target.value;aligned=true;$('offsetVal').textContent=offset.toFixed(1)+'°';schedule()};
+  $('setReference').onclick=()=>{
+    if(!tracking)return;
+    const raw=feed.frame(),goal=lookup(target);
+    const r=Alignment.add(refs,raw,goal);
+    if(!r){$('alignHint').textContent=tr('对准相距较远的第二颗星并重试。','Recenter a widely separated reference.');return}
+    clearVision('calibration_changed',true);fit=r.fit;offset=r.offset;aligned=true;tune(false);
+    message(fit?tr('三轴已校准','3-axis fit')+' · RMS '+fit.rms.toFixed(2)+'°':tr('方位已校准，请再选一颗亮星。','Bearing aligned. Choose another bright star.'),4500);
+  };
+  $('ridgeSample').onclick=()=>{
+    if(!tracking||!aligned||performance.now()-sensorAt>1600)return;
+    const f=frameNow();if(f.alt<0)return;
+    Events.recordRidge(f.az,f.alt);tune(false);message(tr('已记录地景 ','Skyline recorded ')+place(f),3200);
+  };
+  $('clearRidge').onclick=()=>{Events.resetRidge();tune(false);message(tr('已清除精细采样','Fine samples cleared'),2400)};
+  $('offset').oninput=e=>{fit=null;refs.clear();clearVision('calibration_changed',true);offset=+e.target.value;aligned=true;$('offsetVal').textContent=offset.toFixed(1)+'°';schedule()};
   $('lens').oninput=e=>{clearVision('calibration_changed',true);fov=+e.target.value;$('fovVal').textContent=fmt(fov);schedule()};
-  $('resetTune').onclick=()=>{clearVision('calibration_changed',true);offset=0;aligned=!relative;fov=68;tune(true)};
+  $('resetTune').onclick=()=>{fit=null;refs.clear();clearVision('calibration_changed',true);offset=0;aligned=!relative;fov=68;tune(true)};
   $('findPlace').onclick=()=>$('locationBtn').click();
   $('placeDialog').addEventListener('close',schedule);
   $('findSearch').onclick=()=>$('searchBtn').click();
@@ -362,7 +382,7 @@ const finderTarget=(()=>{
   function manual(reason=''){
     if(tracking&&frame){az=frame.az;alt=Math.max(0,frame.alt)}
     stopVideo();feed.stop(onData);tracking=false;relative=false;
-    offset=0;tune(false);
+    refs.clear();fit=null;jitter=0;previousFrame=null;offset=0;tune(false);
     setMode('manual');message(reason,reason?7500:0);
   }
   function onData(sample){
@@ -371,9 +391,13 @@ const finderTarget=(()=>{
       return;
     }
     sensorAt=performance.now();sensorSequence++;
+    const current=feed.frame();
+    if(previousFrame&&current)jitter=.8*jitter+.2*P.frameDistance(current,previousFrame);
+    previousFrame=current;
     if(!tracking){
       tracking=true;relative=sample.source==='relative';
       aligned=!relative||followSky.aligned;
+      fit=followSky.fit||null;
       offset=followSky.aligned?followSky.offset:0;
       if(!aligned)tune(true);
       if(mode==='ar')camera(token);else message();

@@ -228,8 +228,10 @@ function draw(){
     }
   }
   Cosmos.paint(c,o=>xy(o,r),cx,cy,w,h);
+  if(typeof Events!=="undefined")Events.skyline(c,h=>xy(h,r));
   Passages.paint(c,o=>xy(o,r));
   guestMark(c,r);
+  if(typeof HeritageSky!=="undefined")HeritageSky.draw(c,h=>xy(h,r));
   c.restore();
   ring(c,0,0,r,'#7697b7aa');ring(c,0,0,r+11,'#6a85a75c',.8);
   for(let i=0;i<180;i++){

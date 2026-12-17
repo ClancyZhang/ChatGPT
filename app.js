@@ -55,7 +55,7 @@ function stopPlayback(){
 }
 function change(ms,live=false){stopPlayback();previewPinned=!live;setDate(ms,live)}
 function setPlace(name,coords){
-  if(lat!==coords[0]||lon!==coords[1])Events.mask.fill(0);
+  if(lat!==coords[0]||lon!==coords[1]){Events.mask.fill(0);Events.resetRidge()}
   locationRequest++;site=name;[lat,lon,zone]=coords;
   obs=new A.Observer(lat,lon,0);lastDay='';
   $('geo').disabled=false;$('placeDialog').close();stopPlayback();
@@ -86,7 +86,7 @@ function describe(o){
   Inspector.quick(o);
   const type=o.kind?o.type:o.vector?(names[o.id]?'HIP '+o.id:tr('恒星','Star')):
     o.id==='Moon'?tr('天然卫星','Moon'):o.id==='Sun'?tr('恒星','Star'):tr('行星','Planet');
-  const mag=o.mag.toFixed(1);
+  const mag=o.mag?.toFixed(1)??'—';
   const below=o.alt<0?tr(' · 地平线下',' · Below horizon'):'';
   $('detail').innerHTML='<b>'+o.name+'</b><small>'+type+' · '+tr(mag+' 等','Mag '+mag)+'</small><div>'+
     compass(o.az)+' '+o.az.toFixed(1)+'°'+tr('　高度 ',' · Alt ')+o.alt.toFixed(1)+'°'+below+'</div>';
@@ -317,7 +317,7 @@ function matchingObjects(query){
   if(!q)return objects.filter(o=>!o.vector||o.kind||names[o.id]);
   const exact=[],partial=[];
   for(const o of objects){
-    const aliases=o.kind?[o.id,...o.aliases]:o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id],traditionalNames[o.id]]:[o.id,bodies[o.id][0]];
+    const aliases=o.kind?[o.id,...o.aliases]:o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id],traditionalNames[o.id],...starCodes(o.id)]:[o.id,bodies[o.id][0]];
     const keys=aliases.filter(Boolean).map(normalizeName);
     if(keys.includes(q))exact.push(o);
     else if(keys.some(key=>key.includes(q)))partial.push(o);

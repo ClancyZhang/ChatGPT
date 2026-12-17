@@ -23,7 +23,7 @@
   </filter>
 </defs></svg>
 <header>
-  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span><small class="edition">2.1</small></div>
+  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span><small class="edition">2.2</small></div>
   <nav>
     <button id="language" aria-label="Switch to English">EN</button>
     <button id="locationBtn" data-icon="pin"><span id="city"></span><i data-icon="down"></i></button>
@@ -46,6 +46,7 @@
         <label><input type="checkbox" id="oriental"><span data-en="Chinese sky">中国星官</span></label>
         <label><input type="checkbox" id="smoothView" checked><span data-en="Stabilize motion">体感防抖</span></label>
         <label><span data-en="Response">响应速度</span><input type="range" id="motionGain" min="8" max="90" value="24" step="2"></label>
+        <label><input type="checkbox" id="xiuGrid"><span data-en="Mansion sectors">二十八宿分界</span></label>
         <label><input type="checkbox" id="myths"><span data-en="Mythic figures">神话插画</span></label>
         <label><input type="checkbox" id="lines" checked><span data-en="Constellation lines">星座连线</span></label>
         <label><input type="checkbox" id="labels" checked><span data-en="Labels">名称标注</span></label>
@@ -130,18 +131,21 @@
 </footer>
 <dialog id="tour" class="lab" aria-labelledby="tourTitle">
  <h2 id="tourTitle" data-en="Explore space">宇宙探索</h2>
- <nav class="labTabs"><button id="sunTour" data-en="Solar">太阳系</button><button id="joveTour" data-en="Jupiter">木星系</button><button id="nearTour" data-en="Stars">近邻恒星</button><button id="galaxyTour" data-en="Milky Way">银河系</button></nav>
+ <nav class="labTabs"><button id="sunTour" data-en="Solar">太阳系</button><button id="joveTour" data-en="Moons">卫星系</button><button id="nearTour" data-en="Stars">近邻恒星</button><button id="galaxyTour" data-en="Milky Way">银河系</button></nav>
+ <div class="lineControls" id="satPick" hidden><select id="systemPick" aria-label="卫星系" data-aria-en="Planet system"><option value="Mars" data-en="Mars">火星</option><option selected value="Jupiter" data-en="Jupiter">木星</option><option value="Saturn" data-en="Saturn">土星</option><option value="Uranus" data-en="Uranus">天王星</option><option value="Neptune" data-en="Neptune">海王星</option></select></div>
+ <div id="armPanel" hidden><label style="display:flex;align-items:center;gap:.55rem"><input type="checkbox" id="armsArt" checked style="width:auto;min-height:0"><span data-en=" Show illustrative arms"> 显示示意旋臂</span></label><a href="https://doi.org/10.3847/1538-4357/ab4a11" target="_blank" rel="noreferrer">Reid et al. 2019 · VLBI ↗</a></div>
  <div class="tourFrame"><canvas id="space"></canvas><div id="tourScale"></div>
  <aside><button id="tourPlus" aria-label="放大" data-aria-en="Zoom in">＋</button><button id="tourDefault" data-en="Reset">复位</button><button id="tourMinus" aria-label="缩小" data-aria-en="Zoom out">−</button></aside></div>
  <div class="lineControls"><select id="flyTo" aria-label="中心目标" data-aria-en="Center on"></select><button id="topDown" data-en="Top">俯视</button><button id="sideOn" data-en="Side">侧视</button><button id="tourInfo" data-en="Details">详情</button></div>
  <div id="tourClock" class="lineControls"><button id="tourRun"></button><select id="tourRate" aria-label="时间速度" data-aria-en="Speed"><option value=".04" data-en="1 h/s">1 小时/秒</option><option value="1" data-en="1 d/s">1 天/秒</option><option value="15" selected data-en="15 d/s">15 天/秒</option><option value="100" data-en="100 d/s">100 天/秒</option></select><button id="tourReal" data-en="Linear scale">等比例距离</button><button id="tourNow" data-en="Now">现在</button></div>
- <p id="tourNote"></p>
+ <div class="lineControls" id="flyPanel"><button id="flyEarth" class="accent" data-en="Fly from Earth">从地球飞往</button><button id="orbitPlanet" data-en="Globe">看球面</button><button id="trueRadii"></button></div>
+ <p id="tourNote"></p><small><a target="_blank" rel="noreferrer" href="https://www.solarsystemscope.com/textures/">Solar System Scope · CC BY 4.0 ↗</a></small>
 </dialog>
 <dialog id="events" class="lab" aria-labelledby="eventsTitle">
  <h2 id="eventsTitle" data-en="Sky events">天象与轨迹</h2>
  <nav class="labTabs"><button id="calTab" data-en="Calendar">日历</button><button id="trackTab" data-en="Path">轨迹</button><button id="watchTab" data-en="List">观测单</button><button id="passesTab" data-en="Passes">卫星彗星</button></nav>
  <div id="monthPanel"><div class="lineControls"><button id="prevMonth" aria-label="上月" data-aria-en="Earlier">‹</button><input id="eventMonth" type="month" min="1901-01" max="2099-12" aria-label="月份" data-aria-en="Month"><button id="nextMonth" aria-label="下月" data-aria-en="Later">›</button><button id="thisMonth" data-en="Current">本月</button></div>
- <div class="lineControls"><select id="eventKind" aria-label="筛选天象" data-aria-en="Event type"><option value="all" data-en="All events">全部天象</option><option value="moon" data-en="Phases">月相</option><option value="shower" data-en="Showers">流星雨</option><option value="eclipse" data-en="Eclipses">日月食</option><option value="pair" data-en="Conjunctions">行星合月</option><option value="opp" data-en="Oppositions">行星冲日</option></select><select id="alarmDelay" aria-label="日历提醒" data-aria-en="Calendar alert"><option value="0" data-en="No alert">不提醒</option><option value="15" data-en="15 min before">提前 15 分钟</option><option selected value="60" data-en="1 h before">提前 1 小时</option><option value="180" data-en="3 h before">提前 3 小时</option></select></div>
+ <div class="lineControls"><select id="eventKind" aria-label="筛选天象" data-aria-en="Event type"><option value="all" data-en="All events">全部天象</option><option value="moon" data-en="Phases">月相</option><option value="shower" data-en="Showers">流星雨</option><option value="eclipse" data-en="Eclipses">日月食</option><option value="pair" data-en="Moon conjunctions">行星合月</option><option value="planets" data-en="Planet pairs">行星合相</option><option value="opp" data-en="Oppositions">行星冲日</option></select><select id="alarmDelay" aria-label="日历提醒" data-aria-en="Calendar alert"><option value="0" data-en="No alert">不提醒</option><option value="15" data-en="15 min before">提前 15 分钟</option><option selected value="60" data-en="1 h before">提前 1 小时</option><option value="180" data-en="3 h before">提前 3 小时</option></select></div>
  <p id="eventHint"></p><div id="eventsList"></div><button id="saveDates" class="accent" data-en="Export listed events">导出当前列表</button>
  <p data-en="Shower peaks are estimates. Visibility depends on local conditions. Never look directly at the Sun.">流星雨极大为估算时段，可见性受当地条件影响。请勿直视太阳。</p></div>
  <div id="watchPanel" hidden>
@@ -150,13 +154,14 @@
  <p data-en="Uses your skyline and 10-minute samples, without weather, skyglow or moonlight. Times do not guarantee visibility.">每 10 分钟采样，计入八向遮挡。未计天气、光污染及月光，时段仅供参考。</p>
  <button id="watchExport" class="accent" data-en="Export peaks · 15 min alert">导出推荐时刻 · 提前 15 分钟提醒</button></div>
  <div id="trackPanel" hidden><select id="trackSelect" aria-label="轨迹目标" data-aria-en="Target"></select><p id="trackSummary"></p><canvas id="trackPlot"></canvas><p data-en="Tap the plot or slide to preview. Teal marks night, gold daylight or twilight, grey hidden.">点曲线或拖动滑块选时刻。青色为夜间，金色为日光或暮光，灰色为遮挡或地平线下。</p><input id="trackScrub" type="range" min="0" max="144" value="0" aria-label="轨迹时刻" data-aria-en="Track time"><button id="trackJump" class="accent"></button><div id="trackPoints"></div></div>
+ <div id="nativeAlerts" hidden><small data-en="Replaces all device alerts with this filtered list. Watchlist lead time 15 min. Delivery may be late. Set again after reboot.">用当前筛选列表替换本机全部天象提醒。收藏计划提前 15 分钟。系统可能延迟，重启后需重新设置。</small><button id="applyAlerts" data-en="Set device alerts">设置本机提醒</button><button id="clearAlerts" data-en="Clear alerts">清除提醒</button></div>
  <small id="eventMsg" role="status"></small>
 </dialog>
 <dialog id="album" class="lab" aria-labelledby="albumTitle">
  <h2 id="albumTitle" data-en="My sky">我的星册</h2>
  <nav class="labTabs"><button id="postTab" data-en="Birth sky">出生星空</button><button id="journalTab" data-en="Log">观测日志</button><button id="gearTab" data-en="Optics">设备摄影</button><button id="offlineTab" data-en="Offline">离线图库</button></nav>
  <section id="postPane">
- <canvas id="printSky" width="1080" height="1440"></canvas>
+ <div id="birthContext" hidden></div><canvas id="printSky" width="1080" height="1440"></canvas>
  <form id="posterForm"><label><span data-en="Title (optional)">标题（选填）</span><input id="postTitle" maxlength="28"></label>
  <div class="lineControls"><label><span data-en="Palette">配色</span><select id="postPalette"><option value="ocean" data-en="Midnight">深海蓝</option><option value="ink" data-en="Ink">墨金</option><option value="violet" data-en="Dusk">暮紫</option></select></label><label><span data-en="Figures">星空连线</span><select id="postFigures"><option value="map" data-en="Map">跟随星图</option><option value="cn" data-en="Chinese">中国星官</option><option value="west" data-en="Western">西方星座</option><option value="off" data-en="None">不显示</option></select></label></div>
  <label><span data-en="Local date &amp; time">当地出生时间</span><input id="postTime" type="datetime-local" min="1000-01-01T00:00" max="2100-12-31T23:59" required></label>
@@ -216,6 +221,8 @@
     <div class="tuneRow"><button id="setNorth"><span data-en="Facing true north">已对准正北</span></button><button id="setReference"></button></div>
     <label><span data-en="Heading offset">方位修正</span> <output id="offsetVal"></output><input id="offset" type="range" min="-180" max="180" step="0.1" value="0"></label>
     <label><span data-en="Lens field of view">镜头视角</span> <output id="fovVal"></output><input id="lens" type="range" min="35" max="110" value="68"></label>
+    <small id="poseHealth"></small><div class="tuneRow"><button id="ridgeSample" data-en="Mark skyline">记录地景</button><button id="clearRidge" data-en="Clear skyline">清除采样</button></div>
+    <small data-en="Aim at a rooftop or ridge, then mark it. Repeat at different bearings. Use two widely separated stars for 3-axis alignment.">准星对准屋顶或山脊后记录，转向不同方位重复。依次对准两颗相隔较远的亮星可做三轴校准。</small>
     <button id="resetTune"><span data-en="Reset calibration">重置校准</span></button>
   </div>
 </dialog>
@@ -350,6 +357,10 @@
 <script src="vendor/sky-extension.js"></script>
 <script src="vendor/neighborhood.js"></script>
 <script src="depth.js"></script>
+<script src="vendor/observatory.js"></script>
+<script src="vendor/bayer.js"></script>
+<script src="vendor/planet-maps.js"></script>
+<script src="atlas22.js"></script>
 <script src="cosmos.js"></script>
 <script src="mythology.js"></script>
 <script src="outlook.js"></script>
@@ -381,6 +392,7 @@
 <script src="photo-meta.js"></script>
 <script src="explore.js"></script>
 <script src="homecheck.js"></script>
+<script src="heritage22.js"></script>
 <script src="heritage.js?v=v2"></script>
 <script src="tour.js"></script>
 <script src="events.js"></script>

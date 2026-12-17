@@ -165,8 +165,11 @@ const guideStars=new Map(stars.map(([id,ra,dec])=>
   [id,{ra:(ra+360)%360,dec}]));
 function photosFor(id){
   const deep=typeof Cosmos!=='undefined'&&Cosmos.get(id);
-  if(deep&&!deep.survey)return [{url:deep.url,credit:'Hubble · NASA / ESA · '+tr('完整署名','Full credits'),source:deep.source,survey:false}];
   const images=[];
+  if(deep?.url){
+    images.push({url:deep.url,credit:(deep.credit||'Hubble · NASA / ESA')+' · '+tr('完整署名','Full credits'),source:deep.source,survey:false});
+    if(!deep.survey)return images;
+  }
   if(archiveImages[id]){
     const [credit,source]=imageCredits[id];
     images.push({url:archiveImages[id],credit,source,survey:false});

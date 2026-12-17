@@ -152,7 +152,7 @@
     const skyButton=btn('ancient',L('在中国星图中高亮','Highlight on Chinese sky'),'gold')+btn('modern',L('现代星图','Modern sky'));
     const pos=star?`<p>${L('导览星','Guide star')} · ${esc(traditionalNames[star.id]||star.name)} · HIP ${star.id} <br>${compass(star.az)} ${star.az.toFixed(1)}° · ${L('高度','Alt')} ${star.alt.toFixed(1)}° ${star.alt<0?L(' · 地平线下',' · Below horizon'):''}</p>`:'';
     return block(caption,`<div class="emblem">${viz}<div><h1>${key}</h1><small>${f?.name!==key&&f?esc(f.name):'✦ '+(isX?String(chosen+1).padStart(2,'0'):L('天区','Sky region'))}</small></div></div>`+
-      `<p>${isX?text(R.xiu[chosen]):wallIdeas()[chosen-28]}</p>`+pos+
+      `<p>${isX?text(R.xiu[chosen]):wallIdeas()[chosen-28]}</p>`+pos+(isX?HeritageSky.about(chosen):'')+
       note(esc(cityName(site))+' · '+local().replace('T',' ')+L(' · 星形为连线示意',' · Schematic figure'))+
       `<div class="actions">${skyButton}${star?btn('track',L('体感 / AR 寻星','Motion / AR')):''}</div>`,'hero')+
       block(L('三垣与北斗','Three Enclosures & Dipper'),'<div class="choices">'+walls.map((_,i)=>pick(28+i)).join('')+'</div>')+
@@ -501,6 +501,13 @@
       block(L('历史星空 · 客星','Historical skies'),stories.map(([t,x,y,name,en,zh,eng,url],i)=>`<h3>${t.slice(0,4)} · ${L(name,en)}</h3><p>${L(zh,eng)}</p>${btn('replay:'+i,L('回看星空','Replay sky'))}${ref(url,'NASA')}`).join('')+
       note(L('按当前观测地、延伸格里历示例时刻重建，金环为遗迹方向。仅模拟位置，未还原爆发亮度、恒星自行与当时地景。','Replays use the current location and sample proleptic Gregorian dates. Gold rings mark remnant directions. Brightness, proper motion and historical terrain are not modeled.'))+
       dateField('past',L('自选历史时刻 · 1000–2100','Choose a moment · 1000–2100'),local()).replace('1901-','1000-').replace('2099-','2100-')+btn('past',L('查看当时星空','View this sky')))+
+      block(L('彗星与日食回放','Comets and eclipses'),
+        btn('historic:0',L('1066 哈雷彗星','Halley 1066'))+btn('historic:1',L('1910 哈雷彗星','Halley 1910'))+
+        note(L('按 JPL Horizons 每日地心星历插值，标出此前 12 日天球轨迹。1066 年用延伸公历。优先打开当地夜间可见的时刻，可按日浏览。地平线下仅显示高度。','Daily JPL Horizons positions with a 12-day trail. Proleptic Gregorian dates. Step by day. Below the horizon only altitude is shown.'))+
+        ref('https://science.nasa.gov/solar-system/comets/1p-halley/',L('哈雷彗星历史','Halley history'))+
+        btn('historic:2',L('1868 年 8 月 18 日日食','18 Aug 1868 eclipse'))+btn('historic:3',L('1941 年 9 月 21 日日食','21 Sep 1941 eclipse'))+
+        note(L('优先定位当地食甚，不在可见区时显示全球食甚时刻的本地天空。日月接近时放大日面示意，每步 5 分钟。请勿直视太阳。','Local maximum where available, otherwise the local sky at global maximum. Enlarged solar disk near contact. Step by five minutes. Never look at the Sun.'))+
+        ref('https://eclipse.gsfc.nasa.gov/SEsearch/SEdata.php?Ecl=19410921',L('NASA 日食资料','NASA eclipse data')))+
       block(L('古人如何看天空','Stories in the sky'),
         fold(L('参商 · 错过的两颗星','Shen and Shang'),'<p>杜甫《赠卫八处士》「人生不相见，动如参与商。」</p>'+L('传说阏伯与实沉分居两地，分别守商与参。参宿在猎户座一带，商指心宿，常在不同季节的晚间见到。','The two brothers in the legend kept separate skies. Look for Orion and the Heart of the Scorpion on evenings in different seasons.')+btn('choose:20',L('看参宿','Shen'))+btn('choose:4',L('看心宿','Heart')))+
         fold(L('牛郎织女 · 银河两岸','Across the Milky Way'),'<p>《古诗十九首》「迢迢牵牛星，皎皎河汉女。」</p>'+L('河鼓二是民间所说的牛郎星。它与织女一隔着银河相望，七夕的故事把夏夜星空写成重逢。','Altair and Vega lie on opposite sides of the Milky Way. The Qixi story imagines their reunion.')+btn('guide:97649',L('看牛郎星','Altair'))+btn('guide:91262',L('看织女星','Vega')))+
@@ -613,7 +620,8 @@
         for(const id of ['homeAz','windowAz','sunDay','roomType','housePeriod'])delete draft[id];
         paint();if(page==='home')window.scrollTo(0,0);break;
       case 'choose':chosen=i;setPage('stars');break;
-      case 'ancient':toggleSky(true,keys()[chosen]);break;
+      case 'historic':guest=null;toggleSky(true);select(null);$('reset').click();HeritageSky.replay(i);break;
+      case 'ancient':$('xiuGrid').checked=chosen<28;HeritageSky.highlight(chosen);toggleSky(true,keys()[chosen]);break;
       case 'modern':toggleSky(false);break;
       case 'track':{
         const id=chosen<28?T.anchors[chosen]:[11767,57632,84345,54061][chosen-28];
@@ -687,6 +695,16 @@
   $('placeDialog').addEventListener('close',()=>{if(page==='photo'){extra.refreshSite();return}if(page!=='sky'){remember();paint()}});
   $('guideLocate').addEventListener('click',()=>{if(page!=='sky')setPage('sky')});
   $('skyHome').onclick=()=>{setPage('sky');$('field').scrollIntoView({block:'start'})};
+  window.profileSummary=()=>{
+    if(!chart)return '';
+    const {p,z,lights}=chart,m=lights[1],q=z.palaces[z.soul];
+    return '<article><h3>'+L('出生星空 · 天文计算','Birth sky · astronomy')+'</h3><p>'+esc(chart.town||'—')+' · '+esc(chart.date.replace('T',' '))+' UTC'+(chart.offset>=0?'+':'')+chart.offset+'<br>'+
+      L('月亮 · 地心黄经 ','Moon · geocentric longitude ')+m.lon.toFixed(2)+'° · '+sign(m.index)+' +'+m.deg.toFixed(2)+'°</p>'+
+      '<h3>'+L('传统文化 · 仅供体验','Cultural interpretation only')+'</h3><p>'+L('八字 ','BaZi ')+p.map(o=>o.pair).join('　')+
+      '<br>'+L('紫微命宫 ','Zi Wei life palace ')+q.name+' · '+(q.main.join(' / ')||L('空宫','No major star'))+
+      '<br>'+text(R.xiu[m.index])+(home?'<br>'+L('本次住宅 ','Current residence ')+facingName(home.seat,home.face)+' · '+L('窗向 ','Window ')+home.windowAz+'°':'')+
+      '</p><small>'+L('仅本页对照，PNG 不印命盘或住宅信息。请核对下方出生地坐标。','Chart and home data are omitted from the PNG. Check the coordinates below.')+'</small></article>';
+  };
   window.currentBirth=()=>chart&&({time:chart.date,offset:chart.offset,town:chart.town,lon:chart.lon});
   extra.init();
 })();

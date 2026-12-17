@@ -1,5 +1,4 @@
-// The model is a synthetic texture on a rotating sphere. It never samples
-// the archive photo or implies we know the surface on the far side.
+// Planet maps are local; the synthetic star surface and lighting are illustrative.
 const Inspector=(()=>{
   // A single list for the atlas, global search, map and observing planner.
   const storeKey='star-atlas.watch.v2',liked=new Set();
@@ -149,6 +148,19 @@ const Inspector=(()=>{
     img.hidden=$('fullPhoto').hidden=orbit;canvas.hidden=$('spin').hidden=!orbit;
     if(orbit){
       canvas.width=canvas.height=size;texture=surface(item);
+      if(planetMaps[item.id]){
+        const source=item.id,bitmap=document.createElement('img');
+        bitmap.onload=()=>{
+          if(!dialog.open||!model||source!==item.id)return;
+          const tile=document.createElement('canvas');tile.width=512;tile.height=256;
+          const cx=tile.getContext('2d');cx.drawImage(bitmap,0,0);
+          const pixels=cx.getImageData(0,0,512,256).data;
+          for(let j=0,k=0;j<pixels.length;j+=4){texture[k++]=pixels[j];texture[k++]=pixels[j+1];texture[k++]=pixels[j+2]}
+          $('lookHint').textContent=tr('拖动环绕 · Solar System Scope 贴图，含艺术重建。光照与自转为演示。','Drag to orbit · Solar System Scope maps include artistic reconstructions. Lighting and spin are illustrative.');
+          drawLook();
+        };
+        bitmap.src=planetMaps[source];
+      }
       $('lookHint').textContent=tr('拖动环绕，双指缩放。颜色和纹理为示意，不代表真实表面或背面观测。','Drag to orbit. Pinch to zoom. Illustrative colors and textures. No far-side observations.');
     }else{
       const url=data.survey?data.url.replace('width=640&height=640','width=1600&height=1600'):data.url;
@@ -190,5 +202,10 @@ const Inspector=(()=>{
   stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>pointers.delete(e.pointerId);
   dialog.addEventListener('close',()=>{spin(false);pointers.clear();img.onload=img.onerror=null;img.removeAttribute?.('src');texture=null});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)spin(false)});
-  return {show,filter,entries,resolve,toggle,quick,has:id=>liked.has(id),photo(info){data=info}};
+  function globe(id){
+    const prev=item;
+    item={id,name:id==='Earth'?tr('地球','Earth'):tr(bodies[id][0],id),color:id==='Earth'?'#76abff':bodies[id][1]};
+    open(true);dialog.addEventListener('close',()=>{item=prev},{once:true});
+  }
+  return {globe,show,filter,entries,resolve,toggle,quick,has:id=>liked.has(id),photo(info){data=info}};
 })();

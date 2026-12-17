@@ -1,14 +1,14 @@
 // build.py refreshes the revision whenever a bundled file or the worker changes.
-const REVISION = 'c753963b36c535cf';
+const REVISION = 'f2f6da8d2cae5f27';
 const SCOPE = self.registration.scope;
 const PREFIX = 'star-atlas:' + SCOPE + ':';
 const CACHE = PREFIX + REVISION;
 const FILES = [
   'photo-meta.js','explore.js','vault.js','cycles.js','companion.js','spatial.js',
   'decor.js','harmonies.js','exports.js','report.js','studio.js',
-  'ancient.js', 'fengshui.js', 'dwelling.js', 'residence.js', 'traditions.js', 'readings.js', 'heritage.js', 'heritage.css',
+  'ancient.js', 'fengshui.js', 'dwelling.js', 'residence.js', 'traditions.js', 'readings.js', 'heritage22.js','heritage.js', 'heritage.css',
   'vendor/asterisms.js', 'vendor/lunar.js', 'vendor/changes.js',
-  'index.html', 'style.css', 'i18n.js', 'sky.js', 'guide.js', 'planner.js', 'pointing.js', 'vendor/satellite.min.js', 'vendor/ephemeris.js', 'passes.js', 'inspector.js', 'vendor/sky-extension.js','vendor/neighborhood.js','depth.js','homecheck.js','tour.js','events.js','album.js','cosmos.js', 'mythology.js', 'outlook.js', 'skytools.js', 'motion.js', 'orientation.js', 'starvision.js', 'vision-session.js', 'finder.js', 'finder.css', 'app.js', 'pwa.js',
+  'index.html', 'style.css', 'i18n.js', 'sky.js', 'guide.js', 'planner.js', 'pointing.js', 'vendor/satellite.min.js', 'vendor/ephemeris.js', 'passes.js', 'inspector.js', 'vendor/sky-extension.js','vendor/neighborhood.js','depth.js','homecheck.js','tour.js','events.js','album.js','vendor/observatory.js','vendor/bayer.js','vendor/planet-maps.js','atlas22.js','cosmos.js', 'mythology.js', 'outlook.js', 'skytools.js', 'motion.js', 'orientation.js', 'starvision.js', 'vision-session.js', 'finder.js', 'finder.css', 'app.js', 'pwa.js',
   'vendor/astronomy.browser.min.js', 'vendor/catalog.js', 'manifest.webmanifest',
   'icons/atlas-180.png', 'icons/atlas-192.png', 'icons/atlas-512.png', 'dist/StarAtlas.html'
 ];

@@ -53,14 +53,14 @@ const Cosmos=(()=>{
     aliases:[zh,en,...types[kind],...(n===16?['创世之柱','鹰星云','NGC 6611']:[])],
     note:[cnNote,enNote],history:[history,event],source:base+n+'/',url:images[n]
   }));
-  extendMessier(objects);
+  extendMessier(objects);extendAtlas(objects);
   const get=id=>objects.find(o=>o.id===id);
   function update(){
     for(const o of objects)Object.assign(o,horizontal(sky.matrix,o.vector));
   }
   function paint(c,project,x,y,w,h){
     for(const o of objects){
-      if(o.alt<0||(!$(o.kind+'Layer').checked&&o.id!==selected))continue;
+      if(o.alt<0||(!$(o.kind+'Layer').checked&&o.id!==selected)||o.id==='M87'&&selected==='M87*'||o.id==='M87*'&&selected==='M87')continue;
       const p=project(o);
       if(!p||p.x+x<0||p.x+x>w||p.y+y<0||p.y+y>h)continue;
       hits.push({o,x:p.x+x,y:p.y+y});
@@ -113,16 +113,18 @@ const Dossier=(()=>{
     const stamp=local().replace('T',' ')+' · '+cityName(site);
     row('small',stamp+' · '+zoneName());
     row('p',tr('方位 ','Azimuth ')+o.az.toFixed(1)+'° · '+tr('高度 ','Altitude ')+o.alt.toFixed(1)+'° · '+
-      tr('视星等 ','Mag ')+o.mag.toFixed(1));
+      (o.mag==null?tr('专题指向','Reference position'):tr('视星等 ','Mag ')+o.mag.toFixed(1)));
     if(o.vector){
       const {ra,dec}=o.kind?o:guideStars.get(o.id);
       row('p','J2000 · '+tr('赤经 ','RA ')+(ra/15).toFixed(3)+'h · '+tr('赤纬 ','Dec ')+dec.toFixed(2)+'°');
-      if(o.survey)row('p',tr('DSS2 巡天图，星等为整个目标的总亮度。','DSS2 survey. Magnitude is integrated over the target.'));
+      if(o.feature)row('p',tr('标记给出目标方向，照片视场和波段见来源。','The marker gives the direction. See source for image field and wavelength.'));
+      else if(o.survey&&!o.url)row('p',tr('DSS2 巡天图，星等为整个目标的总亮度。','DSS2 survey. Magnitude is integrated over the target.'));
+      else if(o.survey)row('p',tr('哈勃资料图 · 视场参见来源','Hubble archive · see source for field of view'));
       else if(o.kind){
         row('p',tr('距离约 ','Around ')+o.ly.toLocaleString('en-US')+tr(' 光年。星等为整个天体的总亮度，照片可能仅展示局部，目视难以分辨同样的色彩和细节。',' light-years. Magnitude is integrated. Images can show a small region and colors that are difficult to see by eye.'));
       }else{
-        const traditional=traditionalNames[o.id];
-        if(traditional)row('p',tr('传统星名 ','Chinese name ')+traditional);
+        row('p',[traditionalNames[o.id]||names[o.id],starsEn[o.id],...starCodes(o.id),'HIP '+o.id].filter(Boolean).join(' · '));
+
         const peak=Math.max(...Array.from({length:25},(_,i)=>horizontal(
           A.Rotation_EQJ_HOR(new Date(instant+i*hr),obs).rot,o.vector).alt));
         row('p',peak<0?tr('未来 24 小时均在地平线下。','Below the horizon for the next 24 hours.'):
@@ -135,6 +137,12 @@ const Dossier=(()=>{
     const [zh,en,href]=o.kind?[...o.history,o.source]:milestones[o.id]||hip;
     row('h3',tr(o.kind||milestones[o.id]?'历史与发现':'星表沿革',o.kind||milestones[o.id]?'History & discovery':'Catalogue history'));
     row('p',tr(zh,en));
+    if(o.record){
+      row('p',tr(...o.record));
+      const entry=row('a',tr('原目录与补遗','Catalogue & additions')+' ↗ · '+o.id);
+      entry.href='https://messier.lamost.org/seds/seds.org/messier/en/xtra/history/m-cat.html#'+o.id;
+      entry.target='_blank';entry.rel='noreferrer';entry.style.display='block';
+    }
     const link=row('a',tr('查阅来源','Read source')+' ↗');
     link.href=href;link.target='_blank';link.rel='noreferrer';
   }

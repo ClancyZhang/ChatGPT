@@ -178,6 +178,9 @@ const StarVision = (() => {
     let frame=model.frame,focal=model.focal,matches=model.matches;
     for(let pass=0;pass<3;pass++){
       if(matches.length<4)break;
+      // Consensus is sorted by reprojection error. Downweight long residuals
+      // after establishing correspondences, without relaxing acceptance gates.
+      const knee=pass===2&&matches.length>=7?clamp(matches[Math.floor(matches.length/2)].errorPx*2,.55,1.5):1.5;
       for(let step=0;step<8;step++){
         const H=Array.from({length:4},()=>[0,0,0,0]),g=[0,0,0,0];
         for(const m of matches){
@@ -187,7 +190,7 @@ const StarVision = (() => {
           const dx=cross(frame.right,v),dy=cross(frame.up,v),dz=cross(frame.forward,v);
           const jx=dx.map((q,k)=>focal*(q*z-x*dz[k])/(z*z)),jy=dy.map((q,k)=>-focal*(q*z-y*dz[k])/(z*z));
           jx.push(X);jy.push(Y);
-          const weight=Math.min(1,1.5/Math.max(.01,Math.hypot(ex,ey)));
+          const weight=Math.min(1,knee/Math.max(.01,Math.hypot(ex,ey)));
           for(let a=0;a<4;a++){
             g[a]+=weight*(jx[a]*ex+jy[a]*ey);
             for(let b=0;b<4;b++)H[a][b]+=weight*(jx[a]*jx[b]+jy[a]*jy[b]);

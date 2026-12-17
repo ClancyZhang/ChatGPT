@@ -4,7 +4,31 @@ const Events=(()=>{
   const showers=[[1,283.15,'象限仪座','Quadrantids'],[4,32.32,'天琴座','Lyrids'],[5,45.5,'宝瓶座 η','Eta Aquariids'],[7,128,'宝瓶座 δ 南','Southern Delta Aquariids'],[8,140,'英仙座','Perseids'],[10,208,'猎户座','Orionids'],[11,235.27,'狮子座','Leonids'],[12,262.2,'双子座','Geminids'],[12,270.7,'小熊座','Ursids']];
   const stamp=t=>local(t).slice(5).replace('T',' ');
   const mask=Array(8).fill(0);
-  const obstruction=az=>mask[Math.round(az/45)%8];
+  const ridges=new Map();
+  function recordRidge(az,alt){ridges.set(Math.round(Pointing.wrap(az)/5)%72,Math.max(0,Math.min(90,alt)))}
+  function resetRidge(){ridges.clear()}
+  function obstruction(az){
+    const u=Pointing.wrap(az)/5,i=Math.round(u)%72;
+    if(ridges.has(i))return ridges.get(i);
+    for(let a=1;a<=5;a++)if(ridges.has((i-a+72)%72)){
+      for(let b=1;b+a<=6;b++)if(ridges.has((i+b)%72)){
+        const low=ridges.get((i-a+72)%72),high=ridges.get((i+b)%72);
+        return low+(high-low)*(u-Math.round(u)+a)/(a+b);
+      }
+      break;
+    }
+    return mask[Math.round(az/45+8)%8]||0;
+  }
+  function skyline(c,project){
+    if(!ridges.size&&!mask.some(Boolean))return;
+    let prev;
+    for(let az=0;az<=360;az+=5){
+      const alt=obstruction(az),p=project({alt,az});
+      if(prev&&p&&(alt||prev.alt))line(c,prev.x,prev.y,p.x,p.y,'#ffa45cbe',1.7);
+      if(p&&ridges.has(az/5))dot(c,p.x,p.y,2.6,'#ffd695');
+      prev=p&&{...p,alt};
+    }
+  }
   function position(o,t){
     const d=new Date(t);
     if(o.vector)return horizontal(A.Rotation_EQJ_HOR(d,obs).rot,o.vector);
@@ -42,20 +66,29 @@ const Events=(()=>{
       const t=A.SearchRelativeLongitude(id,0,new Date(start));
       add('opp',+t.date,tr(bodies[id][0]+'冲日',id+' opposition'),id);
     }
-    // Geocentric ecliptic longitude conjunctions with the Moon.
-    for(const id of ['Mercury','Venus','Mars','Jupiter','Saturn']){
-      const delta=t=>Pointing.delta(A.Ecliptic(A.GeoVector('Moon',new Date(t),true)).elon,A.Ecliptic(A.GeoVector(id,new Date(t),true)).elon);
-      let prev=delta(start);
-      for(let t=start+dayMs;t<=end;t+=dayMs){
-        const d=delta(t);
-        if(prev<=0&&d>0&&d-prev<90){
-          let a=t-dayMs,b=t;
-          while(b-a>30000){const mid=(a+b)/2;if(delta(mid)<0)a=mid;else b=mid}
-          const at=new Date(b),angle=A.AngleBetween(A.GeoVector('Moon',at,true),A.GeoVector(id,at,true));
-          add('pair',b,tr(bodies[id][0]+'合月',id+'–Moon conjunction'),id,tr('地心角距 ','Geocentric separation ')+angle.toFixed(1)+'°');
+    // Sample shared apparent ecliptic longitudes, then refine each crossing independently.
+    const ids=['Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune'];
+    const vec=(id,t)=>A.GeoVector(id,new Date(t),true),lon=(id,t)=>A.Ecliptic(vec(id,t)).elon;
+    const grid=t=>ids.map(id=>lon(id,t)),step=dayMs/4;
+    let prev=grid(start);
+    for(let t=start+step;t<=end;t+=step){
+      const next=grid(t);
+      for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+        const d=Pointing.delta(prev[i],prev[j]),e=Pointing.delta(next[i],next[j]);
+        if(Math.abs(d-e)>90||d*e>0||e===0)continue;
+        const u=ids[i],v=ids[j];
+        let a=t-step,b=t;
+        if(!d)b=a;
+        while(b-a>1000){
+          const x=(a+b)/2;
+          if(Pointing.delta(lon(u,x),lon(v,x))*d>0)a=x;else b=x;
         }
-        prev=d;
+        const at=Math.floor((a+b)/2),angle=A.AngleBetween(vec(u,at),vec(v,at));
+        add(i?'planets':'pair',at,tr(bodies[v][0]+'合'+(i?bodies[u][0]:'月'),v+'–'+u+' conjunction'),v,
+          tr('地心黄经相同 · 角距 ','Equal geocentric longitude · separation ')+angle.toFixed(2)+'° · '+
+          [u,v].map(id=>tr(bodies[id][0],id)+' '+position({id},at).alt.toFixed(0)+'°').join(' / ')+tr('（本地仰角）',' (local altitude)'));
       }
+      prev=next;
     }
     return list.sort((a,b)=>a.time-b.time);
   }
@@ -255,6 +288,7 @@ const Events=(()=>{
     $('calTab').setAttribute('aria-pressed',String(!track&&!watch));$('trackTab').setAttribute('aria-pressed',String(track));
     $('watchPanel').hidden=!watch;$('watchTab').setAttribute('aria-pressed',String(watch));
     $('monthPanel').hidden=track||watch;$('trackPanel').hidden=!track;$('eventMsg').textContent='';
+    $('nativeAlerts').hidden=track||globalThis.Capacitor?.getPlatform?.()!=='android';
     if(watch)return showList();
     if(!track){
       const month=day().slice(0,7);showMonth(month<'1901-01'||month>'2099-12'?local(Date.now()).slice(0,7):month);
@@ -266,6 +300,21 @@ const Events=(()=>{
       menu.value=String(o?.id||'Moon');trace();
     }
   }
+  async function alerts(clear){
+    const watch=!$('watchPanel').hidden,delay=watch?15:+$('alarmDelay').value;
+    const rows=clear?[]:(watch?watchRows:list).map(e=>({time:Math.round(e.time-delay*min),title:stamp(e.time)+' '+zoneName()+' · '+e.title})).filter(r=>r.time>Date.now());
+    const msg=$('eventMsg');
+    if(!clear&&(!delay||!rows.length)){
+      msg.textContent=tr('请选择提前时间，确认有尚未到提醒时间的事件。','Set a lead time and check for future alerts.');return;
+    }
+    $('applyAlerts').disabled=$('clearAlerts').disabled=true;
+    try{
+      await globalThis.Capacitor.Plugins.AtlasFiles.schedule({rows});
+      msg.textContent=clear?tr('已清除本机提醒','Device alerts cleared'):tr('已安排本机提醒 ','Device alerts set · ')+rows.length;
+    }catch{msg.textContent=tr('未确认提醒，请检查通知权限。','Alerts unconfirmed. Check notification permissions.')}
+    finally{$('applyAlerts').disabled=$('clearAlerts').disabled=false}
+  }
+  $('applyAlerts').onclick=()=>alerts(false);$('clearAlerts').onclick=()=>alerts(true);
   $('eventsBtn').onclick=$('calTab').onclick=()=>open();
   $('trackTab').onclick=$('pathBtn').onclick=()=>open(true);
   $('passesTab').onclick=()=>{$('events').close();$('passBtn').click()};
@@ -278,5 +327,5 @@ const Events=(()=>{
   $('watchElev').onchange=$('watchDark').onchange=showList;
   $('watchExport').onclick=()=>download(watchRows,'Watch-'+day(),15);
   $('saveDates').onclick=()=>download(list,$('eventMonth').value,+$('alarmDelay').value);
-  return {calendar,bestBlock,path,position,transit,ics,mask,obstruction};
+  return {ridges,recordRidge,resetRidge,skyline,calendar,bestBlock,path,position,transit,ics,mask,obstruction};
 })();

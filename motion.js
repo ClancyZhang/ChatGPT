@@ -140,7 +140,9 @@ const motionMap=(()=>{
       }
     }
     Cosmos.paint(c,o=>project(P.direction(o.az,o.alt)),X,Y,w,h);
-    Passages.paint(c,o=>project(P.direction(o.az,o.alt)));
+    HeritageSky.draw(c,o=>project(P.direction(o.az,o.alt)));
+    if(typeof Events!=="undefined")Events.skyline(c,o=>project(P.direction(o.az,o.alt)));
+  Passages.paint(c,o=>project(P.direction(o.az,o.alt)));
     c.restore();
     if(edge.length===2){
       line(c,...edge[0],...edge[1],'#7ed8c6c9',1.6);

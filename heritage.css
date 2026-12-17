@@ -346,3 +346,9 @@ body.red #dock,body.red #culture{filter:url(#red-light)}
 #lightStudy summary::before{content:'›';color:var(--gold)}
 #lightStudy details[open] summary::before{transform:rotate(90deg)}
 #lightStudy .seasons{flex:1}
+
+#tuning{max-height:calc(100% - 74px);overflow:auto}
+#poseHealth{color:#8ee1d2}
+#satPick[hidden],#flyPanel[hidden],#armPanel[hidden]{display:none}
+#flyPanel button:not(.close){padding:5px 9px}
+#birthContext article{border-color:#b69763}
