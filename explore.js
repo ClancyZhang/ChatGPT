@@ -228,7 +228,7 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
     }catch{msg.textContent=L('图片读取或匹配失败。','Could not read or match this image.')}
   }
 
-  const birthPlaces={...cities,乌鲁木齐:[43.8256,87.6168,8]};
+  const birthPlaces=birthCities;
   const cityKeys=Object.keys(birthPlaces);
   function birthUI(){
     return field(L('八字日界 · 紫微仍按当地日期','BaZi day change · Zi Wei keeps local date'),

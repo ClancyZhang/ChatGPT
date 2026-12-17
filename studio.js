@@ -81,6 +81,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
   function art(item){
     return '<svg viewBox="0 0 100 100" class="ornament" style="color:'+hues[item.phase]+'" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="currentColor" opacity=".075"/><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-dasharray="1 5" opacity=".5"/><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+item.art+'</g></svg>';
   }
+  window.decor23={art,pick(id){selected=id;filter=0}};
   const itemName=d=>L(d.zh,d.en);
   const itemText=d=>L(d.tip,d.placement);
   const label=d=>'<span style="color:'+hues[d.phase]+'">'+phase(d.phase)+'</span>';
@@ -220,6 +221,7 @@ function createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read,ad
       tx.oncomplete=()=>resolve(op.result);tx.onabort=()=>reject(tx.error);
     });
   }
+  window.profileRecords23=storeRecord;
   const kindNames=()=>L(['个人','住宅','办公室','家庭'],['Personal','Home','Office','Household']);
   const status=v=>{if($('profileMsg'))$('profileMsg').textContent=v};
   async function list(){

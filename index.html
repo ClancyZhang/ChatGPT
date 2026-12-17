@@ -23,7 +23,7 @@
   </filter>
 </defs></svg>
 <header>
-  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span><small class="edition">2.2</small></div>
+  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="14" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="22" cy="22" rx="22" ry="6.2" transform="rotate(-34 22 22)" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M22 10Q23 20 31 22Q23 23 22 34Q21 24 13 22Q21 20 22 10M34 3Q35 7 39 8Q35 9 34 13Q33 9 29 8Q33 7 34 3"/></svg><b>星野</b><span>STAR ATLAS</span><small class="edition">2.3</small></div>
   <nav>
     <button id="language" aria-label="Switch to English">EN</button>
     <button id="locationBtn" data-icon="pin"><span id="city"></span><i data-icon="down"></i></button>
@@ -33,6 +33,8 @@
     <button id="helpBtn" data-icon="help" aria-label="使用指南" data-aria-en="Guide"><span><span data-en="Guide">观星指南</span></span></button>
   </nav>
 </header>
+<nav id="fast23"><button id="hub23" data-en="All tools">全部功能</button><span id="pins23"></span></nav>
+<dialog id="work23"><h2 id="page23"></h2><nav id="tabs23"></nav><section id="desk23"></section><p id="msg23" role="status"></p></dialog>
 <main id="atlasMain">
 <section class="viewer" aria-label="交互式星图" data-aria-en="Interactive sky map">
   <div class="field" id="field">
@@ -87,7 +89,7 @@
     </div>
     <button id="redMode" data-icon="moon" aria-label="红光模式" data-aria-en="Red light mode" aria-pressed="false"><span data-en="Red light">红光</span></button>
     <button id="expand" data-icon="expand" aria-label="切换大图" data-aria-en="Toggle large map"></button>
-    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><p id="brief"></p><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="quickSave"></button><button id="quickLog" data-en="Log">记录</button><button id="pathBtn" data-en="Path">轨迹</button><button id="alignStar" hidden data-en="Align">校星</button><button id="skyRoute"><span data-en="Guide here">星图导航</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Details">详情</span></button></div>
+    <div id="info" hidden aria-live="polite"><button id="closeInfo" aria-label="关闭" data-aria-en="Close" data-icon="close"></button><div id="detail"></div><p id="brief"></p><button id="storyBtn" hidden><span data-en="Lore">星宿解读</span></button><button id="quickSave"></button><button id="followTime" data-en="Track time">锁定推演</button><button id="quickLog" data-en="Log">记录</button><button id="pathBtn" data-en="Path">轨迹</button><button id="alignStar" hidden data-en="Align">校星</button><button id="skyRoute"><span data-en="Guide here">星图导航</span></button><button id="navigateBtn" data-icon="target"><span data-en="Find live">实时导航</span></button><button id="entryBtn" hidden data-icon="book"><span data-en="Details">详情</span></button></div>
   </div>
   <div class="timeline">
     <div class="control">
@@ -132,7 +134,7 @@
 <dialog id="tour" class="lab" aria-labelledby="tourTitle">
  <h2 id="tourTitle" data-en="Explore space">宇宙探索</h2>
  <nav class="labTabs"><button id="sunTour" data-en="Solar">太阳系</button><button id="joveTour" data-en="Moons">卫星系</button><button id="nearTour" data-en="Stars">近邻恒星</button><button id="galaxyTour" data-en="Milky Way">银河系</button></nav>
- <div class="lineControls" id="satPick" hidden><select id="systemPick" aria-label="卫星系" data-aria-en="Planet system"><option value="Mars" data-en="Mars">火星</option><option selected value="Jupiter" data-en="Jupiter">木星</option><option value="Saturn" data-en="Saturn">土星</option><option value="Uranus" data-en="Uranus">天王星</option><option value="Neptune" data-en="Neptune">海王星</option></select></div>
+ <button id="system23" data-en="Surface atlas & scales">星球地图与宇宙尺度</button><div class="lineControls" id="satPick" hidden><select id="systemPick" aria-label="卫星系" data-aria-en="Planet system"><option value="Mars" data-en="Mars">火星</option><option selected value="Jupiter" data-en="Jupiter">木星</option><option value="Saturn" data-en="Saturn">土星</option><option value="Uranus" data-en="Uranus">天王星</option><option value="Neptune" data-en="Neptune">海王星</option></select></div>
  <div id="armPanel" hidden><label style="display:flex;align-items:center;gap:.55rem"><input type="checkbox" id="armsArt" checked style="width:auto;min-height:0"><span data-en=" Show illustrative arms"> 显示示意旋臂</span></label><a href="https://doi.org/10.3847/1538-4357/ab4a11" target="_blank" rel="noreferrer">Reid et al. 2019 · VLBI ↗</a></div>
  <div class="tourFrame"><canvas id="space"></canvas><div id="tourScale"></div>
  <aside><button id="tourPlus" aria-label="放大" data-aria-en="Zoom in">＋</button><button id="tourDefault" data-en="Reset">复位</button><button id="tourMinus" aria-label="缩小" data-aria-en="Zoom out">−</button></aside></div>
@@ -151,7 +153,7 @@
  <div id="watchPanel" hidden>
  <div class="lineControls"><label><span data-en="Minimum altitude">最低仰角</span><select id="watchElev"><option>0°</option><option>10°</option><option selected>20°</option><option>30°</option><option>45°</option></select></label><label><span data-en="Sun below">太阳低于</span><select id="watchDark"><option value="-6">−6°</option><option value="-12" selected>−12°</option><option value="-18">−18°</option></select></label></div>
  <p id="watchHint"></p><div id="watchRows"></div>
- <p data-en="Uses your skyline and 10-minute samples, without weather, skyglow or moonlight. Times do not guarantee visibility.">每 10 分钟采样，计入八向遮挡。未计天气、光污染及月光，时段仅供参考。</p>
+ <p data-en="10 min steps. Includes skyline, Moon, manual glow and available hourly forecasts. Scores are estimates.">每 10 分钟采样，计入地景、月光、手填光害和已取得的天气预报。评分为估算。</p>
  <button id="watchExport" class="accent" data-en="Export peaks · 15 min alert">导出推荐时刻 · 提前 15 分钟提醒</button></div>
  <div id="trackPanel" hidden><select id="trackSelect" aria-label="轨迹目标" data-aria-en="Target"></select><p id="trackSummary"></p><canvas id="trackPlot"></canvas><p data-en="Tap the plot or slide to preview. Teal marks night, gold daylight or twilight, grey hidden.">点曲线或拖动滑块选时刻。青色为夜间，金色为日光或暮光，灰色为遮挡或地平线下。</p><input id="trackScrub" type="range" min="0" max="144" value="0" aria-label="轨迹时刻" data-aria-en="Track time"><button id="trackJump" class="accent"></button><div id="trackPoints"></div></div>
  <div id="nativeAlerts" hidden><small data-en="Replaces all device alerts with this filtered list. Watchlist lead time 15 min. Delivery may be late. Set again after reboot.">用当前筛选列表替换本机全部天象提醒。收藏计划提前 15 分钟。系统可能延迟，重启后需重新设置。</small><button id="applyAlerts" data-en="Set device alerts">设置本机提醒</button><button id="clearAlerts" data-en="Clear alerts">清除提醒</button></div>
@@ -169,7 +171,7 @@
  <p id="postLocation"></p><div class="lineControls"><button type="button" id="postBirth" data-en="Use birth chart">读取本次生辰</button><button type="button" id="postSite" data-en="Map location">用星图地点</button><button class="accent" data-en="Preview">预览</button></div></form>
  <div class="lineControls"><button id="postMap" data-en="Explore this sky">在星图中探索</button><button class="accent" id="postSave" data-en="Save PNG">保存海报 PNG</button></div>
  </section>
- <section id="journalPane" hidden><label><span data-en="Object">观测目标</span><input id="logTarget" maxlength="80"></label><label><span data-en="Notes &amp; equipment">观测记录与器材</span><textarea id="logText" rows="3" maxlength="2000"></textarea></label><p id="logWhen"></p><input type="file" id="logPhoto" accept="image/*"><div class="lineControls"><button id="writeLog" class="accent" data-en="Save locally">保存到本机</button><button id="dumpLog" data-en="Export notes">导出文字</button></div><div id="logs"></div></section>
+ <section id="journalPane" hidden><label><span data-en="Object">观测目标</span><input id="logTarget" maxlength="80"></label><label><span data-en="Gear / exposure">器材与曝光</span><input id="logGear" maxlength="150"></label><label><span data-en="Notes">观测心得</span><textarea id="logText" rows="3" maxlength="2000"></textarea></label><p id="logWhen"></p><input type="file" id="logPhoto" accept="image/*"><div class="lineControls"><button id="writeLog" class="accent" data-en="Save locally">保存到本机</button><button id="dumpLog" data-en="Export notes">导出文字</button></div><div id="logs"></div></section>
  <section id="gearPane" hidden></section><section id="offlinePane" hidden></section>
  <small role="status" id="albumMsg"></small>
 </dialog>
@@ -197,10 +199,11 @@
     <section id="visionPanel" hidden aria-label="本机图像识星原型" data-aria-en="On-device star matching prototype">
       <div class="visionActions">
         <button id="visionSolve"><span data-en="Match stars locally · Prototype">本机识星（原型）</span></button>
+        <button id="autoVision" aria-pressed="false" data-en="Loop · 6s">连续 · 6秒</button>
         <button id="visionReset" hidden><span data-en="Clear correction">清除修正</span></button>
       </div>
       <div id="visionStatus" role="status" aria-live="polite"></div>
-      <small data-en="Tap to analyze one frame. Photos are not saved or uploaded. Align first. The heuristic score is not a verified identification probability.">点一次分析当前画面，不保存、不上传照片。请先校准方向。置信评分是启发式分数，不代表已验证的识别概率。</small>
+      <small data-en="Single frame or opt-in scan every 6s. Photos are not saved or uploaded. Align first. The heuristic score is not a verified identification probability.">单次或连续分析，连续模式点亮后每 6 秒尝试一次，不保存、不上传照片。请先校准方向。置信评分是启发式分数，不代表已验证的识别概率。</small>
     </section>
   </div>
   <div class="findBottom">
@@ -223,6 +226,9 @@
     <label><span data-en="Lens field of view">镜头视角</span> <output id="fovVal"></output><input id="lens" type="range" min="35" max="110" value="68"></label>
     <small id="poseHealth"></small><div class="tuneRow"><button id="ridgeSample" data-en="Mark skyline">记录地景</button><button id="clearRidge" data-en="Clear skyline">清除采样</button></div>
     <small data-en="Aim at a rooftop or ridge, then mark it. Repeat at different bearings. Use two widely separated stars for 3-axis alignment.">准星对准屋顶或山脊后记录，转向不同方位重复。依次对准两颗相隔较远的亮星可做三轴校准。</small>
+    <div class="tuneRow"><button id="voice23" data-en="Voice" aria-pressed="false">语音</button><button id="buzz23" data-en="Vibrate" aria-pressed="false">振动</button><button id="lines23" data-en="Patterns" aria-pressed="false">星官高亮</button></div>
+    <div class="tuneRow"><button id="scan23" data-en="Sweep skyline" aria-pressed="false">连续扫地景</button><button id="low23" data-en="Low light" aria-pressed="false">暗光增强</button></div>
+    <small data-en="Sweep slowly along the roofline. Stop at any time. Brightening may only affect preview.">沿屋顶轮廓缓慢扫动，再点停止。增强可能仅改变预览亮度。</small>
     <button id="resetTune"><span data-en="Reset calibration">重置校准</span></button>
   </div>
 </dialog>
@@ -248,9 +254,9 @@
     <small><span data-en="No location sent. Session only.">不发送位置，仅本次生效。</span> <a href="https://celestrak.org/NORAD/elements/" target="_blank" rel="noreferrer">CelesTrak</a></small>
   </section>
   <section>
-    <h3><span data-en="Comets · selected night">彗星 · 星图所选夜晚</span></h3>
+    <button id="minor23" data-en="More satellites & small bodies">更多卫星与小天体</button><h3><span data-en="Comets · selected night">彗星 · 星图所选夜晚</span></h3>
     <small id="cometDate"></small><div class="trackList" id="cometEvents"></div>
-    <small><a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noreferrer">NASA/JPL Horizons</a> · 2026-11-01 — 2027-06-01 UTC</small>
+    <small><a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noreferrer">NASA/JPL Horizons</a> · 2026-11-01 — 2027-07-06 UTC</small>
     <small data-en="Daily geocentric interpolation. Highest sample in astronomical darkness at least 30° from the Sun. Predicted magnitudes are uncertain. Faint comets require imaging. Avoid the Sun.">按逐日地心星历插值，列出天文黑夜中距太阳至少 30° 的最高采样点。彗星亮度估计不确定，暗彗星通常需要摄影。勿对准太阳。</small>
   </section>
 </dialog>
@@ -264,7 +270,7 @@
       <button id="getClouds"><span data-en="Get forecast">联网查天气</span></button>
     </div>
     <small id="weatherMsg" role="status"></small>
-    <div id="picks"></div>
+    <button id="week23" data-en="7 nights & trails">七夜预报与星轨</button><div id="picks"></div>
     <small><span data-en="Select local skyglow. Only Get forecast shares coordinates rounded to 0.1° with ">请按现场选择光污染。仅点「联网查天气」时，将取整到 0.1° 的经纬度发送至 </span><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
   </section>
   <div class="nightBar" id="nightBar" aria-hidden="true"></div>
@@ -277,8 +283,9 @@
   <p><span data-en="Tap an interval to preview its midpoint. Night begins when the Sun is 18° below the horizon. Moonless intervals exclude times when the Moon is up. The intervals below the chart use only the Sun and Moon. Recommendations sample every 30 minutes and ignore terrain.">点选时段可预览中间时刻。天文黑夜指太阳低于地平线 18° 的时段，无月黑夜还要求月亮已落下或尚未升起。时间条只按日月计算。推荐每半小时采样，未计入地形遮挡。</span></p>
 </dialog>
 <dialog id="placeDialog">
-  <h2><span data-en="Location">观测地点</span></h2><div id="places"></div>
+  <h2><span data-en="Location">观测地点</span></h2><div id="savedSites"></div><div id="places"></div>
   <button id="geo" data-icon="target"><span data-en="Use my location">使用设备定位</span></button>
+  <p><button id="keepSite" data-en="Save current site and skyline">保存当前地点及地景</button><button id="manageSite" data-en="Manage">管理地点</button></p>
   <form id="coords">
     <div class="pairs"><label><span data-en="Latitude (+N)">纬度（北为正）</span><input name="lat" type="number" min="-90" max="90" step="any" required></label><label><span data-en="Longitude (+E)">经度（东为正）</span><input name="lon" type="number" min="-180" max="180" step="any" required></label></div>
     <label><span data-en="Local UTC offset (hours)">当地时区 · UTC 偏移（小时）</span><input name="zone" type="number" min="-12" max="14" step="0.25" required></label>
@@ -397,6 +404,12 @@
 <script src="tour.js"></script>
 <script src="events.js"></script>
 <script src="album.js"></script>
+<script src="vendor/data23.js"></script>
+<script src="work23.js"></script>
+<script src="planet23.js"></script>
+<script src="field23.js"></script>
+<script src="life23.js"></script>
+<script src="archive23.js"></script>
 <!-- online -->
 <script src="pwa.js?v=home2"></script>
 <!-- /online -->

@@ -5,8 +5,8 @@ const Events=(()=>{
   const stamp=t=>local(t).slice(5).replace('T',' ');
   const mask=Array(8).fill(0);
   const ridges=new Map();
-  function recordRidge(az,alt){ridges.set(Math.round(Pointing.wrap(az)/5)%72,Math.max(0,Math.min(90,alt)))}
-  function resetRidge(){ridges.clear()}
+  function recordRidge(az,alt){ridges.set(Math.round(Pointing.wrap(az)/5)%72,Math.max(0,Math.min(90,alt)));window.site23?.persist()}
+  function resetRidge(){ridges.clear();window.site23?.persist()}
   function obstruction(az){
     const u=Pointing.wrap(az)/5,i=Math.round(u)%72;
     if(ridges.has(i))return ridges.get(i);
@@ -195,7 +195,7 @@ const Events=(()=>{
     const items=Inspector.entries(),root=$('watchRows');
     const elevation=parseInt($('watchElev').value,10)||0,dark=Number($('watchDark').value)||-12;
     const grid=timeline(Math.floor(instant/min)*min);
-    const plan=items.map(o=>({o,slot:bestBlock(path(o,instant,grid),elevation,dark)}));
+    const plan=items.map(o=>({o,slot:window.W23?W23.windowFor(o,path(o,instant,grid),elevation,dark):bestBlock(path(o,instant,grid),elevation,dark)}));
     plan.sort((a,b)=>(a.slot?.peak.time??Infinity)-(b.slot?.peak.time??Infinity));
     root.replaceChildren();watchRows=[];$('eventMsg').textContent='';
     $('watchHint').textContent=cityName(site)+' · '+zoneName()+' · '+(follow?tr('实时','Live'):tr('预览','Preview'))+' '+stamp(instant)+' → '+stamp(grid.at(-1).time);
@@ -204,7 +204,7 @@ const Events=(()=>{
       const row=document.createElement('div');row.className='dateEntry';
       const p=slot?.peak;
       const windowText=slot?stamp(slot.start)+(slot.start===slot.end?'':' – '+stamp(slot.end)):'';
-      const label=p?tr('推荐 ','Best ')+stamp(p.time)+' · '+compass(p.az)+' '+Math.round(p.az)%360+'° · '+tr('仰角 ','Alt ')+p.alt.toFixed(1)+'°':
+      const label=p?(p.quality||'')+tr('推荐 ','Best ')+stamp(p.time)+' · '+compass(p.az)+' '+Math.round(p.az)%360+'° · '+tr('仰角 ','Alt ')+p.alt.toFixed(1)+'°':
         o.id==='Sun'?tr('不安排太阳观测，请勿直视。','Solar observing excluded. Never look at the Sun.'):tr('没有符合条件的采样点','No matching samples');
       button(row,o.name+(p?'  ·  '+windowText:''),label,()=>preview(p?.time??instant,o.id));
       const pathButton=document.createElement('button');pathButton.textContent=tr('轨迹','Path');

@@ -162,8 +162,66 @@ const finderTarget=(()=>{
       cancelVisionWork();vision.fail(ticket,'frame_timeout');schedule();
     },1500);
   }
+  let autoTimer=null,lastTalk=0,lastPulse=0,bin=-1;
+  const flags={};
+  function flag(id,on){
+    flags[id]=on;$(id).setAttribute('aria-pressed',String(on));
+  }
+  function stopLoop(){
+    clearInterval(autoTimer);autoTimer=null;flag('autoVision',false);
+  }
+  $('autoVision').onclick=()=>{
+    if(autoTimer){stopLoop();clearVision();return}
+    if(!visionContext().valid){message(tr('请先校准并开启实景','Align and enable AR first'),3000);return}
+    flag('autoVision',true);
+    const tick=()=>{
+      if(!dlg.open||document.hidden||mode!=='ar'){stopLoop();return}
+      if(visionContext().valid&&vision.status.phase!=='working'&&jitter<1.8)recognize();
+    };
+    autoTimer=setInterval(tick,6000);tick();
+  };
+  function quiet(){
+    if(flags.voice23)window.speechSynthesis?.cancel();
+    for(const id of ['scan23','voice23','buzz23','lines23','low23'])flag(id,false);
+    video.style.filter='';scene=null;bin=-1;
+  }
+  for(const id of ['voice23','buzz23','lines23','scan23','low23'])$(id).onclick=async()=>{
+    const on=!flags[id];
+    if(on&&((id==='voice23'&&!window.speechSynthesis)||(id==='buzz23'&&!navigator.vibrate)||(id==='low23'&&!stream)||(id==='scan23'&&(!tracking||!aligned)))){
+      message(tr('需要已校准的设备及对应功能支持','Requires calibration and device support'),3200);return;
+    }
+    flag(id,on);
+    if(id==='voice23'&&!on)window.speechSynthesis?.cancel();
+    if(id==='buzz23'&&on)navigator.vibrate(45);
+    if(id==='scan23'){bin=-1;if(on)tune(false)}
+    if(id==='low23'){
+      video.style.filter=on?'brightness(1.8) contrast(1.2)':'';
+      try{
+        const track=stream.getVideoTracks()[0],r=track.getCapabilities().exposureCompensation;
+        if(r)await track.applyConstraints({advanced:[{exposureCompensation:Math.min(r.max,Math.max(r.min,on?1:0))}]});
+      }catch{}
+    }
+    scene=null;schedule();
+  };
+  function feedback(goal,nav){
+    if(!tracking||document.hidden||!aligned||performance.now()-sensorAt>1500)return;
+    const now=performance.now();
+    if(flags.scan23&&frame.alt>=0&&jitter<2.2){
+      const b=Math.round(frame.az/5)%72;
+      if(bin!==b){Events.recordRidge(frame.az,frame.alt);bin=b}
+      $('findMsg').textContent=tr('沿轮廓慢扫 · 校准中停止 ','Sweep skyline · Stop in calibration ')+Events.ridges.size+'/72';
+    }
+    if(!nav||!valid(goal))return;
+    if(flags.voice23&&now-lastTalk>4500&&!window.speechSynthesis.speaking){
+      const sentence=new SpeechSynthesisUtterance(instructions(goal,nav).split('\n').at(-1));
+      sentence.lang=tr('zh-CN','en-US');lastTalk=now;window.speechSynthesis.speak(sentence);
+    }
+    if(flags.buzz23&&nav.separation<12&&now-lastPulse>(nav.separation<2?650:1600)){
+      lastPulse=now;navigator.vibrate(nav.separation<2?[45,55,45]:25);
+    }
+  }
   $('visionSolve').onclick=recognize;
-  $('visionReset').onclick=()=>clearVision();
+  $('visionReset').onclick=()=>{stopLoop();clearVision()};
   function message(text='',duration=0){
     clearTimeout(noticeTimer);notice=text;
     if(duration)noticeTimer=setTimeout(()=>message(),duration);
@@ -179,7 +237,7 @@ const finderTarget=(()=>{
       for(const o of Depth.field(viewZoom,target))objects.push({o,v:o.direction});
     }
     segments=[];labelsCN=[];
-    for(const pattern of charts()){
+    for(const pattern of (flags.lines23?bothFigures:charts())){
       const centre=[0,0,0];
       let count=0;
       for(const path of pattern.paths){
@@ -190,11 +248,11 @@ const finderTarget=(()=>{
             count++;
             for(let k=0;k<3;k++)centre[k]+=v[k];
           }
-          if(last&&last[2]>=0&&u>=0)segments.push([last,v,!!pattern.zh]);
+          if(last&&last[2]>=0&&u>=0)segments.push([last,v,!!pattern.zh,pattern]);
           last=v;
         }
       }
-      if(eastern&&count&&(pattern.rank<=2||isFocus(pattern)))labelsCN.push({name:groupTitle(pattern),v:centre.map(k=>k/count)});
+      if(count&&(flags.lines23||eastern&&(pattern.rank<=2||isFocus(pattern))))labelsCN.push({pattern,name:groupTitle(pattern),v:centre.map(k=>k/count)});
     }
   }
   function paint(){
@@ -227,6 +285,18 @@ const finderTarget=(()=>{
     paintVision();
     points=[];near=null;
     if(ready){
+      let closest,dist=Infinity;
+      if(flags.lines23){
+        for(const group of labelsCN){const p=project(group.v);if(p&&Math.hypot(p.x,p.y)<dist){closest=group;dist=Math.hypot(p.x,p.y)}}
+        if(closest){
+          c.beginPath();
+          for(const [a,b,,pattern] of segments)if(pattern===closest.pattern){
+            const p=project(a),q=project(b);if(p&&q){c.moveTo(p.x,p.y);c.lineTo(q.x,q.y)}
+          }
+          c.strokeStyle='#7bffcb';c.lineWidth=3;c.stroke();
+          $('findMsg').textContent=tr('视野中心附近 · ','Near center · ')+closest.name;
+        }
+      }
       if($('lines').checked){
         for(const chinese of [false,true]){
           c.beginPath();
@@ -282,6 +352,7 @@ const finderTarget=(()=>{
       }
     }
     const nav=ready&&valid(goal)?P.guide(frame,goal):null;
+    feedback(goal,nav);
     const color=nav&&nav.separation<=2?'#72f3c6':'#ffe2a6';
     ring(c,0,0,16,'#001020a6',3);ring(c,0,0,16,color,1.4);
     for(let i=0;i<4;i++){line(c,11,0,21,0,color,1.5);c.rotate(Math.PI/2)}
@@ -317,7 +388,7 @@ const finderTarget=(()=>{
     if(Math.abs(nav.turn)>1&&goal.alt<89&&Math.abs(frame.alt)<89)
       steps.push((nav.turn>0?tr('右转 ','Right '):tr('左转 ','Left '))+fmt(Math.abs(nav.turn)));
     if(Math.abs(nav.lift)>1)steps.push((nav.lift>0?tr('抬高 ','Up '):tr('降低 ','Down '))+fmt(Math.abs(nav.lift)));
-    return place(goal)+(steps.length?'\n'+steps.join(' · '):'');
+    return place(goal)+' · Δ '+nav.separation.toFixed(1)+'°'+(steps.length?'\n'+steps.join(' · '):'');
   }
   function choose(id){
     target=id;scene=null;
@@ -369,7 +440,7 @@ const finderTarget=(()=>{
   $('unlock').onclick=()=>choose(null);
   $('aimName').onclick=()=>{if(target!==null)choose(target);else if(near)choose(near.id)};
   function stopVideo(){
-    clearVision();
+    stopLoop();quiet();clearVision();
     token++;
     if(stream)stream.getTracks().forEach(track=>track.stop());
     stream=null;video.srcObject=null;video.hidden=true;

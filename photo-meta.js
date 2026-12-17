@@ -1,4 +1,4 @@
-// Read only two EXIF fields and the timezone offset. No GPS IFD traversal.
+// Read selected capture settings and timestamp. No GPS IFD traversal.
 const PhotoMeta=(()=>{
   function read(buffer){
     const view=new DataView(buffer);
@@ -27,6 +27,7 @@ const PhotoMeta=(()=>{
         if(type===3)return u16(p+8);
         const at=u32(p+8);
         if(type===4)return at;
+        if(type===5&&at+8<=t.byteLength&&u32(at+4))return u32(at)/u32(at+4);
         if(at+count>t.byteLength)return;
         return String.fromCharCode(...new Uint8Array(t.buffer,t.byteOffset+at,count-1));
       }
@@ -44,6 +45,11 @@ const PhotoMeta=(()=>{
       }
     }
     if(f>=10&&f<=140)info.mm=f;
+    const iso=tag(base,0x8827,3,1),secs=tag(base,0x829a,5,1),aperture=tag(base,0x829d,5,1),focal=tag(base,0x920a,5,1);
+    if(iso)info.iso=iso;
+    if(secs)info.seconds=secs;
+    if(aperture)info.aperture=aperture;
+    if(focal)info.focal=focal;
     return info;
   }
   function fov(mm,w,h){

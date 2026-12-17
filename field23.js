@@ -1,0 +1,181 @@
+// Ten-minute samples and scores are planning aids, not probabilities.
+(()=>{
+  const {L,esc,btn,num,sel,link,note,card,canvas,pair,root,hooks,open,get,put,say}=W23;
+  const dayMs=24*hr,moonMemo=new Map();
+  function moonAt(t){
+    const key=[t,lat,lon].join('/');
+    if(!moonMemo.has(key)){
+      if(moonMemo.size>1400)moonMemo.clear();
+      moonMemo.set(key,{...Events.position({id:'Moon'},t),lit:A.Illumination('Moon',new Date(t)).phase_fraction});
+    }
+    return moonMemo.get(key);
+  }
+  function score(o,p){
+    const wx=Outlook.at(p.time),m=moonAt(p.time),glow=m.lit*Math.max(0,Math.sin(m.alt*rad));
+    const cos=Math.sin(m.alt*rad)*Math.sin(p.alt*rad)+Math.cos(m.alt*rad)*Math.cos(p.alt*rad)*Math.cos((m.az-p.az)*rad);
+    const glare=o.id==='Moon'?0:glow*(12+22*Math.max(cos,0)),level=+$('lightLevel').value||0;
+    const penalty=wx?wx.cloud*.56+wx.rain*.25+Math.max(0,(wx.humidity||0)-75)*.25+(wx.wind||0)*.28:0;
+    const n=100-36*(1-Math.sin(rad*p.alt))-glare-level*(o.kind?9:4)-penalty-Math.max(0,p.sun+18)*2;
+    return {wx,n:Math.max(0,Math.min(100,Math.round(n))),glow,good:!(wx&&(wx.cloud>=85||wx.rain>=70))};
+  }
+  function windowFor(o,points,alt,sun){
+    let best,slot;
+    const covered=points.some(p=>p.visible&&p.alt>=alt&&p.sun<sun&&Outlook.at(p.time));
+    for(const p of points){
+      if(!p.visible||p.alt<alt||p.sun>=sun){slot=null;continue}
+      const q=score(o,p);
+      if(!q.good||covered&&!q.wx){slot=null;continue}
+      if(!slot)slot={start:p.time};
+      slot.end=p.time;
+      if(!slot.peak||q.n>slot.peak.n)slot.peak={...p,...q,quality:q.n+'/100 · '+(q.wx?L('有预报','Forecast'):L('无预报','No forecast'))+' · '};
+      if(!best||slot.peak.n>best.peak.n)best=slot;
+    }
+    return best;
+  }
+  W23.windowFor=windowFor;
+  const net=async(url,json=true)=>{
+    const r=await fetch(url,{signal:AbortSignal.timeout(18000),referrerPolicy:'no-referrer',credentials:'omit',cache:'no-store'});
+    if(!r.ok)throw Error();return json?r.json():r.text();
+  };
+  const jump=(o,t)=>W23.jump(o.vector?o:mapObject(o.id),t);
+  hooks.week=live=>{
+    const all=[...new Map([mapObject(selected),...Inspector.entries(),...guideObjects(),...Cosmos.objects].filter(o=>o&&o.id!=='Sun').map(o=>[o.id,o])).values()];
+    root.innerHTML=note(esc(cityName(site))+' · '+zoneName()+' · '+L('从星图所在夜晚起，按天气、月光、地景与手填光害估分。无预报时不扣天气分。','Seven chart nights. Moon, skyline and skyglow included. Missing forecasts carry no weather penalty.'))+
+      sel('weekPick',L('选择观测对象','Target'),all.map(o=>o.name))+
+      btn('weather23',L('更新天气 · 发送约 0.1° 坐标','Forecast · send ~0.1° coordinates'))+link('https://open-meteo.com/','Open-Meteo')+'<div id="weekList"></div>';
+    function paint(){
+      const o=all[+$('weekPick').value],noon=fromLocal(day()+'T12:00'),start=noon-(instant<noon&&sky.planets.at(-1).alt<0?dayMs:0);
+      const rows=[];
+      for(let i=0;i<7;i++){
+        const t=start+i*dayMs;
+        if(local(t+dayMs).slice(0,4)>'2100')break;
+        const points=Events.path(o,t).filter(p=>!follow||p.time>=Date.now()),s=windowFor(o,points,10,-12),p=s?.peak,w=p?.wx;
+        rows.push({p,html:card(local(t).slice(0,10)+(p?' · '+p.quality.slice(0,-3):''),p?
+          '<meter style="width:100%" max="100" value="'+p.n+'"></meter>'+note(local(s.start).slice(11)+' – '+local(s.end).slice(11)+' · '+compass(p.az)+' '+p.alt.toFixed(0)+'° · '+L('月光指数 ','Moon index ')+Math.round(p.glow*100))+
+          (w?note(L('云 / 雨 / 湿度 / 风速 ','Cloud / rain / RH / wind ')+[w.cloud+'%',w.rain+'%',(w.humidity??'—')+'%',(w.wind??'—')+' km/h'].join(' · ')):'')+btn('night'+i,L('预览 ','Preview ')+local(p.time).replace('T',' ')):note(L('没有满足仰角、遮挡或天气条件的时段。','No eligible window.')))});
+      }
+      $('weekList').innerHTML=rows.map(r=>r.html).join('');
+      rows.forEach(({p},i)=>{if(p)$('night'+i).onclick=()=>jump(o,p.time)});
+    }
+    $('weather23').onclick=async e=>{
+      const b=e.target;b.disabled=true;const [y,x]=Outlook.location().split(',');
+      try{
+        const hourly=(await net('https://api.open-meteo.com/v1/forecast?latitude='+y+'&longitude='+x+'&hourly=cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m&timeformat=unixtime&forecast_days=9&past_days=1')).hourly;
+        const map=Outlook.parse(hourly);if(!map.size)throw Error();
+        if(live()){Outlook.use(map);paint();say(L('已更新，观测单共用一小时。','Updated. Shared with the watchlist for one hour.'))}
+      }catch{if(live())say(L('天气不可用，保留原结果','Weather unavailable. Keeping earlier results.'))}finally{b.disabled=false}
+    };
+    $('weekPick').onchange=paint;paint();
+  };
+  const rains=[
+    ['象限仪座','Quadrantids',230,49,'12/28–01/12',283.15,1],['天琴座','Lyrids',271,34,'04/14–04/30',32.32,4],
+    ['宝瓶座 η','Eta Aquariids',338,-1,'04/19–05/28',45.5,5],['宝瓶座 δ 南','Southern Delta Aquariids',340,-16,'07/12–08/23',128,7],
+    ['英仙座','Perseids',48,58,'07/17–08/24',140,8],['猎户座','Orionids',95,16,'10/02–11/07',208,10],
+    ['狮子座','Leonids',152,22,'11/06–11/30',235.27,11],['双子座','Geminids',112,33,'12/04–12/20',262.2,12],['小熊座','Ursids',217,76,'12/17–12/26',270.7,12]];
+  hooks.trails=()=>{
+    root.innerHTML=note(L('北上东左。以当前地点为准，流星线展示辐射方向，不预测实际数量。','North up, east left. Streaks illustrate direction, not rates.'))+
+      pair(num('duration23',L('星轨分钟','Trail minutes'),90,1,720),sel('shower23',L('流星雨','Shower'),rains.map(a=>L(a[0],a[1])),4))+
+      btn('trailNow',L('星图时刻','Chart time'))+btn('trailMax',L('当年极大附近','Near annual peak'))+canvas('streak23',640,640)+'<p id="peak23"></p>'+link('https://www.imo.net/files/data/calendar/cal2027.pdf','IMO · 2027');
+    let peak=false;
+    function draw(){
+      const [,,ra,dec,period,sl,m]=rains[+$('shower23').value],year=+day().slice(0,4);
+      const p=+A.SearchSunLongitude(sl,new Date(Date.UTC(year,m-1,0)),35).date;
+      const t=peak?fromLocal(local(p).slice(0,10)+'T02:00'):instant;
+      const c=$('streak23').getContext('2d'),pos=h=>[320-284*(1-h.alt/90)*Math.sin(h.az*rad),320-284*(1-h.alt/90)*Math.cos(h.az*rad)];
+      c.fillStyle='#050e1e';c.fillRect(0,0,640,640);ring(c,320,320,284,'#6897ac',2);
+      c.fillStyle='#cddfff';c.textAlign='center';c.font='20px sans-serif';c.fillText('N',320,26);
+      const duration=Math.max(1,Math.min(720,+$('duration23').value)),stars=catalog.filter(o=>o.mag<=3.7);
+      const matrices=Array.from({length:65},(_,i)=>A.Rotation_EQJ_HOR(new Date(t+i*duration*min/64),obs).rot);
+      for(const o of stars){
+        let prev;c.beginPath();
+        for(const M of matrices){
+          const h=horizontal(M,o.vector);
+          if(h.alt<=Events.obstruction(h.az)){prev=null;continue}
+          const q=pos(h);if(prev)c.lineTo(...q);else c.moveTo(...q);prev=q;
+        }
+        c.lineWidth=Math.max(.65,2.1-o.mag*.4);c.strokeStyle=o.color;c.stroke();
+      }
+      const radiant=horizontal(matrices[0],unit(ra,dec)),[x,y]=pos(radiant),moon=moonAt(t);
+      if(radiant.alt>0){
+        c.save();c.beginPath();c.arc(320,320,284,0,tau);c.clip();
+        for(let i=0;i<23;i++){const a=i*2.4,k=40+i*11;line(c,x+k*Math.cos(a),y+k*Math.sin(a),x+(k+35)*Math.cos(a),y+(k+35)*Math.sin(a),'#fecf8f',2)}
+        ring(c,x,y,14,'#ffb761',2);c.restore();
+      }
+      $('peak23').textContent=period+' · '+L('常年极大估算 ','Nominal peak ')+local(p).replace('T',' ')+' · '+local(t).replace('T',' ')+L(' 辐射点 ',' Radiant ')+compass(radiant.az)+' '+radiant.alt.toFixed(1)+'° · '+L('月面照明 ','Moon lit ')+(moon.lit*100).toFixed(0)+'% / '+moon.alt.toFixed(0)+'° · '+L('太阳 ','Sun ')+Events.position({id:'Sun'},t).alt.toFixed(0)+'°';
+    }
+    $('duration23').onchange=$('shower23').onchange=draw;
+    $('trailNow').onclick=()=>{peak=false;draw()};$('trailMax').onclick=()=>{peak=true;draw()};draw();
+  };
+  hooks.polar=live=>{
+    root.innerHTML=note(L('点击联网读取 NOAA 与 NASA 数据。地图仅反映预报，云与日照会影响观测。请勿直视太阳。','Load NOAA and NASA data on demand. Clouds and sunlight affect visibility. Never look at the Sun.'))+
+      btn('solarFetch',L('获取太阳活动与极光','Load activity & aurora'))+'<div id="solarNow"></div>'+link('https://www.swpc.noaa.gov/products/aurora-30-minute-forecast','NOAA SWPC')+link('https://sdo.gsfc.nasa.gov/data/','NASA SDO');
+    $('solarFetch').onclick=async e=>{
+      const b=e.target;b.disabled=true;
+      $('solarNow').innerHTML=card(L('太阳黑子 · 可见光','Sunspots · continuum'),'<img referrerpolicy="no-referrer" alt="NASA SDO / HMI" src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIC.jpg">')+
+        card(L('日冕 · 171 Å','Corona · 171 Å'),'<img referrerpolicy="no-referrer" alt="NASA SDO / AIA" src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg">')+'<div id="ov23"></div>';
+      const r=await Promise.allSettled(['products/noaa-planetary-k-index.json','json/goes/primary/xray-flares-latest.json','json/ovation_aurora_latest.json'].map(u=>net('https://services.swpc.noaa.gov/'+u)));
+      if(!live())return;b.disabled=false;
+      const [k,f,a]=r.map(o=>o.value),kp=k?.at?.(-1),flare=f?.at?.(-1);
+      $('ov23').innerHTML=card('Kp · GOES',note(esc(kp?.time_tag)+' UTC · Kp '+esc(kp?.Kp??'—'))+note(L('最近耀斑 ','Recent flare ')+esc(flare?.max_class??'—')+' · '+esc(flare?.max_time)))+
+        card(L('极光椭圆 · 全球经纬图','Auroral oval · lon/lat'),canvas('aur23',720,362)+'<p id="chance23"></p>');
+      if(!a?.coordinates)return say(L('极光预报暂不可用','Aurora unavailable'));
+      const c=$('aur23').getContext('2d');c.fillStyle='#050d19';c.fillRect(0,0,720,362);
+      let here=0;
+      for(const [x,y,v] of a.coordinates){
+        if(Math.abs(Pointing.delta(x,lon))<1&&Math.abs(lat-y)<1)here=Math.max(here,v);
+        if(v<1)continue;
+        c.fillStyle='hsl('+(163-Math.min(v,100)*1.4)+' 84% '+(21+Math.min(100,v)*.42)+'%)';c.fillRect((x+180)%360*2,(90-y)*2,2,2);
+      }
+      for(let i=0;i<720;i+=60)line(c,i,0,i,362,'#ddd3',1);
+      for(let i=0;i<361;i+=60)line(c,0,i,720,i,'#ddd3',1);
+      ring(c,(lon+180)*2,(90-lat)*2,7,'white',2);
+      $('chance23').textContent=String(a['Forecast Time'])+' · '+L('白圈附近模型值 ','Near marker ')+here+'/100 · '+L('绿弱黄红强。请核对预报时间。','Green to red: weak to strong. Check timestamp.');
+    };
+  };
+  const peris=['2026-12-22','2026-12-08','2027-01-15','2027-03-22'];
+  function feed(data){
+    const rows=data?.comets;
+    if(!Array.isArray(rows)||rows.length!==4||rows.some((r,i)=>r.name!==cometSamples[i].name||!Number.isSafeInteger(r.start)||Math.abs(r.start-Date.now())>370*dayMs||!Array.isArray(r.data)||r.data.length<2||r.data.length>450||r.data.some(v=>!Array.isArray(v)||v.length!==5||!v.every(Number.isFinite)||v[0]<0||v[0]>360||Math.abs(v[1])>90||v[3]<=0)))throw Error();
+    const epoch=Date.parse(data.epoch);
+    if(!Number.isFinite(epoch)||epoch<Date.parse(get('feedEpoch','2026-12-18'))||epoch>Date.now()+dayMs||
+       rows.some(r=>r.start!==epoch||r.start+(r.data.length-1)*dayMs<Date.now()))throw Error();
+    if(!put('comets',rows)||!put('feedEpoch',data.epoch))throw Error();
+    if(Array.isArray(data.cad)&&data.cad.every(v=>Array.isArray(v)&&v.length===5&&Number.isFinite(v[2])&&Number.isFinite(v[3])))put('cad',data.cad);
+  }
+  hooks.small=live=>{
+    const sat=data23.sat,cache=get('tle',{}),updates=get('comets',[]);
+    root.innerHTML=card(L('卫星 · 未来 48 小时','Satellites · next 48 h'),sel('sat23',L('示例目标','Selected sample'),sat.map(o=>o[1]))+btn('satUpdate',L('联网更新选中卫星','Update selected TLE'))+'<div id="pass23"></div>'+link('https://celestrak.org/NORAD/elements/','CelesTrak'))+
+      card(L('彗星 · 星图时刻','Comets · chart time'),note(L('近日点为 JPL 轨道根数估计，亮度依赖彗星活动。下载项目最新星历包，数据日期以包内为准。','Approximate JPL perihelia. Brightness depends on activity. Pull the latest published project snapshot and check coverage.'))+
+      btn('pull23',L('更新彗星与小行星','Refresh snapshot'))+btn('showPass',L('夜间过境','Night passes'))+cometSamples.map((o,i)=>{
+        const row=updates.find(v=>v.name===o.name&&Passages.comet(v,instant))||o,p=Passages.comet(row,instant);
+        return note(esc(o.name)+' · '+L('近日点 UTC ','Perihelion UTC ')+peris[i]+'<br>'+(p?compass(p.az)+' '+p.alt.toFixed(1)+'° · '+p.mag.toFixed(1)+' mag · '+p.au.toFixed(2)+' au':L('超出星历范围','Outside coverage'))+' · '+L('至 ','Until ')+new Date((row.start??Date.UTC(2026,10,1))+(row.data.length-1)*dayMs).toISOString().slice(0,10));
+      }).join(''))+card(L('近地小行星 · 0.02 au 内','Close approaches within 0.02 au'),note(esc(get('feedEpoch','2026-12-18'))+' · '+L('JPL 预报快照，UTC 标称时刻，末列为时间不确定度。','JPL snapshot. Nominal UTC, last column is time uncertainty.'))+get('cad',data23.cad).map(v=>note(esc(v[1])+' · '+esc(v[0])+'<br>'+v[2].toLocaleString()+' km · '+v[3]+' km/s · '+esc(v[4]))).join('')+link('https://cneos.jpl.nasa.gov/ca/','NASA CNEOS'));
+    function paint(){
+      const [id,name,a,b]=sat[+$('sat23').value],track=Passages.tle(id,...(cache[id]||[a,b])),t=Date.now();
+      const expired=Math.abs(t-track.epoch)>3*dayMs,list=expired?[]:Passages.passes(track,t,t+2*dayMs);
+      $('pass23').innerHTML=note(L('历元 ','Epoch ')+local(track.epoch).replace('T',' ')+(expired?L(' · 过期，先更新',' · Expired'):L(' · 仅几何候选，不保证肉眼可见。',' · Geometric candidates only.')))+(!expired&&!list.length?note(L('有效期内无合适过境','No eligible pass within validity')):'')+
+        list.slice(0,5).map(({peak},i)=>btn('satRow'+i,local(peak.t).replace('T',' ')+' · '+compass(peak.az)+' '+Math.round(peak.alt)+'°')).join('');
+      list.slice(0,5).forEach(({peak},i)=>$('satRow'+i).onclick=()=>{ $('work23').close();east23.visit('sky');Passages.showExtra(track,name,peak)});
+    }
+    $('sat23').onchange=paint;paint();
+    $('showPass').onclick=()=>{$('work23').close();$('passBtn').click()};
+    $('satUpdate').onclick=async e=>{
+      const b=e.target;b.disabled=true;const id=sat[+$('sat23').value][0];
+      try{
+        const a=(await net('https://celestrak.org/NORAD/elements/gp.php?CATNR='+id+'&FORMAT=TLE',false)).trim().split(/\r?\n/).slice(-2);
+        const track=Passages.tle(id,...a);
+        const base=sat.find(row=>row[0]===id);
+        if(Math.abs(track.epoch-Date.now())>3*dayMs||track.epoch<Passages.tle(id,...(cache[id]||base.slice(2))).epoch)throw Error();
+        cache[id]=a;put('tle',cache);if(live()){paint();say(id+' ✓')}
+      }catch{if(live())say(L('更新未通过，保留旧轨道','Update failed. Old orbit retained.'))}finally{b.disabled=false}
+    };
+    $('pull23').onclick=async e=>{
+      const b=e.target;b.disabled=true;
+      try{
+        const json=await net('https://clancyzhang.github.io/ChatGPT/sky-feed.json');
+        if(!live())return;
+        feed(json);open('small');say(L('已同步项目快照 ','Snapshot loaded ')+esc(json.epoch));
+      }catch{if(live())say(L('更新失败，保留旧星历。','Update failed. Prior data retained.'))}finally{b.disabled=false}
+    };
+  };
+})();

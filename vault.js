@@ -87,5 +87,5 @@ const Vault=(()=>{
   function backup(box){
     return saveAtlasFile(new Blob([JSON.stringify(box)],{type:'application/json'}),'StarAtlas-'+Date.now()+'.atlas');
   }
-  return {open,seal,backup};
+  return {open,seal,backup,derive,encode,decode,validate};
 })();

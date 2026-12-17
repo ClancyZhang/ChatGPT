@@ -30,7 +30,7 @@ if(android){
   }
   const gradle='android/app/build.gradle';
   const build=readFileSync(gradle,'utf8')
-    .replace(/versionCode [1-4]\s*\n(\s*)versionName "(?:1\.0|2\.[01])"/,'versionCode 5\n$1versionName "2.2"');
+    .replace(/versionCode [1-5]\s*\n(\s*)versionName "(?:1\.0|2\.[012])"/,'versionCode 6\n$1versionName "2.3"');
   writeFileSync(gradle,build);
   if(!build.includes("buildTypes.create('preview')"))writeFileSync(gradle,build+`
 android.buildTypes.create('preview') {

@@ -1,0 +1,198 @@
+// The portable archive contains user-created records, not the downloadable third-party library.
+(()=>{
+  const {L,esc,btn,num,sel,link,note,card,canvas,pair,root,hooks,get,put,say}=W23;
+  const logs=()=>Album.access('log','getAll');
+  W23.exif=async file=>{
+    try{
+      const m=PhotoMeta.read(await file.slice(0,524288).arrayBuffer());
+      return [m.stamp,m.iso&&'ISO '+m.iso,m.aperture&&'ƒ/'+m.aperture.toFixed(1),m.seconds&&(m.seconds<.5?'1/'+Math.round(1/m.seconds):m.seconds.toFixed(2))+' s',m.focal?m.focal.toFixed(1)+' mm':m.mm&&m.mm+' mm (eq)'].filter(Boolean).join(' · ');
+    }catch{return ''}
+  };
+  const fileBytes=async blob=>blob?{mime:blob.type,b64:Vault.encode(new Uint8Array(await blob.arrayBuffer()))}:null;
+  const photo=b=>{
+    if(!b)return null;
+    if(!/^image\/(jpeg|png|webp|heic|avif)$/i.test(b.mime)||typeof b.b64!=='string'||b.b64.length>22000000)throw Error();
+    return new Blob([Vault.decode(b.b64)],{type:b.mime});
+  };
+  const yearOf=r=>r.when?.match(/\d{4}/)?.[0]||'—';
+  hooks.logs=async(live,clean)=>{
+    const urls=[];clean(()=>urls.forEach(u=>URL.revokeObjectURL(u)));
+    try{
+      const all=(await logs()).reverse();if(!live())return;
+      const years=[...new Set([day().slice(0,4),...all.map(yearOf)])],images=all.filter(o=>o.photo);
+      root.innerHTML=sel('yearLog',L('年度观星报告','Observing year'),years)+'<div id="annualLog"></div>'+
+        card(L('照片对照','Compare photos'),images.length?pair(...[0,1].map((n)=>sel('pic'+n,n?'B':'A',images.map(x=>x.title+' · '+x.when),Math.min(n,images.length-1))))+'<div id="twoPics" class="pair23"></div>':note(L('在星图点目标 → 记录，保存照片后可在这里对照。','Select a target → Log. Add images for comparison.')))+
+        card(L('梅西耶挑战 · 已记录','Messier challenge · logged'),'<div id="challenge23"></div>')+btn('vault23',L('加密备份与迁移','Encrypted transfer'));
+      const done=new Set(all.map(o=>o.id||o.title?.match(/^M\d{1,3}\b/)?.[0]));
+      const checklist=Cosmos.objects.slice(0,110);
+      $('challenge23').innerHTML=note(checklist.filter(o=>done.has(o.id)).length+' / 110')+checklist.map(o=>btn('goal'+o.id,(done.has(o.id)?'✓ ':'')+o.id)).join('');
+      for(const o of checklist)$('goal'+o.id).onclick=()=>W23.jump(o);
+      $('vault23').onclick=()=>W23.open('backup');
+      let report;
+      ($('yearLog').onchange=()=>{
+        const y=years[+$('yearLog').value],rows=all.filter(r=>yearOf(r)===y);
+        const unique=new Set(rows.map(r=>r.title).filter(Boolean)),places=new Set(rows.filter(r=>Number.isFinite(r.lat)).map(r=>r.lat+','+r.lon));
+        const summary=y+' · '+L('记录 ','Logs ')+rows.length+L(' · 目标 ',' · Objects ')+unique.size+L(' · 地点 ',' · Sites ')+places.size+L(' · 照片 ',' · Photos ')+rows.filter(r=>r.photo).length;
+        report=summary+'\n\n'+rows.map(r=>[r.when,r.title,r.gear,r.meta,r.note].filter(Boolean).join('\n')).join('\n\n');
+        $('annualLog').innerHTML=note(summary)+canvas('footprints',720,360)+note(L('经纬网格 · 旧记录无坐标时不绘点。','Coordinate grid. Old entries without coordinates are omitted.'))+
+          note([...unique].slice(0,12).map(esc).join(' · '))+btn('annualTxt',L('导出年度记录','Export year'));
+        const c=$('footprints').getContext('2d');c.fillStyle='#061626';c.fillRect(0,0,720,360);c.font='17px sans-serif';c.fillStyle='#91abcc';
+        for(let i=0;i<720;i+=60){line(c,i,0,i,360,'#446280');if(i%120===0)c.fillText(i/2-180+'°',i+3,355)}
+        for(let j=0;j<360;j+=60){line(c,0,j,720,j,j===180?'#b19a56':'#37516a');c.fillText(90-j/2+'°',4,j+20)}
+        for(const s of places){const [y,x]=s.split(',').map(Number);dot(c,360+2*x,180-2*y,7,'#82f4cc')}
+        $('annualTxt').onclick=()=>saveAtlasFile(new Blob([report],{type:'text/plain'}),'StarAtlas-'+y.replace(/\D/g,'')+'-Year.txt').catch(()=>say(L('导出失败','Export failed')));
+      })();
+      if(images.length)($('pic0').onchange=$('pic1').onchange=()=>{
+        urls.splice(0).forEach(u=>URL.revokeObjectURL(u));$('twoPics').replaceChildren();
+        for(const i of [0,1]){
+          const r=images[+$('pic'+i).value],img=new Image(),p=document.createElement('p');
+          img.src=URL.createObjectURL(r.photo);urls.push(img.src);p.textContent=[r.gear,r.meta].filter(Boolean).join(' · ');p.prepend(img);$('twoPics').append(p);
+        }
+      })();
+    }catch{if(live())say(L('无法读取观测记录','Cannot read journal'))}
+  };
+  const keys=['pins','sites','rooms','costs','last'];
+  const check=ok=>{if(!ok)throw Error('format')};
+  const parse=s=>JSON.parse(s,(k,v)=>{check(!['__proto__','prototype','constructor'].includes(k));return v});
+  const limit=200*1024*1024;
+  // The Android bridge accepts 64 MiB of base64. Keep each document well below it.
+  const chunkSize=24*1024*1024;
+  async function savePackage(out){
+    const name='StarAtlas-Full-'+Date.now();
+    if(globalThis.Capacitor?.getPlatform?.()!=='android'||out.size<=chunkSize)return saveAtlasFile(out,name+'.atlas');
+    const n=Math.ceil(out.size/chunkSize);
+    if(!confirm(L('将依次保存 '+n+' 个分卷，恢复时请同时选择全部分卷。','Save '+n+' parts. Select all parts together to restore.')))throw Error('cancelled');
+    for(let i=0;i<n;i++){
+      say(L('正在保存分卷 ','Saving part ')+(i+1)+' / '+n);
+      await saveAtlasFile(out.slice(i*chunkSize,(i+1)*chunkSize),name+'-'+(i+1)+'-of-'+n+'.atlas');
+    }
+  }
+  const joinPackage=files=>{
+    if(files.length<=1)return files[0];
+    const parts=Array.from(files,f=>{
+      const m=/^(StarAtlas-Full-\d+)-(\d+)-of-(\d+)/.exec(f.name);
+      check(m&&+m[3]===files.length);return {f,group:m[1],i:+m[2]};
+    }).sort((a,b)=>a.i-b.i);
+    check(parts.every((p,i)=>p.i===i+1&&p.group===parts[0].group));
+    return new Blob(parts.map(p=>p.f));
+  };
+  function settingsOK(o){
+    check(o&&typeof o==='object');
+    if(o.rooms!=null){
+      check(typeof o.rooms==='object'&&!Array.isArray(o.rooms));
+      for(const [k,r] of Object.entries(o.rooms)){
+        check(/^-?\d{1,3}-[01]$/.test(k));
+        for(const [param,min,max] of [['w',80,5000],['h',80,5000],['z',100,1000],['clear',0,300]])
+          check(Number.isFinite(r[param])&&r[param]>=min&&r[param]<=max);
+        check(Array.isArray(r.items)&&r.items.length<=80&&r.items.every(a=>Array.isArray(a)&&a.length===6&&
+          Number.isInteger(a[0])&&a[0]>=0&&a[0]<=6&&a.every((x,i)=>Number.isFinite(x)&&x>=(i>=3?1:0)&&x<=5000)));
+      }
+    }
+    if(o.costs!=null)check(typeof o.costs==='object'&&!Array.isArray(o.costs)&&Object.values(o.costs).every(x=>Number.isFinite(x)&&x>=0));
+    if(o.sites!=null)check(Array.isArray(o.sites)&&W23.validSites(o.sites).length===o.sites.length);
+    if(o.pins!=null)check(Array.isArray(o.pins)&&o.pins.every(k=>typeof k==='string'));
+    if(o.last!=null)check(typeof o.last==='string');
+  }
+  async function pack(password){
+    const profiles=await profileRecords23('getAll'),journal=await logs();
+    check(journal.reduce((n,r)=>n+(r.photo?.size||0),0)+profiles.reduce((n,p)=>n+(p.family?.plan?.size||0),0)<limit*.75);
+    for(const r of journal)r.photo=await fileBytes(r.photo);
+    for(const p of profiles)if(p.family?.plan)p.family.plan=await fileBytes(p.family.plan);
+    const obj={profiles,journal,favourites:Inspector.entries().map(o=>o.id),settings:Object.fromEntries(keys.map(k=>[k,get(k,null)]))};
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await Vault.derive(password,salt);
+    const bytes=new TextEncoder().encode(JSON.stringify(obj));
+    settingsOK(obj.settings);check(bytes.length+52<limit);
+    const enc=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes);
+    return new Blob(['ATLAS23\n',salt,iv,enc],{type:'application/octet-stream'});
+  }
+  async function decode(blob,password){
+    check(blob.size<limit);
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    check(new TextDecoder().decode(bytes.slice(0,8))==='ATLAS23\n');
+    const key=await Vault.derive(password,bytes.slice(8,24));
+    const obj=parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(24,36)},key,bytes.slice(36))));
+    settingsOK(obj.settings);
+    for(const p of obj.profiles){
+      if(!p.vault){Vault.validate(p);if(p.family?.plan)p.family.plan=photo(p.family.plan)}
+      else check(p.vault==='atlas-1'&&typeof p.cipher==='string');
+      check(Number.isSafeInteger(p.id)&&Number.isSafeInteger(p.time));
+    }
+    for(const r of obj.journal){
+      check(Number.isSafeInteger(r.key)&&typeof r.when==='string'&&typeof r.title==='string'&&typeof r.note==='string');
+      r.photo=photo(r.photo);
+    }
+    check(obj.favourites.every(id=>['string','number'].includes(typeof id)));
+    return obj;
+  }
+  async function merge(o){
+    const existing=await logs(),ids=new Set(existing.map(r=>r.key));
+    const profiles=await profileRecords23('getAll');
+    let added=0;
+    for(const r of o.journal){
+      if(ids.has(r.key))continue;
+      ids.add(r.key);
+      await Album.access('log','add',r,r.key);added++;
+    }
+    for(const p of o.profiles){
+      // IndexedDB auto-increments local IDs. Compare actual content across devices.
+      const same=profiles.filter(r=>r.time===p.time);
+      if(same.length){
+        const signature=async r=>{
+          const x={...r};delete x.id;
+          if(x.family?.plan)x.family={...x.family,plan:await fileBytes(x.family.plan)};
+          return JSON.stringify(x);
+        };
+        const incoming=await signature(p);
+        if((await Promise.all(same.map(signature))).includes(incoming))continue;
+      }
+      const item={...p};delete item.id;await profileRecords23('add',item);profiles.push(p);added++;
+    }
+    for(const id of o.favourites)if(!Inspector.has(id)&&Inspector.resolve(id))Inspector.toggle(id);
+    for(const k of keys)if(o.settings[k]!=null){
+      if(k==='sites'&&Array.isArray(o.settings[k])){
+        const rows=W23.sites();
+        check(put(k,[...rows,...o.settings[k].filter(v=>!rows.some(r=>r.lat===v.lat&&r.lon===v.lon&&r.zone===v.zone))]));
+      }else if(k==='rooms'||k==='costs')check(put(k,{...o.settings[k],...get(k,{})}));
+      else if(get(k,null)===null)check(put(k,o.settings[k]));
+    }
+    W23.refresh();return added;
+  }
+  Object.assign(W23,{pack,decode,merge,joinPackage,savePackage});
+  hooks.backup=live=>{
+    root.innerHTML=note(L('包含本机收藏、日志原图（可能含定位）、已保存的命盘和住宅档案、保存的地点与布局。不含临时命盘、另存的占问手记和可重新下载的图库。原加密档案仍需原密码。单包须小于 200 MiB。安卓大文件分卷保存，恢复时请全选同一组分卷。','Includes favourites, log originals (possibly geotagged), saved profiles, sites and plans. Excludes unsaved charts, separate oracle notes and downloadable photos. Locked profiles retain their password. Archive limit 200 MiB. For split Android backups select all parts together.'))+
+      '<label>'+L('加密密码，至少 10 位，无法找回','Password · 10+ characters, no recovery')+'<input autocomplete="new-password" type="password" id="secret23"></label>'+
+      btn('export23',L('导出加密包','Export encrypted file'))+
+      card(L('迁移到本机','Import locally'),'<input id="file23" type="file" multiple accept=".atlas,application/octet-stream">'+btn('import23',L('解密并预览','Decrypt & inspect')))+
+      '<details><summary>'+L('跨设备 · 自有 HTTPS 存储','Cross-device · own HTTPS storage')+'</summary>'+note(L('仅支持自行提供、允许跨域 GET 或 PUT 的文件地址，不保存地址。上传会把加密包传给该服务，请使用可信的空白目标地址。','Supply a trusted CORS-enabled GET or PUT file URL. The URL is not saved. Upload sends encrypted data to this service. Use an unused destination.'))+'<input type="url" id="cloud23" autocomplete="off" placeholder="https://…">'+btn('push23',L('上传新备份','Upload new file'))+btn('pullCloud',L('取回备份','Retrieve'))+'</details>';
+    for(const id of ['export23','import23','push23','pullCloud'])$(id).onclick=async()=>{
+      const pass=$('secret23').value;if(pass.length<10)return say(L('请至少输入 10 位密码','At least 10 characters required'));
+      const controls=[...root.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+      let writing=false;
+      try{
+        const push=id==='push23',cloud=push||id==='pullCloud',file=id==='import23'?joinPackage($('file23').files):null;
+        let u;
+        if(cloud){
+          u=new URL($('cloud23').value);check(u.protocol==='https:'&&!u.username&&!u.password);
+          if(!confirm((push?L('向此主机发送加密包？请确认目标为空。','Upload encrypted archive to this host? Verify unused destination.'):L('从此主机下载？','Retrieve from this host?'))+'\n'+u.host))return;
+        }
+        say(L('处理中…','Working…'));
+        const opts={credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(60000)};
+        if(!live())return;
+        if(push||id==='export23'){
+          const out=await pack(pass);if(!live())return;
+          if(push)check((await fetch(u,{...opts,method:'PUT',headers:{'If-None-Match':'*'},body:out})).ok);
+          else await savePackage(out);
+          say(L('已发起保存，请核对文件。','Save requested. Verify the file.'));
+        }else{
+          let blob=file;
+          if(cloud){const res=await fetch(u,opts);check(res.ok);blob=await res.blob()}
+          const o=await decode(blob,pass);if(!live())return;
+          if(!confirm(L('合并至本机？保留已有记录及设置。','Merge locally, keeping existing records and settings?')+'\n'+L('日志 / 档案 / 收藏 ','Logs / profiles / saved ')+[o.journal.length,o.profiles.length,o.favourites.length].join(' / ')))return say('');
+          writing=true;const count=await merge(o);say(L('已合并。新增日志和档案 ','Merged. New logs and profiles ')+count);
+        }
+      }catch{say(writing?L('写入中断，部分记录可能已合并。','Interrupted. Some records may have merged.'):L('操作未完成，请核对密码、文件、容量或存储服务。','Check password, file, storage or network.'))}
+      finally{controls.forEach(b=>b.disabled=false);if(live())$('secret23').value=''}
+    };
+  };
+  W23.boot();
+})();

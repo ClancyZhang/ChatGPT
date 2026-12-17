@@ -83,6 +83,11 @@ function harness(){
 }
 
 (async()=>{
+  const loop=harness();await loop.open();loop.els.autoVision.click();loop.frame();loop.timeout(0);
+  assert.equal(loop.solves,1);
+  assert.equal(loop.els.autoVision['aria-pressed'],'true');
+  loop.els.manualMode.click();loop.flush();
+  assert.equal(loop.els.autoVision['aria-pressed'],'false');checks+=3;
   let h=harness();await h.open();
   assert.equal(h.solves,0);assert.equal(h.captures.length,0);assert.equal(h.pendingFrames,0);
   assert.equal(h.els.visionPanel.hidden,false);checks++;

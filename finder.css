@@ -152,3 +152,6 @@ body.quiet #field #routeBadge{bottom:68px}
 #options #motionGain{width:82px;margin-left:auto;accent-color:#ffda92}
 #passBtn.stale{position:relative}
 #passBtn.stale::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:#ffc467}
+#finder :is(#autoVision,#voice23,#buzz23,#lines23,#scan23,#low23)[aria-pressed=true]{background:#245e54;color:#abffdf;border-color:#7aeaca}
+#finder .visionActions{flex-wrap:wrap}
+#finder #tuning{max-height:78dvh;overflow:auto}

@@ -41,6 +41,12 @@ for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))run(js);
 function flush(){for(const [id,fn] of frames){frames.delete(id);fn()}}
 function timeout(ms){for(const [id,t] of timers)if(t.ms===ms){timers.delete(id);t.fn()}}
 const next=()=>new Promise(resolve=>setImmediate(resolve));
+// The standalone build must boot all bilingual tools with valid bundled data.
+assert.equal(run('Object.keys(W23.hooks).length'),16);
+assert.equal(run('data23.exo.length'),158);
+assert.ok(run('data23.sat.length===10 && data23.sat.every(([id,,a,b])=>Passages.tle(id,a,b).id===id)'));
+assert.equal(run('W23.audit({w:300,h:200,z:250,clear:50,items:[[0,0,0,90,90,200],[3,80,0,100,60,70]]}).bad.size'),2);
+assert.ok(run('W23.audit(W23.arrange({w:400,h:350,z:250,clear:50,items:[[0,0,0,90,90,200],[3,80,0,100,60,70]]})).bad.size===0'));
 const P=run('Pointing'),close=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,x+' != '+y);
 const north=P.pose(0,90,0);
 close(north.alt,0);close(north.az,0);

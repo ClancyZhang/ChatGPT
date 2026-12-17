@@ -58,12 +58,14 @@ const Album=(()=>{
     const b=window.currentBirth();if(!b)return;
     $('birthContext').innerHTML=window.profileSummary();$('birthContext').hidden=false;
     $('postTime').value=b.time;$('postZone').value=b.offset;
-    const preset=Object.keys(cities).find(k=>k===b.town||cityName(k)===b.town);
-    if(preset){$('postLat').value=cities[preset][0];$('postLon').value=cities[preset][1]}
+    const preset=Object.keys(birthCities).find(k=>k===b.town||cityName(k)===b.town||k==='乌鲁木齐'&&b.town==='Urumqi');
+    $('postLat').value=preset?birthCities[preset][0]:'';
+    $('postLon').value=preset?birthCities[preset][1]:'';
     if(Number.isFinite(b.lon))$('postLon').value=b.lon;
     $('postLocation').textContent=tr('已读取生辰。出生地 ','Birth chart loaded. Birthplace ')+(b.town||'—')+
-      (preset?tr('，请核对城市坐标。','. Check the city coordinates.'):tr('，缺少的坐标沿用星图地点，请核对后再保存。','. Missing coordinates use the map location. Verify before saving.'));
-    preview();
+      (preset?tr('，请核对城市坐标。','. Check the city coordinates.'):tr('，请补全出生地坐标后再生成。','. Enter missing birth coordinates to generate the poster.'));
+    canvas.getContext('2d').clearRect(0,0,1080,1440);
+    if(preset)preview();
   };
   $('postSave').onclick=()=>{
     if(!preview())return;
@@ -103,7 +105,7 @@ const Album=(()=>{
     const root=$('logs');release();root.replaceChildren();
     for(const entry of all.reverse()){
       const box=document.createElement('article');
-      for(const text of [entry.title,entry.when,entry.note]){
+      for(const text of [entry.title,entry.when,entry.note,entry.gear||'',entry.meta||'']){
         const line=document.createElement('p');line.textContent=text;box.append(line);
       }
       if(entry.photo){
@@ -124,7 +126,10 @@ const Album=(()=>{
     if(photo&&(!/^image\/(jpeg|png|webp|heic|avif)$/i.test(photo.type)||photo.size>15*1024*1024))return say(tr('请选用 15 MB 以内的照片','Choose a supported photo up to 15 MB.'));
     $('writeLog').disabled=true;
     try{
-      const key=Date.now();await access('log','put',{title,note,photo,when:$('logWhen').textContent,key},key);
+      const key=Date.now(),target=mapObject(selected);
+      const id=target?.name===title?target.id:matchingObjects(title).find(o=>o.id===title)?.id;
+      const meta=photo?await window.W23?.exif(photo):null;
+      await access('log','put',{title,note,photo,when:$('logWhen').textContent,key,id,meta,time:instant,site,zone,lat,lon,gear:$('logGear').value.slice(0,150)},key);
       $('logText').value=$('logPhoto').value='';say(tr('已保存至本机','Saved locally'));await list();
     }catch{fail()}finally{$('writeLog').disabled=false}
   };
@@ -132,7 +137,7 @@ const Album=(()=>{
     try{
       const all=await access('log','getAll');
       if(!all.length)return say(tr('暂无记录','No entries yet.'));
-      await saveAtlasFile(new Blob([all.map(x=>[x.when,x.title,x.note].join('\n')).join('\n\n')],{type:'text/plain'}),'StarAtlas-Log.txt');
+      await saveAtlasFile(new Blob([all.map(x=>[x.when,x.title,x.note,x.gear||'',x.meta||''].join('\n')).join('\n\n')],{type:'text/plain'}),'StarAtlas-Log.txt');
     }catch{fail()}
   };
   let packRun,packGeneration=0;
@@ -225,6 +230,7 @@ const Album=(()=>{
       $(name+'Pane').hidden=name!==key;$(name+'Tab').setAttribute('aria-pressed',String(name===key));
     }
     if(key==='journal'){
+      $('logGear').value='';
       $('logWhen').textContent=local().replace('T',' ')+' · '+zoneName()+' · '+cityName(site)+(follow?'':tr(' · 预览时间',' · Preview time'));
       if(!$('logTarget').value)$('logTarget').value=mapObject(selected)?.name||'';
       list().catch(fail);
@@ -243,7 +249,7 @@ const Album=(()=>{
     $('postBirth').disabled=!window.currentBirth();preview();
   };
   $('album').addEventListener('close',()=>{
-    $('birthContext').replaceChildren();$('birthContext').hidden=true;
+    $('logGear').value='';$('birthContext').replaceChildren();$('birthContext').hidden=true;
     stopPack();session++;release();$('postTitle').value=$('postTime').value='';$('logTarget').value=$('logText').value=$('logPhoto').value='';
     $('logs').replaceChildren();canvas.getContext('2d').clearRect(0,0,1080,1440);
   });
@@ -403,7 +409,7 @@ const Gear=(()=>{
     $('setMask').onclick=()=>{
       const fields=Events.mask.map((_,i)=>$('ridge'+i));
       if(!fields.every(el=>el.reportValidity()))return;
-      fields.forEach((el,i)=>Events.mask[i]=+el.value);optics();
+      fields.forEach((el,i)=>Events.mask[i]=+el.value);window.site23?.persist();optics();
       $('setMask').textContent=tr('已应用 · 可再次修改','Applied · tap to update');
     };
     optics();

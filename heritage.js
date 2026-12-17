@@ -695,6 +695,7 @@
   $('placeDialog').addEventListener('close',()=>{if(page==='photo'){extra.refreshSite();return}if(page!=='sky'){remember();paint()}});
   $('guideLocate').addEventListener('click',()=>{if(page!=='sky')setPage('sky')});
   $('skyHome').onclick=()=>{setPage('sky');$('field').scrollIntoView({block:'start'})};
+  window.east23={visit:setPage,preview:id=>{setPage('layout');studio.click('tryItem',id,paint);$('camBox')?.scrollIntoView({block:'center'})},data:()=>({chart,home,focus,...advanced.context(),rooms:advanced.spaces()})};
   window.profileSummary=()=>{
     if(!chart)return '';
     const {p,z,lights}=chart,m=lights[1],q=z.palaces[z.soul];

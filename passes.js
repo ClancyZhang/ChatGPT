@@ -19,6 +19,15 @@ const Passages=(()=>{
     return {rec,epoch,id};
   }
   const records=stations.map(([id,,,a,b])=>tle(id,a,b));
+  const keep='star-atlas.tle.23';
+  try{
+    const saved=JSON.parse(localStorage.getItem(keep));
+    records.forEach((track,i)=>{
+      const pair=saved?.[track.id];if(!pair)return;
+      const next=tle(track.id,...pair);
+      if(next.epoch>track.epoch&&Math.abs(next.epoch-Date.now())<=span)records[i]=next;
+    });
+  }catch{}
   let active=null,controller=null,serial=0;
   function sat(track,ms){
     if(Math.abs(ms-track.epoch)>span)return;
@@ -42,7 +51,7 @@ const Passages=(()=>{
     const close=()=>{if(peak)result.push({first,last,peak});peak=null};
     for(let t=Math.max(from,Math.ceil(track.epoch-span));t<=Math.min(to,track.epoch+span);t+=15000){
       const obj=sat(track,t);
-      if(!obj||obj.alt<10||!lit(obj.pos,t)){close();continue}
+      if(!obj||obj.alt<10||obj.alt<=Events.obstruction(obj.az)||!lit(obj.pos,t)){close();continue}
       const d=new Date(t),sun=A.Equator('Sun',d,obs,true,true);
       if(A.Horizon(d,obs,sun.ra,sun.dec).altitude> -6){close();continue}
       last={...obj,t};
@@ -52,7 +61,7 @@ const Passages=(()=>{
     close();return result;
   }
   function comet(item,ms){
-    const x=(ms-start)/dayMs,i=Math.floor(x);
+    const x=(ms-(item.start??start))/dayMs,i=Math.floor(x);
     if(x<0||x>item.data.length-1)return;
     const a=item.data[i],b=item.data[i+1]||a;
     const [ra,dec,mag,au,elong]=a.map((n,j)=>n+(x-i)*(j===0?Pointing.delta(b[j],n):b[j]-n));
@@ -70,6 +79,7 @@ const Passages=(()=>{
     };
     node.append(b);
   }
+  const updates=()=>{try{return JSON.parse(localStorage.getItem('atlas23.comets')||'[]')}catch{return []}};
   function render(){
     const now=Date.now(),list=$('stationEvents'),comets=$('cometEvents');
     list.replaceChildren();comets.replaceChildren();
@@ -91,16 +101,18 @@ const Passages=(()=>{
     const noon=fromLocal(day()+'T12:00');
     const begin=instant<noon&&sky.planets.at(-1).alt<0?noon-dayMs:noon;
     $('cometDate').textContent=local(begin).slice(0,10)+tr(' 夜间 · 每半小时采样',' · Night, 30 min samples');
-    if(!comet(cometSamples[0],begin)){
+    if(!comet(cometSamples[0],begin)&&!updates().some(o=>comet(o,begin))){
       comets.textContent=tr('所选日期超出星历范围。','Date outside ephemeris range.');return;
     }
     const windows=intervals(nightPlan(begin,obs),false);
-    for(const data of cometSamples){
+    for(const base of cometSamples){
+      const data=updates().find(v=>v.name===base.name&&comet(v,begin))||base;
+      if(!comet(data,begin))continue;
       let best;
       for(let t=begin;t<begin+dayMs;t+=30*min){
         if(!windows.some(w=>t>=w.start&&t<w.end))continue;
         const p=comet(data,t);
-        if(p&&p.alt>0&&p.elong>=30&&(!best||best.alt<p.alt))best=p;
+        if(p&&p.alt>Events.obstruction(p.az)&&p.elong>=30&&(!best||best.alt<p.alt))best=p;
       }
       if(best)add(comets,data,best,data.name+' · '+stamp(best.t),
         compass(best.az)+' '+Math.round(best.alt)+'° · '+best.au.toFixed(2)+' au · '+tr('估计 ','Est. ')+best.mag.toFixed(1)+tr(' 等',' mag'));
@@ -131,7 +143,10 @@ const Passages=(()=>{
       const [a,b]=(await r.text()).trim().split(/\r?\n/).slice(-2);
       const next=tle(track.id,a,b);
       if(next.epoch<track.epoch||Math.abs(next.epoch-Date.now())>span)throw Error();
-      if(ticket===serial)records[i]=next;
+      if(ticket===serial){
+        records[i]=next;
+        try{const saved=JSON.parse(localStorage.getItem(keep))||{};saved[track.id]=[a,b];localStorage.setItem(keep,JSON.stringify(saved))}catch{}
+      }
     }));
     clearTimeout(handle);
     if(ticket!==serial)return;
@@ -148,9 +163,9 @@ const Passages=(()=>{
     const xy=project(p);
     if(!xy)return;
     const station=stations.find(r=>r[0]===track.id);
-    const name=isSat?tr(station[1],station[2]):track.name;
+    const name=active.name||(isSat?tr(station[1],station[2]):track.name);
     c.save();ring(c,xy.x,xy.y,10,'#71f5cf',2);c.fillStyle='#b4ffe8';c.font='bold 13px system-ui';c.textAlign='center';
     c.fillText(name,xy.x,xy.y-17);c.restore();
   }
-  return {render,passes,sat,lit,records,comet,paint,tle,clear(){active=null}};
+  return {render,showExtra(track,name,p){active={track,t:p.t,name};select(null);change(p.t);skyTools.travel(true)},passes,sat,lit,records,comet,paint,tle,clear(){active=null}};
 })();

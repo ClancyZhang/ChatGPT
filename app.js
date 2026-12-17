@@ -35,6 +35,7 @@ const cities={
   重庆:[29.56,106.55,8],武汉:[30.59,114.3,8],西安:[34.34,108.94,8],拉萨:[29.65,91.12,8],
   台北:[25.03,121.56,8],东京:[35.68,139.69,9],首尔:[37.57,126.98,9],新加坡:[1.35,103.82,8]
 };
+const birthCities={...cities,乌鲁木齐:[43.8256,87.6168,8]};
 const min=60000,hr=60*min;
 let site='北京',lat,lon,zone,locationRequest=0;
 [lat,lon,zone]=cities[site];
@@ -55,13 +56,13 @@ function stopPlayback(){
 }
 function change(ms,live=false){stopPlayback();previewPinned=!live;setDate(ms,live)}
 function setPlace(name,coords){
-  if(lat!==coords[0]||lon!==coords[1]){Events.mask.fill(0);Events.resetRidge()}
+  if(lat!==coords[0]||lon!==coords[1]){Events.mask.fill(0);Events.ridges.clear();$('lightLevel').value='1'}
   locationRequest++;site=name;[lat,lon,zone]=coords;
   obs=new A.Observer(lat,lon,0);lastDay='';
   $('geo').disabled=false;$('placeDialog').close();stopPlayback();
   const year=new Date(instant+zone*hr).getUTCFullYear();
   if(year<1000||year>2100){instant=Date.now();follow=true}
-  render();
+  window.site23?.load();render();
 }
 function solarTimes(){
   if(day()===lastDay)return;
@@ -91,12 +92,21 @@ function describe(o){
   $('detail').innerHTML='<b>'+o.name+'</b><small>'+type+' · '+tr(mag+' 等','Mag '+mag)+'</small><div>'+
     compass(o.az)+' '+o.az.toFixed(1)+'°'+tr('　高度 ',' · Alt ')+o.alt.toFixed(1)+'°'+below+'</div>';
 }
+let trackingTime=false;
+function centerSky(o){
+  const canvas=$('sky'),w=canvas.clientWidth,h=canvas.clientHeight;
+  const base=Math.max(40,Math.min(w/2-(w<580?35:48),h/2-(w<580?82:42)));
+  const p=xy(o,base*zoom);
+  panX=-p.x;panY=-p.y;
+}
 function select(o,resetView=true){
+  trackingTime=false;
+  $('field').classList.toggle('locked23',false);
   if(o){skyTools?.endRoute();if(skyTools?.traveling)skyTools.travel(false)}
   selected=o?.id??null;
   describe(o);
   if(o&&resetView&&!motionPose){
-    panX=panY=0;zoom=1;
+    centerSky(o);
     if($('field').getBoundingClientRect().top<0)$('field').scrollIntoView({block:'start'});
   }
   for(const b of $('list').children)b.classList.toggle('selected',b.dataset.id===String(selected));
@@ -287,7 +297,7 @@ for(const [name,coords] of Object.entries(cities)){
 }
 const inputs=$('coords').elements;
 $('locationBtn').onclick=()=>{
-  inputs.lat.value=lat;inputs.lon.value=lon;inputs.zone.value=zone;
+  window.site23?.menu();inputs.lat.value=lat;inputs.lon.value=lon;inputs.zone.value=zone;
   $('geoMsg').textContent=tr('默认在本机计算，联网查天气另需点击授权。自定义时区请自行计入夏令时。','Coordinates stay local by default. Weather lookup is opt-in. Include daylight saving in the UTC offset if applicable.');
   openDialog('placeDialog');
 };
@@ -335,7 +345,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   $('list').scrollTop=0;targets();
 });
 $('language').onclick=()=>{
-  setLanguage(language==='zh'?'en':'zh');
+  setLanguage(language==='zh'?'en':'zh');window.W23?.refresh();
   render();
 };
 setLanguage(readLanguage(),false);

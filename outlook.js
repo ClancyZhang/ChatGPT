@@ -52,7 +52,7 @@ const Outlook=(()=>{
         const glare=lunar?0:glow*(12+28*Math.max(0,1-distance/75));
         const visibility=lunar?12:(2.5-Math.max(-2,o.mag))*(4+level);
         const score=38*Math.sin(o.alt*rad)+visibility-glare-
-          Math.max(0,18+sun)*1.7-(wx?wx.cloud*.56+wx.rain*.25:0);
+          Math.max(0,18+sun)*1.7-(wx?wx.cloud*.56+wx.rain*.25+Math.max(0,(wx.humidity||0)-75)*.25+(wx.wind||0)*.28:0);
         const old=best.get(o.id);
         const item={o,slot,score,wx};
         if(!old||(!old.wx&&wx)||((!!old.wx===!!wx)&&old.score<score))best.set(o.id,item);
@@ -65,7 +65,7 @@ const Outlook=(()=>{
     if(!Array.isArray(hourly?.time))return map;
     hourly.time.forEach((t,i)=>{
       const cloud=hourly.cloud_cover?.[i],rain=hourly.precipitation_probability?.[i];
-      if(Number.isInteger(t)&&percent(cloud)&&percent(rain))map.set(t*1000,{cloud,rain});
+      if(Number.isInteger(t)&&percent(cloud)&&percent(rain))map.set(t*1000,{cloud,rain,humidity:hourly.relative_humidity_2m?.[i],wind:hourly.wind_speed_10m?.[i]});
     });
     return map;
   }
@@ -119,7 +119,7 @@ const Outlook=(()=>{
     const [y,x]=key.split(',');
     try{
       const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+y+'&longitude='+x+
-        '&hourly=cloud_cover,precipitation_probability&timeformat=unixtime&forecast_days=8&past_days=1',
+        '&hourly=cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m&timeformat=unixtime&forecast_days=8&past_days=1',
         {signal:controller.signal,referrerPolicy:'no-referrer',credentials:'omit',cache:'no-store'});
       if(!res.ok)throw Error();
       const data=parse((await res.json()).hourly);
@@ -136,5 +136,8 @@ const Outlook=(()=>{
   };
   $('planDialog').addEventListener('close',cancel);
   light.onchange=paint;
-  return {show,sample,rank,parse};
+  function location(){return [lat.toFixed(1),lon.toFixed(1)].join(',')}
+  function use(map){key=location();forecast=map;expires=Date.now()+hr}
+  function at(ms){return key===location()&&Date.now()<expires?forecast?.get(Math.floor(ms/hr)*hr):null}
+  return {show,sample,rank,parse,use,at,location};
 })();

@@ -62,15 +62,27 @@ skyTools=(()=>{
   });
   function sync(){
     if(bar.hidden)return;
-    $('travelDate').textContent=(follow?tr('实时','Live'):tr('预览','Preview'))+' · '+local().replace('T',' ');
+    const tracked=trackingTime&&mapObject(selected);
+    const info=tracked?tracked.name+' '+tracked.alt.toFixed(1)+'°'+(tracked.alt<0?tr(' 地平线下',' Below horizon'):tracked.alt<=Events.obstruction(tracked.az)?tr(' 遮挡',' Blocked'):'')+' · ':'';
+    $('travelDate').textContent=info+(follow?tr('实时','Live'):tr('预览','Preview'))+' · '+local().replace('T',' ');
     $('travelPlay').textContent=timer?tr('暂停','Pause'):sign>0?tr('快进','Play'):tr('倒放','Reverse');
   }
   function travel(show){
     bar.hidden=!show;$('travelBtn').setAttribute('aria-expanded',String(show));
     if(!show){stopPlayback();Passages.clear();queueDraw()}
-    else if(selected!==null)select(null,false);
+    if(!show)trackingTime=false;
+    $('field').classList.toggle('locked23',trackingTime);
     sync();
   }
+  $('followTime').onclick=()=>{
+    if(selected===null)return;
+    if(followSky.enabled){
+      const magnification=zoom;
+      followSky.stop();zoom=magnification;
+    }
+    trackingTime=true;
+    travel(true);draw();
+  };
   $('travelBtn').onclick=()=>travel(bar.hidden);
   $('travelClose').onclick=()=>travel(false);
   $('travelDate').onclick=()=>$('editTime').click();
