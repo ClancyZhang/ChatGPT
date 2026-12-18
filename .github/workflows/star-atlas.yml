@@ -32,26 +32,66 @@ jobs:
           done
       - name: Assemble the public site
         run: python3 build.py --pages
-      - uses: actions/upload-pages-artifact@v4
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/star-atlas-ci')
         with:
-          path: _site
+          name: tested-site
+          path: _site/
+          retention-days: 3
+          if-no-files-found: error
 
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+  publish:
     needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/star-atlas-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     concurrency:
-      group: star-atlas-pages
+      group: star-atlas-publish
       cancel-in-progress: false
+    permissions:
+      contents: write
+      pages: write
     steps:
-      - name: Publish tested site
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v5
+        with:
+          name: tested-site
+          path: _site
+      - name: Commit only tested outputs and fast-forward the publishing branch
+        id: release
+        shell: bash
+        run: |
+          git fetch origin main "${GITHUB_REF_NAME}"
+          test "$(git rev-parse "origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          git merge-base --is-ancestor origin/main HEAD
+          mkdir -p dist
+          cp _site/dist/StarAtlas.html dist/StarAtlas.html
+          cp _site/sw.js sw.js
+          git add -f -- dist/StarAtlas.html sw.js
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Build tested Star Atlas download and offline cache'
+          fi
+          target=$(git rev-parse HEAD)
+          echo "revision=$target" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_NAME" == star-atlas-ci ]]; then
+            # Changes to workflow permissions require separate review and promotion.
+            if ! git diff --quiet origin/main HEAD -- .github/workflows; then
+              git push origin HEAD:refs/heads/star-atlas-ci
+              echo "::notice::Workflow changed. Review the tested branch before advancing main."
+              exit 0
+            fi
+            git push --atomic origin HEAD:refs/heads/star-atlas-ci HEAD:refs/heads/main
+          elif [[ "$target" != "$GITHUB_SHA" ]]; then
+            git push origin HEAD:refs/heads/main
+          else
+            # A normal push to main already started the built-in Pages deployment.
+            exit 0
+          fi
+          echo 'rebuild=true' >> "$GITHUB_OUTPUT"
+      - name: Request a branch-based Pages build for the bot commit
+        if: steps.release.outputs.rebuild == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -263,11 +263,15 @@ The original Star Atlas code and accompanying documentation are licensed under t
 
 ### GitHub Actions 自动发布
 
-`Star Atlas Pages` 在 main 和 star-atlas-ci 分支推送、向 main 发起拉取请求或手动运行时执行构建和全部测试。只有 main 上的推送和手动运行可发布。发布前在 Settings → Pages → Build and deployment → Source 选择 GitHub Actions。测试失败时不执行部署。修复后重新提交，或从 Actions 页面在 main 重新运行。需要回退时用 git revert 提交回退并重新通过测试。
+常规更新只提交源码到 `star-atlas-ci`。保持 GitHub Pages 来源为 `main` 根目录。在 Actions 中检查 **Star Atlas Pages** 和 **pages build and deployment** 两次运行。
 
-构建需要 Python 3.10+ 和 Node.js 22+。下载版仅在构建时生成，不再把生成的 HTML 提交到仓库。`sw.js` 的文件清单及逻辑仍需提交。完成下方检查后，在干净工作区运行 `python3 build.py --pages` 将缓存清单、服务工作线程、公开星历包和许可文件复制到新的 `_site/`。可用 `python3 -m http.server --directory _site` 本地预览。再次打包前请先移走旧的 `_site/`。
+1. 先同步最新 main。若两个分支有分歧，先合并他人的变更再提交，禁止强制推送。请勿直接把未测试的改动推到 main，GitHub 的分支发布会立即读取 main。
+2. 工作流重建离线 HTML 和缓存版本，运行全部测试并打包站点。拉取请求只构建和测试。发布任务仅复制已验证的下载文件和缓存脚本，普通更新自动快进 main 并请求 Pages 重新构建。旧提交、分支分歧和测试失败都会阻止自动快进。修改工作流时只更新测试分支，需独立复核后再将通过的版本快进到 main。
+3. 如果 main 已更新但 Pages 构建失败，先检查发布日志，按需重新运行失败的部署。需要回退时用 git revert 提交回退并重新测试。请勿提交密钥、个人资料或测试照片。
 
-The Pages workflow builds the standalone download, updates the service worker revision and runs every test before publishing main. Use the [hosted offline HTML](https://clancyzhang.github.io/ChatGPT/dist/StarAtlas.html) or run the build locally. Only the public site is included in the deployment artifact.
+本地构建需要 Python 3.10+ 和 Node.js 22+。执行下方完整检查后，在干净工作区运行 `python3 build.py --pages` 将缓存清单、服务工作线程、公开星历包和许可文件复制到新的 `_site/`。可用 `python3 -m http.server --directory _site` 预览。再次打包前请先移走旧的 `_site/`。
+
+Push source changes to **star-atlas-ci**. Actions builds the download, runs all tests and fast-forwards main with the tested files. Keep Pages on main at the repository root. Workflow changes need separate review. Pull requests only run validation. Check both Actions and Pages before treating an update as live.
 
 ### 完整检查
 
