@@ -5,8 +5,31 @@ from collections import Counter
 import json
 import re
 import sys
+import shutil
+
+def assemble_pages():
+    # Use the same public files as the offline cache plus the live feed and license.
+    worker = (root / 'sw.js').read_text(encoding='utf-8')
+    site = root / '_site'
+    site.mkdir()
+    assets = cache_files(worker) + ['sw.js', 'sky-feed.json', 'LICENSE']
+    for name in assets:
+        src = root / name
+        if not src.resolve().is_relative_to(root) or src.is_symlink() or '..' in Path(name).parts or Path(name).is_absolute():
+            raise ValueError(name)
+        dst = site / name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst)
+    print('Public files:', len(assets))
+
+def cache_files(worker):
+    return re.findall(r"'([^']+)'", worker.split('const FILES = [')[1].split('];')[0])
+
 
 root = Path(__file__).resolve().parent
+if sys.argv[1:] == ['--pages']:
+    assemble_pages()
+    sys.exit(0)
 html = (root / 'index.html').read_text(encoding='utf-8')
 # Installation controls and the worker registration belong only to the hosted app.
 html = re.sub(r'^[ \t]*<!-- online -->.*?<!-- /online -->\n', '', html, flags=re.S | re.M)
@@ -109,14 +132,15 @@ if destination.resolve() == root / 'dist/StarAtlas.html':
 })();
 </script></body></html>
 """
+destination.parent.mkdir(parents=True, exist_ok=True)
 destination.write_text(html, encoding='utf-8')
 
-# The site deploys prebuilt files from main. Refresh the worker only when
+# Refresh the worker only when
 # building the repository download, not when testing a copy elsewhere.
 if len(sys.argv)>1 and Path(sys.argv[1]).resolve() == root / 'dist/StarAtlas.html':
     sw = root / 'sw.js'
     template = re.sub(r"const REVISION = '[^']+';", "const REVISION = 'dev';", sw.read_text())
-    files = re.findall(r"'([^']+)'", template.split('const FILES = [')[1].split('];')[0])
+    files = cache_files(template)
     digest = hashlib.sha256(template.encode())
     for name in files:
         digest.update(hashlib.sha256((root / name).read_bytes()).digest())

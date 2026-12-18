@@ -119,19 +119,47 @@
     }
     for(const r of obj.journal){
       check(Number.isSafeInteger(r.key)&&typeof r.when==='string'&&typeof r.title==='string'&&typeof r.note==='string');
+      if(r.sourceKey!=null)check(Number.isSafeInteger(r.sourceKey));
       r.photo=photo(r.photo);
     }
     check(obj.favourites.every(id=>['string','number'].includes(typeof id)));
     return obj;
   }
+  // Timestamps are local keys, not unique IDs across devices. Keep the original
+  // timestamp for comparisons after renumbering, including future re-exports.
+  async function sameLog(a,b){
+    const fields=r=>JSON.stringify(Object.keys(r).sort()
+      .filter(k=>k!=='key'&&k!=='sourceKey'&&k!=='photo'&&r[k]!==undefined)
+      .map(k=>[k,r[k]]));
+    if(fields(a)!==fields(b))return false;
+    const x=a.photo,y=b.photo;
+    if(!x||!y)return !x&&!y;
+    if(x.size!==y.size||x.type!==y.type)return false;
+    const step=256*1024;
+    for(let i=0;i<x.size;i+=step){
+      const left=new Uint8Array(await x.slice(i,i+step).arrayBuffer());
+      const right=new Uint8Array(await y.slice(i,i+step).arrayBuffer());
+      for(let j=0;j<left.length;j++)if(left[j]!==right[j])return false;
+    }
+    return true;
+  }
   async function merge(o){
-    const existing=await logs(),ids=new Set(existing.map(r=>r.key));
+    const existing=await logs(),groups=new Map(),used=new Set();
+    function index(r){
+      const source=r.sourceKey??r.key;
+      if(!groups.has(source))groups.set(source,[]);
+      groups.get(source).push(r);used.add(r.key);
+    }
+    existing.forEach(index);
     const profiles=await profileRecords23('getAll');
     let added=0;
-    for(const r of o.journal){
-      if(ids.has(r.key))continue;
-      ids.add(r.key);
-      await Album.access('log','add',r,r.key);added++;
+    nextLog:for(const r of o.journal){
+      const sourceKey=r.sourceKey??r.key;
+      for(const old of groups.get(sourceKey)||[])if(await sameLog(old,r))continue nextLog;
+      let key=r.key;
+      while(used.has(key)){key++;check(Number.isSafeInteger(key))}
+      const entry={...r,sourceKey,key};
+      entry.key=await Album.insertLog(entry);index(entry);added++;
     }
     for(const p of o.profiles){
       // IndexedDB auto-increments local IDs. Compare actual content across devices.
@@ -147,7 +175,7 @@
       }
       const item={...p};delete item.id;await profileRecords23('add',item);profiles.push(p);added++;
     }
-    for(const id of o.favourites)if(!Inspector.has(id)&&Inspector.resolve(id))Inspector.toggle(id);
+    Inspector.mergeSaved(o.favourites);
     for(const k of keys)if(o.settings[k]!=null){
       if(k==='sites'&&Array.isArray(o.settings[k])){
         const rows=W23.sites();
@@ -187,7 +215,7 @@
           let blob=file;
           if(cloud){const res=await fetch(u,opts);check(res.ok);blob=await res.blob()}
           const o=await decode(blob,pass);if(!live())return;
-          if(!confirm(L('合并至本机？保留已有记录及设置。','Merge locally, keeping existing records and settings?')+'\n'+L('日志 / 档案 / 收藏 ','Logs / profiles / saved ')+[o.journal.length,o.profiles.length,o.favourites.length].join(' / ')))return say('');
+          if(!confirm(L('合并至本机？保留已有记录及设置。同编号日志内容或照片不同则两条都保留。','Merge locally? Keep existing data and settings. If notes or photos differ, both logs are kept.')+'\n'+L('日志 / 档案 / 收藏 ','Logs / profiles / saved ')+[o.journal.length,o.profiles.length,o.favourites.length].join(' / ')))return say('');
           writing=true;const count=await merge(o);say(L('已合并。新增日志和档案 ','Merged. New logs and profiles ')+count);
         }
       }catch{say(writing?L('写入中断，部分记录可能已合并。','Interrupted. Some records may have merged.'):L('操作未完成，请核对密码、文件、容量或存储服务。','Check password, file, storage or network.'))}

@@ -1,0 +1,57 @@
+name: Star Atlas Pages
+on:
+  push:
+    branches: [main, star-atlas-ci]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Build offline HTML and update the cache revision
+        run: python3 build.py dist/StarAtlas.html
+      - name: Run all Star Atlas tests
+        shell: bash
+        run: |
+          for test in test*.cjs; do
+            echo "::group::$test"
+            node "$test"
+            echo "::endgroup::"
+          done
+      - name: Assemble the public site
+        run: python3 build.py --pages
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: star-atlas-pages
+      cancel-in-progress: false
+    steps:
+      - name: Publish tested site
+        id: deployment
+        uses: actions/deploy-pages@v4

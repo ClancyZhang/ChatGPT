@@ -21,6 +21,18 @@ const Inspector=(()=>{
     }
   }
   restore();
+  // Persist before changing the in-memory set. Import can then be retried after a quota error.
+  function mergeSaved(ids){
+    const combined=new Set(liked);
+    for(const id of ids){
+      const o=resolve(id);
+      if(o)combined.add(o.id);
+    }
+    if(!ids.length)return;
+    localStorage.setItem(storeKey,JSON.stringify([...combined]));
+    for(const id of combined)liked.add(id);
+    if(selected!=null&&liked.has(selected))quick(resolve(selected));
+  }
   function toggle(id){
     const o=resolve(id);if(!o)return false;
     if(liked.has(o.id))liked.delete(o.id);else liked.add(o.id);
@@ -207,5 +219,5 @@ const Inspector=(()=>{
     item={id,name:id==='Earth'?tr('地球','Earth'):tr(bodies[id][0],id),color:id==='Earth'?'#76abff':bodies[id][1]};
     open(true);dialog.addEventListener('close',()=>{item=prev},{once:true});
   }
-  return {globe,show,filter,entries,resolve,toggle,quick,has:id=>liked.has(id),photo(info){data=info}};
+  return {globe,show,filter,entries,resolve,toggle,quick,mergeSaved,has:id=>liked.has(id),photo(info){data=info}};
 })();

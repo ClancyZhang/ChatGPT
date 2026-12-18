@@ -38,9 +38,19 @@
     if(!r.ok)throw Error();return json?r.json():r.text();
   };
   const jump=(o,t)=>W23.jump(o.vector?o:mapObject(o.id),t);
+  function nightTime(ms,noon){
+    const t=local(ms);
+    return (t.slice(0,10)===local(noon).slice(0,10)?'':L('次日 ','+1d '))+t.slice(11);
+  }
+  function nightSpan(slot,noon){
+    const a=nightTime(slot.start,noon);
+    if(slot.start===slot.end)return a+L(' · 仅一个采样点',' · single sample');
+    return a+' – '+nightTime(slot.end,noon)+' · '+Math.round((slot.end-slot.start)/min)+L(' 分钟',' min');
+  }
+  W23.nightSpan=nightSpan;
   hooks.week=live=>{
     const all=[...new Map([mapObject(selected),...Inspector.entries(),...guideObjects(),...Cosmos.objects].filter(o=>o&&o.id!=='Sun').map(o=>[o.id,o])).values()];
-    root.innerHTML=note(esc(cityName(site))+' · '+zoneName()+' · '+L('从星图所在夜晚起，按天气、月光、地景与手填光害估分。无预报时不扣天气分。','Seven chart nights. Moon, skyline and skyglow included. Missing forecasts carry no weather penalty.'))+
+    root.innerHTML=note(esc(cityName(site))+' · '+zoneName()+' · '+L('从星图所在夜晚起，按天气、月光、地景与手填光害估分。每 10 分钟采样。无预报时不扣天气分。','Seven chart nights. Moon, skyline and skyglow included. Ten-minute samples. Missing forecasts carry no weather penalty.'))+
       sel('weekPick',L('选择观测对象','Target'),all.map(o=>o.name))+
       btn('weather23',L('更新天气 · 发送约 0.1° 坐标','Forecast · send ~0.1° coordinates'))+link('https://open-meteo.com/','Open-Meteo')+'<div id="weekList"></div>';
     function paint(){
@@ -51,7 +61,7 @@
         if(local(t+dayMs).slice(0,4)>'2100')break;
         const points=Events.path(o,t).filter(p=>!follow||p.time>=Date.now()),s=windowFor(o,points,10,-12),p=s?.peak,w=p?.wx;
         rows.push({p,html:card(local(t).slice(0,10)+(p?' · '+p.quality.slice(0,-3):''),p?
-          '<meter style="width:100%" max="100" value="'+p.n+'"></meter>'+note(local(s.start).slice(11)+' – '+local(s.end).slice(11)+' · '+compass(p.az)+' '+p.alt.toFixed(0)+'° · '+L('月光指数 ','Moon index ')+Math.round(p.glow*100))+
+          '<meter style="width:100%" max="100" value="'+p.n+'"></meter>'+note(nightSpan(s,t)+' · '+L('推荐时刻方位 ','Best direction ')+compass(p.az)+' '+p.alt.toFixed(0)+'° · '+L('月光指数 ','Moon index ')+Math.round(p.glow*100))+
           (w?note(L('云 / 雨 / 湿度 / 风速 ','Cloud / rain / RH / wind ')+[w.cloud+'%',w.rain+'%',(w.humidity??'—')+'%',(w.wind??'—')+' km/h'].join(' · ')):'')+btn('night'+i,L('预览 ','Preview ')+local(p.time).replace('T',' ')):note(L('没有满足仰角、遮挡或天气条件的时段。','No eligible window.')))});
       }
       $('weekList').innerHTML=rows.map(r=>r.html).join('');

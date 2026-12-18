@@ -171,6 +171,16 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   close(run("Passages.comet(cometSamples[0],Date.parse('2026-12-17T00:00Z')).ra"),337.33971);
   assert.equal(run('Passages.comet(cometSamples[0],0)'),undefined);
   assert.equal(run('Outlook.parse({time:[0],cloud_cover:[null],precipitation_probability:[50]}).size'),0);
+  assert.ok(run("matchingObjects('m42',true).some(o=>o.id==='M42')"));
+  assert.equal(run("matchingObjects('m4 extra',true).length"),0);
+  assert.equal(run("Outlook.parse({time:[0],cloud_cover:[44],precipitation_probability:[10],relative_humidity_2m:['bad'],wind_speed_10m:[-1]}).get(0).wind"),undefined);
+  assert.equal(run("Outlook.parse({time:[0],cloud_cover:[44],precipitation_probability:[10],relative_humidity_2m:['bad']}).get(0).humidity"),undefined);
+  assert.ok(run(`(()=>{const saved=zone;try{
+    zone=5.75;
+    const noon=fromLocal('2026-12-18T12:00'),span=W23.nightSpan({start:noon+11*hr,end:noon+13*hr},noon);
+    if(zoneName()!=='UTC+5:45'||!span.includes('120')||!/次日|[+]1d/.test(span))return false;
+    zone=-3.5;return zoneName()==='UTC-3:30';
+  }finally{zone=saved}})()`));
   const sampleTime=Date.parse('2026-12-17T04:00Z');
   ctx.slots=run('Outlook.sample('+sampleTime+',obs)');
   assert.ok(run('Outlook.rank(slots,1,null,0).length===3'));

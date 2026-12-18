@@ -3,11 +3,18 @@ A repository specifically for testing GPT
 
 ## 星野 · Star Atlas
 
-[打开星野 / Open Star Atlas](https://clancyzhang.github.io/ChatGPT/) · [下载单文件版 / Download standalone HTML](https://github.com/ClancyZhang/ChatGPT/raw/refs/heads/main/dist/StarAtlas.html)
+[打开星野 / Open Star Atlas](https://clancyzhang.github.io/ChatGPT/) · [下载单文件版 / Download standalone HTML](https://clancyzhang.github.io/ChatGPT/dist/StarAtlas.html)
 
 默认中文。点击页顶 **EN** 切换至英文，点击 **中文** 切回。浏览器允许本地存储时会记住选择。两种界面均可搜索中文星名、英文星名和 HIP 编号，例如“北极星”、Polaris 或 HIP 11767。
 
 ### 星野 2.3
+
+**观测日志与时段更新 · 2026-12-18**
+
+- 在「星册 → 观测日志」点「回看当时星空」，恢复记录的时间、坐标和 UTC 偏移，进入预览。已识别的天体会启动锁定推演。地点不同时会先确认，未保存的地景可能丢失。点「现在」恢复实时，观测地点仍为回看地点。旧日志缺少时间或坐标时仍可阅读，不推测其地点。回看重新计算星图，不复原天气或当时的镜头画面。
+- 切换星册标签时保留器材、心得和附件，放弃未保存日志前会询问。草稿只在当前弹窗内保留，请在刷新或退出应用前保存。手填的唯一准确匹配名称或编号（例如 M42）可关联目标。加密备份合并时，同编号日志只在内容和照片一致时去重，差异记录会分别保存。遇到存储空间不足时，释放空间后可重新导入。
+- 「全部功能 → 七夜观测」标记次日和起止采样点之间的分钟数，单点机会单独说明。非整点时区用小时和分钟显示，例如 UTC+5:45。湿度或风速异常时忽略对应字段。
+- **Journal → Log → Replay sky** opens the recorded time and location and tracks a recognized target. Confirm a site change first. Older entries without coordinates or timestamps remain readable. Switching journal tabs retains draft gear and notes until the dialog closes. Transfers preserve distinct entries and photos sharing a timestamp. **All tools → 7 nights** shows next-day times and sampled durations.
 
 在首页打开「全部功能」，也可以在列表下方勾选最多 5 个快捷入口。选中天体后点「锁定推演」，再用时间条查看升落。锁定会退出手机朝向跟随并保持倍率。目标落到地平线下时显示负高度，地图停在对应方位的地平线。
 
@@ -41,7 +48,7 @@ A repository specifically for testing GPT
 ### 星野 2.1 · 从选星到观测
 
 - 星图选中目标即可收藏或记日志。图鉴、今日、全局搜索与观测单共用本机收藏。首次读取合并旧收藏并按天体编号去重，首次修改成功后使用新清单。不会跨浏览器、网页版和 APK 同步。
-- **天象 → 观测单** 从星图时刻起每 10 分钟采样，按最低仰角、太阳高度与八方地景筛选未来 24 小时。展示含最高合格采样点的一段连续时段，并按推荐时刻排序。未扣除月光、云层与光污染。点目标预览，点「轨迹」可在高度曲线或滑块上选时间。实景寻星使用实时位置，关闭后恢复先前手动设置的时间。
+- **天象 → 观测单** 从星图时刻起每 10 分钟采样，按最低仰角、太阳高度与八方地景筛选未来 24 小时。展示含综合评分最高的合格采样点的一段连续时段，并按推荐时刻排序。未扣除月光、云层与光污染。点目标预览，点「轨迹」可在高度曲线或滑块上选时间。实景寻星使用实时位置，关闭后恢复先前手动设置的时间。
 - **天象 → 日历** 支持筛选类型、单条或整组导出。可选提前 15 分钟、1 小时、3 小时或关闭提醒。观测单单独导出，提前 15 分钟提醒。请将 .ics 文件导入系统日历并确认提醒权限，应用不在后台推送。
 - **东方文化 → 堪舆** 分析住宅后比较两扇窗。点「展开逐月对比」计算每月 21 日，点日期展开直射时段。可导出不含住宅坐标的 TXT 报告。计算使用当地时差、窗向和遮挡角，不能用来判断室内亮度或预测运势。
 
@@ -228,7 +235,7 @@ Pinch the map to zoom, drag when zoomed in and tap the crosshair to reset. Red l
 
 - `node test-finder.cjs` 使用模拟传感器与相机验证跟随朝向、横竖屏、方位校准、目标导航、权限回退及关闭相机。
 - `node test-pwa.cjs` 离线测试应用清单、图标、缓存、子路径及更新失败回退。
-- 修改静态文件后运行 `python3 build.py dist/StarAtlas.html`，一起提交生成的 HTML 和 `sw.js`。构建脚本根据应用文件和 worker 内容更新缓存版本。新增离线依赖时还需更新 `sw.js` 的 FILES。
+- 修改静态文件后运行 `python3 build.py dist/StarAtlas.html`，提交源码即可。下载版由 GitHub Actions 生成，缓存版本在发布目录中同步更新。构建脚本根据应用文件和 worker 内容更新缓存版本。新增离线依赖时还需更新 `sw.js` 的 FILES。
 
 ### 开源许可 / License
 
@@ -253,6 +260,14 @@ The original Star Atlas code and accompanying documentation are licensed under t
 - 太阳与行星影像来自 NASA 及各任务团队，部分经 Wikimedia Commons 提供。满月照片 [FullMoon2010](https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg) 由 Gregory H. Revera 拍摄，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 许可原样展示。
 - 北极星和天狼星采用 [ESA/Hubble](https://esahubble.org/images/) 的观测影像，参宿四采用 [ESO/M. Montargès et al.](https://www.eso.org/public/images/eso2003b/) 的 VLT/SPHERE 影像。具体作者与资料页见图注。
 - [CDS HiPS2FITS](https://alasky.cds.unistra.fr/hips-image-services/hips2fits) 按需提取 [DSS2 彩色巡天图](https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fcolor&fmt=html&get=record)。原始资料来自 Palomar 的 Oschin Schmidt 和 UK Schmidt 望远镜。STScI 在 NASA 资助 NAG W-2166 下将底片数字化，CDS（CNRS/Université de Strasbourg）完成彩色合成与 HiPS 处理。
+
+### GitHub Actions 自动发布
+
+`Star Atlas Pages` 在 main 和 star-atlas-ci 分支推送、向 main 发起拉取请求或手动运行时执行构建和全部测试。只有 main 上的推送和手动运行可发布。发布前在 Settings → Pages → Build and deployment → Source 选择 GitHub Actions。测试失败时不执行部署。修复后重新提交，或从 Actions 页面在 main 重新运行。需要回退时用 git revert 提交回退并重新通过测试。
+
+构建需要 Python 3.10+ 和 Node.js 22+。下载版仅在构建时生成，不再把生成的 HTML 提交到仓库。`sw.js` 的文件清单及逻辑仍需提交。完成下方检查后，在干净工作区运行 `python3 build.py --pages` 将缓存清单、服务工作线程、公开星历包和许可文件复制到新的 `_site/`。可用 `python3 -m http.server --directory _site` 本地预览。再次打包前请先移走旧的 `_site/`。
+
+The Pages workflow builds the standalone download, updates the service worker revision and runs every test before publishing main. Use the [hosted offline HTML](https://clancyzhang.github.io/ChatGPT/dist/StarAtlas.html) or run the build locally. Only the public site is included in the deployment artifact.
 
 ### 完整检查
 

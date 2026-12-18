@@ -65,7 +65,10 @@ const Outlook=(()=>{
     if(!Array.isArray(hourly?.time))return map;
     hourly.time.forEach((t,i)=>{
       const cloud=hourly.cloud_cover?.[i],rain=hourly.precipitation_probability?.[i];
-      if(Number.isInteger(t)&&percent(cloud)&&percent(rain))map.set(t*1000,{cloud,rain,humidity:hourly.relative_humidity_2m?.[i],wind:hourly.wind_speed_10m?.[i]});
+      if(!Number.isSafeInteger(t)||!percent(cloud)||!percent(rain))return;
+      const humidity=hourly.relative_humidity_2m?.[i],wind=hourly.wind_speed_10m?.[i];
+      map.set(t*1000,{cloud,rain,humidity:percent(humidity)?humidity:undefined,
+        wind:Number.isFinite(wind)&&wind>=0?wind:undefined});
     });
     return map;
   }

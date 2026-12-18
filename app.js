@@ -25,8 +25,11 @@ function icon(name){
 }
 document.querySelectorAll('dialog').forEach(d=>{
   d.insertAdjacentHTML('beforeend','<button class="close" data-icon="close" aria-label="关闭" data-aria-en="Close"></button>');
-  d.querySelector('.close').onclick=()=>d.close();
-  d.onclick=e=>{if(e.target===d&&e.target.getBoundingClientRect().width<Math.abs(e.clientX-d.offsetLeft))d.close()};
+  const allowClose=()=>d.id!=='album'||Album.canLeave();
+  const close=()=>{if(allowClose())d.close()};
+  d.querySelector('.close').onclick=close;
+  d.addEventListener('cancel',e=>{if(!allowClose())e.preventDefault()});
+  d.onclick=e=>{if(e.target===d&&e.target.getBoundingClientRect().width<Math.abs(e.clientX-d.offsetLeft))close()};
 });
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const cities={
@@ -44,7 +47,10 @@ let obs=new A.Observer(lat,lon,0),instant=Date.now(),follow=true,timer=null,tab=
 const local=(ms=instant)=>new Date(ms+zone*hr).toISOString().slice(0,16);
 const fromLocal=str=>Date.parse(str+'Z')-zone*hr;
 const day=()=>local().slice(0,10);
-const zoneName=()=>'UTC'+(zone>=0?'+':'')+zone;
+const zoneName=()=>{
+  const minutes=Math.round(Math.abs(zone)*60);
+  return 'UTC'+(zone<0?'-':'+')+Math.floor(minutes/60)+(minutes%60?':'+String(minutes%60).padStart(2,'0'):'');
+};
 function setDate(ms,live=false){
   const year=new Date(ms+zone*hr).getUTCFullYear();
   if(year<1000||year>2100||!Number.isFinite(ms)){stopPlayback();return}
@@ -319,12 +325,12 @@ $('geo').onclick=()=>{
   },fail,{timeout:10000});
 };
 const normalizeName=name=>String(name).trim().toLowerCase().replace(/\s+/g,'');
-function matchingObjects(query){
+function matchingObjects(query,exactOnly=false){
   const q=normalizeName(query);
   const objects=[...sky.planets,...catalog,...Cosmos.objects];
   const hip=/^(?:hip)?(\d+)$/.exec(q);
   if(hip){const extra=Depth.get(+hip[1]);if(extra)objects.push(extra)}
-  if(!q)return objects.filter(o=>!o.vector||o.kind||names[o.id]);
+  if(!q)return exactOnly?[]:objects.filter(o=>!o.vector||o.kind||names[o.id]);
   const exact=[],partial=[];
   for(const o of objects){
     const aliases=o.kind?[o.id,...o.aliases]:o.vector?['hip'+o.id,String(o.id),names[o.id],starsEn[o.id],traditionalNames[o.id],...starCodes(o.id)]:[o.id,bodies[o.id][0]];
@@ -332,7 +338,7 @@ function matchingObjects(query){
     if(keys.includes(q))exact.push(o);
     else if(keys.some(key=>key.includes(q)))partial.push(o);
   }
-  return [...exact,...partial];
+  return exactOnly?exact:[...exact,...partial];
 }
 function search(){
   rows($('results'),matchingObjects($('query').value).slice(0,60));

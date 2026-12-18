@@ -75,7 +75,7 @@ const Album=(()=>{
     },'image/png');
   };
   $('postMap').onclick=()=>{
-    if(!preview())return;
+    if(!preview()||!canLeave())return;
     const t=$('postTime').value,coords=['postLat','postLon','postZone'].map(id=>+$(id).value);
     $('album').close();$('skyHome').click();setPlace('自定义',coords);change(fromLocal(t));skyTools.travel(true);
   };
@@ -93,8 +93,47 @@ const Album=(()=>{
     return new Promise((resolve,reject)=>{
       const tx=d.transaction(store,method.startsWith('get')?'readonly':'readwrite');
       const req=tx.objectStore(store)[method](...args);
-      tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
+      tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(req.error||tx.error);
     });
+  }
+  let initialTitle='',writing=false;
+  function canLeave(){
+    if(writing){say(tr('正在保存日志，请稍候。','Saving the log. Please wait.'));return false}
+    if(!$('logText').value&&!$('logPhoto').value&&!$('logGear').value&&
+       ($('logTarget').value||'')===initialTitle)return true;
+    return confirm(tr('放弃未保存的观测日志和附件？','Discard the unsaved observation and attachment?'));
+  }
+  // Use add so a clock collision never replaces a previous log.
+  async function insertLog(record){
+    let key=record.key;
+    for(;;){
+      try{await access('log','add',{...record,key},key);return key}
+      catch(err){
+        if(err?.name!=='ConstraintError'||!Number.isSafeInteger(key+1))throw err;
+        key++;
+      }
+    }
+  }
+  function canReplay(r){
+    const year=new Date(r.time+r.zone*hr).getUTCFullYear();
+    return [r.time,r.lat,r.lon,r.zone].every(Number.isFinite)&&Math.abs(r.lat)<=90&&Math.abs(r.lon)<=180&&
+      r.zone>=-12&&r.zone<=14&&year>=1000&&year<=2100;
+  }
+  function replay(r){
+    const move=r.lat!==lat||r.lon!==lon||r.zone!==zone;
+    if(move&&!confirm(tr('切换到记录的观测地点和时区？当前未保存的地景将丢失。','Switch to the logged location and UTC offset? Unsaved skyline edits will be lost.')))return;
+    if(!canLeave())return;
+    $('album').close();followSky.stop();skyTools.travel(false);
+    if(move){
+      const coords=[r.lat,r.lon,r.zone],city=Object.keys(cities).find(k=>cities[k].every((v,i)=>v===coords[i]));
+      setPlace(city||'自定义',coords);
+    }
+    change(r.time);
+    const target=r.id!=null&&Inspector.resolve(r.id);
+    select(target||null);
+    if(target)$('followTime').click();
+    else{ $('reset').click();skyTools.travel(true) }
+    $('field').scrollIntoView({block:'center'});
   }
   const fail=()=>say(tr('本机存储不可用或空间不足。','Device storage unavailable or full.'));
   const release=()=>{for(const url of photos)URL.revokeObjectURL(url);photos=[]};
@@ -111,6 +150,10 @@ const Album=(()=>{
       if(entry.photo){
         const img=document.createElement('img');img.loading='lazy';img.src=URL.createObjectURL(entry.photo);photos.push(img.src);box.append(img);
       }
+      if(canReplay(entry)){
+        const view=document.createElement('button');
+        view.textContent=tr('回看当时星空','Replay sky');view.onclick=()=>replay(entry);box.append(view);
+      }
       const remove=document.createElement('button');remove.textContent=tr('删除记录','Delete');
       remove.onclick=async()=>{
         if(confirm(tr('删除本条观测记录和附件？','Delete this observation and attachment?'))){
@@ -124,14 +167,21 @@ const Album=(()=>{
     const title=$('logTarget').value.trim(),note=$('logText').value.trim(),photo=$('logPhoto').files[0];
     if(!title&&!note)return say(tr('请填写目标或记录','Add a target or notes.'));
     if(photo&&(!/^image\/(jpeg|png|webp|heic|avif)$/i.test(photo.type)||photo.size>15*1024*1024))return say(tr('请选用 15 MB 以内的照片','Choose a supported photo up to 15 MB.'));
-    $('writeLog').disabled=true;
+    if(writing)return;
+    writing=true;
+    const fields=['writeLog','logTarget','logGear','logText','logPhoto'].map(id=>$(id));
+    fields.forEach(el=>el.disabled=true);
     try{
-      const key=Date.now(),target=mapObject(selected);
-      const id=target?.name===title?target.id:matchingObjects(title).find(o=>o.id===title)?.id;
-      const meta=photo?await window.W23?.exif(photo):null;
-      await access('log','put',{title,note,photo,when:$('logWhen').textContent,key,id,meta,time:instant,site,zone,lat,lon,gear:$('logGear').value.slice(0,150)},key);
-      $('logText').value=$('logPhoto').value='';say(tr('已保存至本机','Saved locally'));await list();
-    }catch{fail()}finally{$('writeLog').disabled=false}
+      const target=mapObject(selected),matches=matchingObjects(title,true);
+      const id=target?.name===title?target.id:matches.length===1?matches[0].id:undefined;
+      const record={title,note,photo,when:$('logWhen').textContent,key:Date.now(),id,time:instant,site,zone,lat,lon,gear:$('logGear').value.slice(0,150)};
+      record.meta=photo?await window.W23?.exif(photo):null;
+      await insertLog(record);
+      initialTitle=$('logTarget').value;
+      $('logGear').value=$('logText').value=$('logPhoto').value='';
+      say(tr('已保存至本机','Saved locally'));
+      await list().catch(()=>say(tr('已保存，列表刷新失败。请重开日志。','Saved. Reopen the log to refresh the list.')));
+    }catch{fail()}finally{writing=false;fields.forEach(el=>el.disabled=false)}
   };
   $('dumpLog').onclick=async()=>{
     try{
@@ -230,9 +280,8 @@ const Album=(()=>{
       $(name+'Pane').hidden=name!==key;$(name+'Tab').setAttribute('aria-pressed',String(name===key));
     }
     if(key==='journal'){
-      $('logGear').value='';
       $('logWhen').textContent=local().replace('T',' ')+' · '+zoneName()+' · '+cityName(site)+(follow?'':tr(' · 预览时间',' · Preview time'));
-      if(!$('logTarget').value)$('logTarget').value=mapObject(selected)?.name||'';
+      if(!initialTitle&&!$('logTarget').value)initialTitle=$('logTarget').value=mapObject(selected)?.name||'';
       list().catch(fail);
     }
     if(key==='offline')offline().catch(fail);
@@ -249,11 +298,12 @@ const Album=(()=>{
     $('postBirth').disabled=!window.currentBirth();preview();
   };
   $('album').addEventListener('close',()=>{
-    $('logGear').value='';$('birthContext').replaceChildren();$('birthContext').hidden=true;
+    if($('album').open)return;
+    initialTitle=$('logGear').value='';$('birthContext').replaceChildren();$('birthContext').hidden=true;
     stopPack();session++;release();$('postTitle').value=$('postTime').value='';$('logTarget').value=$('logText').value=$('logPhoto').value='';
     $('logs').replaceChildren();canvas.getContext('2d').clearRect(0,0,1080,1440);
   });
-  return {preview,access};
+  return {preview,access,canLeave,insertLog};
 })();
 
 // Telescope field and tripod planning. Alpaca slews require live sky, remote checks and separate confirmation.
@@ -294,7 +344,7 @@ const Gear=(()=>{
     const best=windows.sort((a,b)=>b.alt-a.alt)[0];
     const fov=side=>(2*Math.atan(side/(2*l))/rad).toFixed(1)+'°';
     $('coreJump').disabled=!best;
-    $('coreJump').onclick=()=>{if(best){$('album').close();change(best.time);select(mapObject('Sgr A*'));$('field').scrollIntoView({block:'center'})}};
+    $('coreJump').onclick=()=>{if(best&&Album.canLeave()){$('album').close();change(best.time);select(mapObject('Sgr A*'));$('field').scrollIntoView({block:'center'})}};
     $('photoPlan').textContent=tr('构图视角 ','Framing ')+fov(w)+' × '+fov(h)+' · '+tr('固定三脚架试拍上限约 ','Tripod trial exposure ≈ ')+(400/(l*k)).toFixed(1)+
       tr(' 秒（400 法则，仅作起点）。未来 24 小时银心最高暗夜采样',' s (400 rule, starting point only). Galactic center in astronomical darkness, next 24 h')+
       ' · '+(best?local(best.time).replace('T',' ')+' · '+compass(best.az)+' '+best.alt.toFixed(0)+'°':tr('无合适时段','No suitable window'));
