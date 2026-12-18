@@ -37,6 +37,17 @@ const self={registration:{scope},clients:{async claim(){}},addEventListener:(key
 const env=vm.createContext({self,URL,Request,caches,fetch(){throw Error('Simulated network unavailable')}});
 const source=String(read('sw.js'));
 vm.runInContext(source,env);
+// A new HTML download must never share the previous worker cache key.
+const {createHash}=require('node:crypto');
+const workerFiles=vm.runInContext('FILES',env);
+assert.equal(new Set(workerFiles).size,workerFiles.length,'Duplicate offline asset');
+assert.ok(workerFiles.includes('dist/StarAtlas.html'));
+const template=source.replace(/const REVISION = '[^']+';/,"const REVISION = 'dev';");
+const digest=createHash('sha256').update(template);
+for(const file of workerFiles)digest.update(createHash('sha256').update(read(file)).digest());
+assert.equal(vm.runInContext('REVISION',env),digest.digest('hex').slice(0,16),
+  'Stale cache revision. Run python3 build.py dist/StarAtlas.html');
+
 function run(type,data={}){
   let task;
   const capture=p=>task=p;

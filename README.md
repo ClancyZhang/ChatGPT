@@ -234,7 +234,7 @@ Pinch the map to zoom, drag when zoomed in and tap the crosshair to reset. Red l
 - `python3 build.py` 使用 Python 3 标准库生成单文件离线版 `StarAtlas.html`。修改源码后，运行 `python3 build.py dist/StarAtlas.html` 同步更新下载版本。
 
 - `node test-finder.cjs` 使用模拟传感器与相机验证跟随朝向、横竖屏、方位校准、目标导航、权限回退及关闭相机。
-- `node test-pwa.cjs` 离线测试应用清单、图标、缓存、子路径及更新失败回退。
+- `node test-pwa.cjs` 离线测试应用清单、图标、缓存、子路径及更新失败回退。还会重新计算全部离线文件的摘要，检查缓存版本与下载版是否一致。
 - 修改静态文件后运行 `python3 build.py dist/StarAtlas.html`，提交源码即可。下载版由 GitHub Actions 生成，缓存版本在发布目录中同步更新。构建脚本根据应用文件和 worker 内容更新缓存版本。新增离线依赖时还需更新 `sw.js` 的 FILES。
 
 ### 开源许可 / License
