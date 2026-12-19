@@ -4,8 +4,16 @@ const read=file=>fs.readFileSync(__dirname+'/'+file);
 const html=String(read('index.html'));
 const download=String(read('dist/StarAtlas.html'));
 const standalone=require('./standalone.cjs')(download);
+const packed=Buffer.from(download.match(/id="payload">([^<]+)/)[1],'base64');
+assert.equal(packed[9],255,'Standalone gzip header must be platform-neutral');
 const manifest=JSON.parse(read('manifest.webmanifest'));
 const scope='https://example.github.io/ChatGPT/';
+const {spawnSync}=require('node:child_process');
+for(let attempt=0;attempt<2;attempt++){
+  const built=spawnSync('python3',['build.py','--pages'],{cwd:__dirname,encoding:'utf8'});
+  assert.equal(built.status,0,built.stderr||built.stdout);
+}
+assert.deepEqual(read('_site/index.html'),read('index.html'));
 assert.equal(new URL(manifest.start_url,scope).href,scope);
 assert.equal(new URL(manifest.scope,scope).href,scope);
 assert.equal(manifest.display,'standalone');

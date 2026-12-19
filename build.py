@@ -11,6 +11,11 @@ def assemble_pages():
     # Use the same public files as the offline cache plus the live feed and license.
     worker = (root / 'sw.js').read_text(encoding='utf-8')
     site = root / '_site'
+    # Rebuild from a clean directory so local reruns cannot publish stale files.
+    if site.is_symlink() or site.is_file():
+        site.unlink()
+    elif site.exists():
+        shutil.rmtree(site)
     site.mkdir()
     assets = cache_files(worker) + ['sw.js', 'sky-feed.json', 'LICENSE']
     for name in assets:
@@ -106,7 +111,11 @@ if destination.resolve() == root / 'dist/StarAtlas.html':
     # used to restore it. Native builds unpack at build time, before WebView.
     import base64, gzip
     raw = html.encode('utf-8')
-    packed = base64.b64encode(gzip.compress(raw, compresslevel=9, mtime=0)).decode('ascii')
+    compressed = bytearray(gzip.compress(raw, compresslevel=9, mtime=0))
+    # Python/zlib versions disagree on the gzip OS byte. Normalize it so the
+    # same source produces the same download on local, CI and mobile builds.
+    compressed[9] = 255
+    packed = base64.b64encode(compressed).decode('ascii')
     assert gzip.decompress(base64.b64decode(packed)) == raw
     html = """<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
