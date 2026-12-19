@@ -126,6 +126,15 @@ function sprite(canvas,obj){
   if(sat){c.beginPath();c.ellipse(0,0,35,9,0,-.96,Math.PI+.96);c.strokeStyle='#dbc39e';c.lineWidth=5;c.stroke()}
 }
 let zoom=1,panX=0,panY=0,hits=[],selected=null,sky;
+function chartRadius(canvas){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  return Math.max(40,Math.min(w/2-(w<580?35:48),h/2-(w<580?82:42)))*zoom;
+}
+// Any point up to the horizon can reach the centre, even at 1×.
+function limitPan(radius){
+  const distance=Math.hypot(panX,panY);
+  if(distance>radius){panX*=radius/distance;panY*=radius/distance}
+}
 function draw(){
   const canvas=$('sky'),c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight;
   canvas.style.touchAction='none';
@@ -135,17 +144,16 @@ function draw(){
   if(motionPose){motionMap.render(canvas,c,w,h);return}
   const ratio=Math.min(3,window.devicePixelRatio||1),mobile=w<580;
   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
-  const base=Math.max(40,Math.min(w/2-(mobile?35:48),h/2-(mobile?82:42)));
+  const r=chartRadius(canvas);
   const target=typeof trackingTime!=='undefined'&&trackingTime?mapObject(selected):null;
-  const r=base*zoom,margin=target?r:r-base;
   if(target){
     const p=xy({alt:Math.max(0,target.alt),az:target.az},r);
     panX=-p.x;panY=-p.y;
   }
-  panX=Math.min(margin,Math.max(-margin,panX));panY=Math.min(margin,Math.max(-margin,panY));
+  limitPan(r);
   const cx=w/2+panX,cy=h/2+panY+(mobile?6:0);
   c.setTransform(ratio,0,0,ratio,cx*ratio,cy*ratio);
-  canvas.style.cursor=zoom>1?'grab':'crosshair';
+  canvas.style.cursor='';
   hits=[];
   // Faint sky outside the horizon is ornamental and is not selectable.
   let seed=397;

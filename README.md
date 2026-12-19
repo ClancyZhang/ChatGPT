@@ -72,7 +72,7 @@ A repository specifically for testing GPT
 - 在手机浏览器打开上方网址，点顶部的下载图标（安装与离线）。等待「星图与图鉴文字已可离线使用」。如果浏览器支持应用内安装，可直接点「安装星野」。
 - Android Chrome 可使用菜单中的「添加到主屏幕」，iPhone 可从 Safari 的分享菜单添加到主屏幕。首次从主屏幕启动时，建议联网确认缓存状态。浏览器清理站点数据会删除缓存。
 - 同一面板可下载独立的 HTML 文件作为备用。下载版使用浏览器内置的 DecompressionStream 在本地解压，建议使用新版浏览器。旧浏览器可用 python3 build.py 生成未压缩的 StarAtlas.html。星图、计算、图鉴文字和观星时段可离线使用。照片按需联网获取，应用不会主动缓存第三方照片。
-- 星图和寻星视野支持双指及 ＋／− 缩放（1–12 倍），点倍率复位。全天星图放大后可单指拖动。点「红光」切换显示颜色，查看照片原色时请关闭。
+- 星图和寻星视野支持双指及 ＋／− 缩放（1–12 倍），点倍率复位。全天星图在 1× 即可按住鼠标左键平移，用滚轮围绕指针缩放（窗口宽度不超过 830 像素时按住 Ctrl 或切换大图）。触屏在普通 1× 视图下单指滚页，放大或切换大图后单指平移。平移或复位会结束锁定推演，保留目标和预览时间。体感视角仍由设备朝向控制。点「红光」切换显示颜色，查看照片原色时请关闭。
 - 在「月相与日照」旁点「观星推荐」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。时间条只计算日月。推荐每半小时采样，按亮度、高度、月光和手选光污染排序，可手填山体或建筑遮挡。点「联网查天气」或七夜观测中的「更新天气」才将保留一位小数的经纬度发送至 [Open-Meteo](https://open-meteo.com/)，使用云量和降水概率重新排序。免费接口限非商业用途，数据采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，天气失效可离线计算。
 - 选中目标点「星图导航」，跟随中心箭头，点距离退出。「沉浸」隐藏工具栏，保留缩放与退出。「时光机」按所选间隔前进或后退，沿最后方向播放。先打开时光机再点跟随可保留预览时刻。「图层」可开关原创神话图案（西方五个星座和中国四象，随星区投影，仅为意象）以及星系、星云、星团。
 - 「卫星彗星」用 [CelesTrak](https://celestrak.org/NORAD/elements/) 的国际空间站、天宫轨道和 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js)（MIT，许可见文件头）在本地计算。2026-12-17 的内置数据和手动联网刷新均限历元前后 72 小时，联网刷新只发送卫星编号。按 15 秒步长筛选未来 48 小时中高度至少 10°、太阳低于 −6°、圆柱地影外的采样点。结果可能受轨道机动、大气和地影近似影响。
@@ -206,7 +206,9 @@ Overlay labels use computed positions and sensor readings. Compass errors, magne
 
 Open the live site and tap the download icon. Wait for the offline confirmation before going out. Use Install Star Atlas if offered, or Add to Home Screen from Chrome’s menu on Android or Safari’s Share menu on iPhone. Open the installed app online once and check the status there. Keep the HTML download as a backup if the browser clears its storage.
 
-Pinch the map to zoom, drag when zoomed in and tap the crosshair to reset. Red light also tints photographs. Choose **Plan a night** to explore a local noon-to-noon window. Tap any interval to preview its midpoint. The calculation uses the Sun’s center below −18° and lunar rise/set times. It does not forecast clear skies.
+Drag the sky map with the left mouse button even at 1×. Zoom at the pointer with the wheel (at widths up to 830 px, use Ctrl + wheel or switch to the large map). On touchscreens, pinch to zoom and drag with one finger when zoomed in or in large map mode. Tap the scale to reset. Panning or resetting ends time tracking and keeps the selected object and preview time. In motion view, point the device to look around.
+
+Red light also tints photographs. Choose **Plan a night** to explore a local noon-to-noon window. Tap any interval to preview its midpoint. The calculation uses the Sun’s center below −18° and lunar rise/set times. It does not forecast clear skies.
 
 ### 离线使用
 
@@ -216,7 +218,7 @@ Pinch the map to zoom, drag when zoomed in and tap the crosshair to reset. Red l
 
 1. 点击右上角的城市选择地点。北纬和东经填正数。预设城市采用固定 UTC 偏移，跨夏令时需手动调整。换地点会保持同一瞬间，显示当地时间。
 2. 北京白天首次打开时预览当晚 21:00。点击「现在」回到实时。点击日期选择 1000 至 2100 年间的时间，或拖动时间轴。播放时每步推进 5 分钟。
-3. 默认北在上、东在左。外圈是地平线，中心是天顶。点击星点、月相或列表看方位角和高度角。放大后拖动，点准星复位。
+3. 默认北在上、东在左。外圈是地平线，圆心是天顶。点击星点、月相或列表看方位角和高度角。鼠标左键拖动平移，点倍率复位。
 4. 搜索页支持常见中文星名、太阳、月球、七颗地外行星和 HIP 编号。列表提供部分具名亮星，非全部星表。「地平线上」按视星等排序，负高度代表位于地平线下。
 
 星图默认本地计算。天气、周边地形等可选联网操作见各自说明。天体图鉴不向图片提供方发送设备位置、当地时间或自定义观测地点。加载巡天图时仅在请求参数中使用天体的公开星表坐标及图像设置。设备定位由浏览器和操作系统提供。星图本身不模拟真实云层、建筑、大气消光或光污染，观测建议可单独使用联网预报和录入的遮挡。地平坐标使用几何高度，不做折射修正，日出日落采用 Astronomy Engine 的标准升落算法。恒星方向以 J2000 星表为基准，包含地球姿态变化，未逐星计算自行。月相按北向上绘制，月面纹理、银河光带和天体大小为示意。切勿直视太阳或通过普通望远镜看太阳。

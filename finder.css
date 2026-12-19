@@ -137,7 +137,8 @@ body.quiet #field #routeBadge{bottom:max(18px,env(safe-area-inset-bottom))}
 #lookTools button:first-child,#lookTools button:nth-child(3){font-size:22px}
 @media(max-width:420px){.skyQuick button{font-size:12px;padding:3px}.tabs button{font-size:12px}}
 @media(max-height:480px){#lookStage{height:48dvh}}
-#sky{touch-action:none}
+#sky{touch-action:none;cursor:grab;user-select:none}
+#sky:active{cursor:grabbing}
 .zoom button,.finderScale button{font-weight:550;font-size:12px;color:#ecf5ff}
 #reset,#findReset{color:#ffda94;min-width:37px}
 .zoom button .icon,.finderScale button .icon{width:22px;height:22px;stroke-width:2}

@@ -100,9 +100,7 @@ function describe(o){
 }
 let trackingTime=false;
 function centerSky(o){
-  const canvas=$('sky'),w=canvas.clientWidth,h=canvas.clientHeight;
-  const base=Math.max(40,Math.min(w/2-(w<580?35:48),h/2-(w<580?82:42)));
-  const p=xy(o,base*zoom);
+  const p=xy(o,chartRadius($('sky')));
   panX=-p.x;panY=-p.y;
 }
 function select(o,resetView=true){
@@ -151,6 +149,7 @@ function render(){
   sky=skyAt(new Date(instant),obs);Cosmos.update();
   $('city').textContent=cityName(site);
   $('mapTitle').textContent=motionPose?motionMap.title():eastern?tr('中国星图','Chinese sky'):tr('全天星图','Sky map');
+  $('reset').title=tr('点击倍率还原视野','Click the scale to reset the view');
   skyTools?.sync();
   $('time').textContent=local().slice(11);
   $('date').textContent=day().replaceAll('-','.');
@@ -218,23 +217,34 @@ function viewFromGesture(g,scale,x,y){
   const factor=zoom/g.zoom;
   panX=x-(g.x-g.panX)*factor;
   panY=y-(g.y-g.panY)*factor;
+  limitPan(chartRadius($('sky')));
 }
-function zoomBy(factor){
-  viewFromGesture({zoom,panX,panY,x:0,y:0},factor,0,0);draw();
+function zoomBy(factor,x=0,y=0){
+  viewFromGesture({zoom,panX,panY,x,y},factor,x,y);queueDraw();
 }
 $('plus').onclick=()=>zoomBy(1.45);
 $('minus').onclick=()=>zoomBy(1/1.45);
-$('reset').onclick=()=>{zoom=1;panX=panY=0;draw()};
+$('reset').onclick=()=>{
+  if(trackingTime)skyTools.travel(false);
+  pointers.clear();gesture=null;
+  zoom=1;panX=panY=0;draw();
+};
+function chartPoint(clientX,clientY){
+  const rect=$('sky').getBoundingClientRect();
+  return {x:clientX-rect.left-rect.width/2,y:clientY-rect.top-rect.height/2-(rect.width<580?6:0)};
+}
 function centerOfTouches(){
   const [a,b]=pointers.values();
-  const rect=$('sky').getBoundingClientRect();
-  const x=(b?(a.x+b.x)/2:a.x)-rect.left-rect.width/2;
-  const y=(b?(a.y+b.y)/2:a.y)-rect.top-rect.height/2-(rect.width<580?6:0);
-  return {x,y,distance:b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):0};
+  const p=b?chartPoint((a.x+b.x)/2,(a.y+b.y)/2):chartPoint(a.x,a.y);
+  return {...p,distance:b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):0};
 }
 $('sky').onwheel=e=>{
-  if(!e.ctrlKey&&!document.body.classList.contains('big'))return;
-  e.preventDefault();zoomBy(e.deltaY<0?1.2:1/1.2);
+  if(!e.deltaY||(!e.ctrlKey&&window.innerWidth<=830&&!document.body.classList.contains('big')))return;
+  e.preventDefault();
+  if(pointers.size)return;
+  const {x,y}=chartPoint(e.clientX,e.clientY);
+  const delta=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?100:1);
+  zoomBy(Math.pow(1.2,Math.max(-2,Math.min(2,-delta/100))),x,y);
 };
 $('sky').onpointerdown=e=>{
   if(e.button!==0||pointers.size>=2)return;
@@ -254,13 +264,19 @@ $('sky').onpointermove=e=>{
     (motionPose||zoom<=1)&&!document.body.classList.contains('big')){
     window.scrollBy(0,previous.y-e.clientY);return;
   }
-  if(pointers.size===2 || (!motionPose&&zoom>1&&gesture.moved)){
+  if(pointers.size===2 || (!motionPose&&gesture.moved)){
+    if(pointers.size===1&&trackingTime)skyTools.travel(false);
     viewFromGesture(gesture,p.distance?p.distance/gesture.distance:1,p.x,p.y);
+    // Rebase after clamping so reversing direction at the rim responds immediately.
+    if(pointers.size===1)Object.assign(gesture,p,{panX,panY,zoom});
     queueDraw();
   }
 };
 function releasePointer(e){
-  if(!pointers.delete(e.pointerId))return;
+  const last=pointers.get(e.pointerId);
+  if(!last)return;
+  if(e.type==='pointerup'&&(last.x!==e.clientX||last.y!==e.clientY))$('sky').onpointermove(e);
+  pointers.delete(e.pointerId);
   const tap=gesture&&!gesture.moved&&e.type==='pointerup';
   gesture=pointers.size?{...centerOfTouches(),zoom,panX,panY,moved:true,pinched:true}:null;
   if(!tap)return;
