@@ -231,7 +231,58 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   assert.equal(els.routeBadge.hidden,false);
   els.routeBadge.click();els.followHeading.click();els.live.click();flush();
   assert.ok(run('Passages.records.every(o=>!Passages.sat(o,o.epoch+4*86400000))'));
-  assert.ok(run("Passages.passes(Passages.records[0],Date.parse('2026-12-17T13:00Z'),Date.parse('2026-12-19T13:00Z')).every(p=>p.peak.alt>=10)"));
+  {
+    const api=run('Passages'),h=3600000;
+    // Fixed historical fixture keeps this test non-vacuous after orbit refreshes.
+    const old=['25544','ISS','1 25544U 98067A   26351.19178611  .00004312  00000+0  83758-4 0  9995',
+      '2 25544  51.6312 114.3483 0006960 137.4510 222.7020 15.49904956600122'];
+    const orbit=api.tle(old[0],...old.slice(-2));
+    const rows=api.passes(orbit,Date.parse('2026-12-17T13:00Z'),Date.parse('2026-12-19T13:00Z'));
+    assert.ok(rows.length&&rows.every(p=>p.peak.alt>=10));
+    const peak=rows[0].peak;
+    run('zoom=6;panX=-500;panY=300');
+    els.followHeading.click();await next();signal(270,110);flush();
+    assert.ok(run('motionPose'));
+    api.showExtra(orbit,'ISS',peak);flush();
+    assert.equal(run('motionPose'),null);close(run('instant'),peak.t);close(run('zoom'),6);
+    ctx.passPeak=peak;
+    close(run('panX+xy(passPeak,chartRadius($("sky"))).x'),0);
+    close(run('panY+xy(passPeak,chartRadius($("sky"))).y'),0);
+    els.travelClose.click();els.reset.click();els.live.click();flush();
+    assert.match(api.validity(orbit,orbit.epoch+25*h),/部分/);
+    run("setLanguage('en',false)");
+    assert.doesNotMatch(api.validity(orbit,orbit.epoch+24*h),/Partial/);
+    assert.match(api.validity(orbit,orbit.epoch+25*h),/Partial/);
+    assert.match(api.validity(orbit,orbit.epoch+73*h),/Expired/);
+    run("setLanguage('zh',false)");
+    const sat=run('data23.sat[0]'),track=api.tle(sat[0],...sat.slice(-2));
+    const storage=new Map([['atlas23.tle',JSON.stringify({[sat[0]]:['bad','bad']})],
+      ['atlas23.comets','[null,{"data":[]}]'],['star-atlas.tle.23',JSON.stringify({25544:old.slice(-2)})]]);
+    ctx.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
+    assert.equal(api.cometUpdates().length,0);
+    assert.ok(require('./sky-feed.json').comets.every(api.validComet));
+    close(api.bestOrbit(sat).epoch,track.epoch);
+    assert.ok(api.records[0].epoch>orbit.epoch);
+    run('const clockBeforeOrbitTest=Date.now;Date.now=()=>dataTime');
+    ctx.dataTime=track.epoch+2*h;
+    let calls=0;
+    ctx.fetch=async(url,opts)=>{
+      calls++;assert.ok(url.endsWith('?CATNR='+sat[0]+'&FORMAT=TLE'));
+      assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');
+      return {status:200,text:async()=>sat.slice(-2).join('\n')};
+    };
+    assert.equal(await api.refreshOrbit(sat,{}),'saved');
+    assert.equal(await api.refreshOrbit(sat,{}),'cached');assert.equal(calls,1);
+    ctx.dataTime+=2*h;
+    ctx.localStorage.setItem=()=>{throw Error('quota')};
+    assert.equal(await api.refreshOrbit(sat,{}),'session');assert.equal(calls,2);
+    ctx.dataTime+=2*h;
+    ctx.fetch=async()=>{throw Error('offline')};
+    await assert.rejects(api.refreshOrbit(sat,{}),/offline/);
+    close(api.bestOrbit(sat).epoch,track.epoch);
+    run('Date.now=clockBeforeOrbitTest');delete ctx.fetch;delete ctx.localStorage;
+    console.log('Passed pass centering, partial coverage, cache recovery, throttling, quota and offline checks.');
+  }
   close(run("Passages.comet(cometSamples[0],Date.parse('2026-12-17T00:00Z')).ra"),337.33971);
   assert.equal(run('Passages.comet(cometSamples[0],0)'),undefined);
   assert.equal(run('Outlook.parse({time:[0],cloud_cover:[null],precipitation_probability:[50]}).size'),0);

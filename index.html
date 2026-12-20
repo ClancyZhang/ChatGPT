@@ -248,10 +248,10 @@
   <small id="orbitPlace"></small>
   <section>
     <h3><span data-en="Space stations · next 48 h">空间站过境 · 未来 48 小时</span></h3>
-    <small data-en="Tap to preview the peak. Approximate sunlit passes above 10° with the Sun below −6°. Sampled every 15 s, up to 72 h from the orbit epoch. Clouds and terrain excluded.">点选预览最高点。每 15 秒采样，筛选高度 ≥10°、太阳低于 −6°、估计仍受光的时段。限轨道历元前后 72 小时，不计云和地形。</small>
+    <small data-en="Tap to center the peak and exit motion view. Sunlit passes at least 10° high with the Sun below −6°. Sampled every 15 s within 72 h of the orbit epoch. Uses saved obstructions, excludes clouds.">点选居中预览最高点并退出体感。每 15 秒采样，筛选高度 ≥10°、太阳低于 −6°、估计仍受光的时段。限历元前后 72 小时，考虑已设置的地景遮挡，不计云层。</small>
     <div class="trackList" id="stationEvents"></div>
     <button id="updateOrbit" data-en="Refresh orbits">联网更新轨道</button><small id="orbitMsg" role="status"></small>
-    <small><span data-en="No location sent. Session only.">不发送位置，仅本次生效。</span> <a href="https://celestrak.org/NORAD/elements/" target="_blank" rel="noreferrer">CelesTrak</a></small>
+    <small><span data-en="No location sent. Orbits saved locally when possible. Checks reused for 2 h.">不发送位置。可用时保存在本机，两小时内复用核验结果。</span> USSPACECOM · <a href="https://celestrak.org/NORAD/elements/" target="_blank" rel="noreferrer">CelesTrak</a></small>
   </section>
   <section>
     <button id="minor23" data-en="More satellites & small bodies">更多卫星与小天体</button><h3><span data-en="Comets · selected night">彗星 · 星图所选夜晚</span></h3>

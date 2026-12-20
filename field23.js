@@ -145,7 +145,7 @@
   const peris=['2026-12-22','2026-12-08','2027-01-15','2027-03-22'];
   function feed(data){
     const rows=data?.comets;
-    if(!Array.isArray(rows)||rows.length!==4||rows.some((r,i)=>r.name!==cometSamples[i].name||!Number.isSafeInteger(r.start)||Math.abs(r.start-Date.now())>370*dayMs||!Array.isArray(r.data)||r.data.length<2||r.data.length>450||r.data.some(v=>!Array.isArray(v)||v.length!==5||!v.every(Number.isFinite)||v[0]<0||v[0]>360||Math.abs(v[1])>90||v[3]<=0)))throw Error();
+    if(!Array.isArray(rows)||rows.length!==4||rows.some((r,i)=>!Passages.validComet(r)||r.name!==cometSamples[i].name||Math.abs(r.start-Date.now())>370*dayMs))throw Error();
     const epoch=Date.parse(data.epoch);
     if(!Number.isFinite(epoch)||epoch<Date.parse(get('feedEpoch','2026-12-18'))||epoch>Date.now()+dayMs||
        rows.some(r=>r.start!==epoch||r.start+(r.data.length-1)*dayMs<Date.now()))throw Error();
@@ -153,30 +153,30 @@
     if(Array.isArray(data.cad)&&data.cad.every(v=>Array.isArray(v)&&v.length===5&&Number.isFinite(v[2])&&Number.isFinite(v[3])))put('cad',data.cad);
   }
   hooks.small=live=>{
-    const sat=data23.sat,cache=get('tle',{}),updates=get('comets',[]);
-    root.innerHTML=card(L('卫星 · 未来 48 小时','Satellites · next 48 h'),sel('sat23',L('示例目标','Selected sample'),sat.map(o=>o[1]))+btn('satUpdate',L('联网更新选中卫星','Update selected TLE'))+'<div id="pass23"></div>'+link('https://celestrak.org/NORAD/elements/','CelesTrak'))+
+    const sat=data23.sat,updates=Passages.cometUpdates();
+    root.innerHTML=card(L('卫星 · 未来 48 小时','Satellites · next 48 h'),sel('sat23',L('示例目标','Selected sample'),sat.map(o=>o[1]))+btn('satUpdate',L('联网更新选中卫星','Update selected TLE'))+'<div id="pass23"></div>'+link('https://celestrak.org/NORAD/elements/','USSPACECOM · CelesTrak'))+
       card(L('彗星 · 星图时刻','Comets · chart time'),note(L('近日点为 JPL 轨道根数估计，亮度依赖彗星活动。下载项目最新星历包，数据日期以包内为准。','Approximate JPL perihelia. Brightness depends on activity. Pull the latest published project snapshot and check coverage.'))+
       btn('pull23',L('更新彗星与小行星','Refresh snapshot'))+btn('showPass',L('夜间过境','Night passes'))+cometSamples.map((o,i)=>{
         const row=updates.find(v=>v.name===o.name&&Passages.comet(v,instant))||o,p=Passages.comet(row,instant);
         return note(esc(o.name)+' · '+L('近日点 UTC ','Perihelion UTC ')+peris[i]+'<br>'+(p?compass(p.az)+' '+p.alt.toFixed(1)+'° · '+p.mag.toFixed(1)+' mag · '+p.au.toFixed(2)+' au':L('超出星历范围','Outside coverage'))+' · '+L('至 ','Until ')+new Date((row.start??Date.UTC(2026,10,1))+(row.data.length-1)*dayMs).toISOString().slice(0,10));
       }).join(''))+card(L('近地小行星 · 0.02 au 内','Close approaches within 0.02 au'),note(esc(get('feedEpoch','2026-12-18'))+' · '+L('JPL 预报快照，UTC 标称时刻，末列为时间不确定度。','JPL snapshot. Nominal UTC, last column is time uncertainty.'))+get('cad',data23.cad).map(v=>note(esc(v[1])+' · '+esc(v[0])+'<br>'+v[2].toLocaleString()+' km · '+v[3]+' km/s · '+esc(v[4]))).join('')+link('https://cneos.jpl.nasa.gov/ca/','NASA CNEOS'));
     function paint(){
-      const [id,name,a,b]=sat[+$('sat23').value],track=Passages.tle(id,...(cache[id]||[a,b])),t=Date.now();
+      const row=sat[+$('sat23').value],name=row[1],t=Date.now(),track=Passages.bestOrbit(row,t);
       const expired=Math.abs(t-track.epoch)>3*dayMs,list=expired?[]:Passages.passes(track,t,t+2*dayMs);
-      $('pass23').innerHTML=note(L('历元 ','Epoch ')+local(track.epoch).replace('T',' ')+(expired?L(' · 过期，先更新',' · Expired'):L(' · 仅几何候选，不保证肉眼可见。',' · Geometric candidates only.')))+(!expired&&!list.length?note(L('有效期内无合适过境','No eligible pass within validity')):'')+
+      $('pass23').innerHTML=note(zoneName()+' · '+L('历元 ','Epoch ')+local(track.epoch).replace('T',' ')+' · '+Passages.validity(track,t)+(expired?'':L(' · 仅几何候选，不保证肉眼可见。',' · Geometric candidates only.')))+(!expired&&!list.length?note(L('有效期内无合适过境','No eligible pass within validity')):'')+
         list.slice(0,5).map(({peak},i)=>btn('satRow'+i,local(peak.t).replace('T',' ')+' · '+compass(peak.az)+' '+Math.round(peak.alt)+'°')).join('');
       list.slice(0,5).forEach(({peak},i)=>$('satRow'+i).onclick=()=>{ $('work23').close();east23.visit('sky');Passages.showExtra(track,name,peak)});
     }
     $('sat23').onchange=paint;paint();
     $('showPass').onclick=()=>{$('work23').close();$('passBtn').click()};
     $('satUpdate').onclick=async e=>{
-      const b=e.target;b.disabled=true;const id=sat[+$('sat23').value][0];
+      const b=e.target;b.disabled=true;const row=sat[+$('sat23').value];
       try{
-        const a=(await net('https://celestrak.org/NORAD/elements/gp.php?CATNR='+id+'&FORMAT=TLE',false)).trim().split(/\r?\n/).slice(-2);
-        const track=Passages.tle(id,...a);
-        const base=sat.find(row=>row[0]===id);
-        if(Math.abs(track.epoch-Date.now())>3*dayMs||track.epoch<Passages.tle(id,...(cache[id]||base.slice(2))).epoch)throw Error();
-        cache[id]=a;put('tle',cache);if(live()){paint();say(id+' ✓')}
+        const status=await Passages.refreshOrbit(row,AbortSignal.timeout(18000));
+        if(live()){
+          paint();say(row[1]+' · '+(status==='cached'?L('复用两小时内的核验结果','Reused check from the last 2 h'):
+            status==='session'?L('已核验，仅本次可用','Verified for this session only'):L('已核验并保存在本机','Verified and saved locally')));
+        }
       }catch{if(live())say(L('更新未通过，保留旧轨道','Update failed. Old orbit retained.'))}finally{b.disabled=false}
     };
     $('pull23').onclick=async e=>{

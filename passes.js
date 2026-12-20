@@ -1,9 +1,9 @@
-// TLE source: CelesTrak, retrieved 2026-12-17. Calculations remain local.
+// Basic GP data: USSPACECOM via CelesTrak, retrieved 2026-12-20 UTC.
 const Passages=(()=>{
   const S=satellite,dayMs=86400000,start=Date.UTC(2026,10,1),span=3*dayMs;
   const stations=[
-    ['25544','国际空间站','ISS','1 25544U 98067A   26351.19178611  .00004312  00000+0  83758-4 0  9995','2 25544  51.6312 114.3483 0006960 137.4510 222.7020 15.49904956600122'],
-    ['48274','天宫空间站','Tiangong','1 48274U 21035A   26351.21227624  .00011584  00000+0  14697-3 0  9997','2 48274  41.4699 289.6803 0005572  54.8558 305.2802 15.59286777321755']
+    ['25544','国际空间站','ISS','1 25544U 98067A   26353.38400512  .00003768  00000+0  74167-4 0  9994','2 25544  51.6317 103.4869 0006919 144.9440 215.2005 15.49923112600465'],
+    ['48274','天宫空间站','Tiangong','1 48274U 21035A   26353.83821346  .00010420  00000+0  13236-3 0  9994','2 48274  41.4698 273.7347 0005356  79.8127 280.3315 15.59343011322163']
   ];
   function tle(id,a,b){
     function valid(line,num){
@@ -18,16 +18,51 @@ const Passages=(()=>{
     if(!Number.isFinite(epoch)||rec.error||!(rec.no>.06&&rec.no<.075))throw Error('Orbit');
     return {rec,epoch,id};
   }
-  const records=stations.map(([id,,,a,b])=>tle(id,a,b));
-  const keep='star-atlas.tle.23';
-  try{
-    const saved=JSON.parse(localStorage.getItem(keep));
-    records.forEach((track,i)=>{
-      const pair=saved?.[track.id];if(!pair)return;
-      const next=tle(track.id,...pair);
-      if(next.epoch>track.epoch&&Math.abs(next.epoch-Date.now())<=span)records[i]=next;
-    });
-  }catch{}
+  // Retain both existing storage keys. A broken entry must not block its neighbours.
+  const session=new Map(),checked=new Map();
+  const keyFor=id=>stations.some(s=>s[0]===id)?'star-atlas.tle.23':'atlas23.tle';
+  function saved(id){
+    try{
+      const data=JSON.parse(localStorage.getItem(keyFor(id)));
+      if(data&&typeof data==='object'&&!Array.isArray(data))return data;
+    }catch{}
+    return {};
+  }
+  function bestOrbit(row,now=Date.now()){
+    const id=row[0];
+    let best=tle(id,...row.slice(-2));
+    for(const pair of [saved(id)[id],session.get(id)]){
+      if(!Array.isArray(pair)||pair.length!==2)continue;
+      try{
+        const candidate=tle(id,...pair);
+        if(candidate.epoch>best.epoch&&Math.abs(candidate.epoch-now)<=span)best=candidate;
+      }catch{}
+    }
+    return best;
+  }
+  function validity(track,now){
+    const until=track.epoch+span;
+    if(Math.abs(now-track.epoch)>span)return tr('已过期，请更新','Expired. Refresh orbits.');
+    return tr('有效至 ','Until ')+stamp(until)+(until<now+2*dayMs?
+      tr(' · 仅覆盖部分 48 小时，请更新',' · Partial 48 h coverage. Refresh orbits.'):'');
+  }
+  async function refreshOrbit(row,signal){
+    const id=row[0],key='star-atlas.gp-check.'+id,now=Date.now();
+    let last=checked.get(id)||0;
+    try{last=Math.max(last,Number(localStorage.getItem(key))||0)}catch{}
+    if(last<=now&&now-last<7200000&&Math.abs(bestOrbit(row,now).epoch-now)<=span)return 'cached';
+    const url='https://celestrak.org/NORAD/elements/gp.php?CATNR='+id+'&FORMAT=TLE';
+    const r=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'});
+    if(r.status!==200)throw Error('GP '+r.status);
+    const pair=(await r.text()).trim().split(/\r?\n/).slice(-2),track=tle(id,...pair);
+    if(signal.aborted||Math.abs(track.epoch-Date.now())>span||track.epoch<bestOrbit(row).epoch)throw Error('Orbit');
+    checked.set(id,now);session.set(id,pair);
+    try{
+      localStorage.setItem(keyFor(id),JSON.stringify({...saved(id),[id]:pair}));
+      localStorage.setItem(key,String(now));
+      return 'saved';
+    }catch{return 'session'}
+  }
   let active=null,controller=null,serial=0;
   function sat(track,ms){
     if(Math.abs(ms-track.epoch)>span)return;
@@ -69,26 +104,44 @@ const Passages=(()=>{
     return {...h,ra:(ra+360)%360,dec,mag,au,elong,t:ms};
   }
   const stamp=t=>local(t).slice(5).replace('T',' ');
+  function preview(track,name,p){
+    followSky.stop();skyTools.endRoute();select(null);
+    active={track,t:p.t,name};
+    centerSky(p);change(p.t);skyTools.travel(true);
+    $('field').scrollIntoView({block:'center'});
+  }
   function add(node,track,p,title,line){
     const b=document.createElement('button'),strong=document.createElement('b'),more=document.createElement('small');
     strong.textContent=title;more.textContent=line;b.append(strong);b.append(more);
     b.insertAdjacentHTML?.('beforeend',icon('right'));
     b.onclick=()=>{
-      active={track,t:p.t};$('passDialog').close();select(null);
-      change(p.t);skyTools.travel(true);$('field').scrollIntoView({block:'center'});
+      $('passDialog').close();preview(track,null,p);
     };
     node.append(b);
   }
-  const updates=()=>{try{return JSON.parse(localStorage.getItem('atlas23.comets')||'[]')}catch{return []}};
+  function validComet(o){
+    return Number.isSafeInteger(o?.start)&&cometSamples.some(c=>c.name===o.name)&&
+      Array.isArray(o.data)&&o.data.length>=2&&o.data.length<=450&&o.data.every(v=>
+        Array.isArray(v)&&v.length===5&&v.every(Number.isFinite)&&v[0]>=0&&v[0]<=360&&
+        Math.abs(v[1])<=90&&v[3]>0&&v[4]>=0&&v[4]<=180);
+  }
+  function cometUpdates(){
+    try{
+      const rows=JSON.parse(localStorage.getItem('atlas23.comets'));
+      if(Array.isArray(rows))return rows.filter(validComet);
+    }catch{}
+    return [];
+  }
   function render(){
     const now=Date.now(),list=$('stationEvents'),comets=$('cometEvents');
     list.replaceChildren();comets.replaceChildren();
     $('orbitPlace').textContent=cityName(site)+' · '+zoneName()+' · '+local(now).replace('T',' ');
-    records.forEach((track,i)=>{
+    stations.forEach((row,i)=>{
+      const track=bestOrbit(row,now);
       const label=document.createElement('small'),name=tr(stations[i][1],stations[i][2]);
       const stale=Math.abs(now-track.epoch)>span;
       label.textContent=name+tr(' · 历元 ',' · Epoch ')+stamp(track.epoch)+
-        (stale?tr(' · 已过期',' · Expired'):tr(' · 有效至 ',' · Until ')+stamp(track.epoch+span));
+        ' · '+validity(track,now);
       list.append(label);
       if(stale)return;
       const rows=passes(track,now,now+2*dayMs);
@@ -101,12 +154,13 @@ const Passages=(()=>{
     const noon=fromLocal(day()+'T12:00');
     const begin=instant<noon&&sky.planets.at(-1).alt<0?noon-dayMs:noon;
     $('cometDate').textContent=local(begin).slice(0,10)+tr(' 夜间 · 每半小时采样',' · Night, 30 min samples');
-    if(!comet(cometSamples[0],begin)&&!updates().some(o=>comet(o,begin))){
+    const updates=cometUpdates();
+    if(!comet(cometSamples[0],begin)&&!updates.some(o=>comet(o,begin))){
       comets.textContent=tr('所选日期超出星历范围。','Date outside ephemeris range.');return;
     }
     const windows=intervals(nightPlan(begin,obs),false);
     for(const base of cometSamples){
-      const data=updates().find(v=>v.name===base.name&&comet(v,begin))||base;
+      const data=updates.find(v=>v.name===base.name&&comet(v,begin))||base;
       if(!comet(data,begin))continue;
       let best;
       for(let t=begin;t<begin+dayMs;t+=30*min){
@@ -123,35 +177,31 @@ const Passages=(()=>{
     }
   }
   function freshness(){
-    const needsUpdate=records.some(item=>Math.abs(Date.now()-item.epoch)>=span-12*3600000);
+    const needsUpdate=stations.some(row=>Math.abs(Date.now()-bestOrbit(row).epoch)>=span-12*3600000);
     $('passBtn').classList.toggle('stale',needsUpdate);
   }
   freshness();
   document.addEventListener('visibilitychange',freshness);
   setInterval(freshness,3600000);
-  $('passBtn').onclick=()=>{openDialog('passDialog');render()};
+  $('passBtn').onclick=()=>{$('orbitMsg').textContent='';openDialog('passDialog');render()};
   $('passDialog').addEventListener('close',()=>{serial++;controller?.abort();$('updateOrbit').disabled=false});
   $('updateOrbit').onclick=async()=>{
     const ticket=++serial,button=$('updateOrbit'),msg=$('orbitMsg');
     button.disabled=true;controller=new AbortController();
-    const signal=controller.signal,handle=setTimeout(()=>{if(ticket===serial)controller.abort()},12000);
+    const signal=controller.signal,handle=setTimeout(()=>{if(ticket===serial)controller.abort()},24000);
     msg.textContent=tr('更新中…','Updating…');
-    const attempts=await Promise.allSettled(records.map(async(track,i)=>{
-      const url='https://celestrak.org/NORAD/elements/gp.php?CATNR='+track.id+'&FORMAT=TLE';
-      const r=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
-      if(!r.ok)throw Error();
-      const [a,b]=(await r.text()).trim().split(/\r?\n/).slice(-2);
-      const next=tle(track.id,a,b);
-      if(next.epoch<track.epoch||Math.abs(next.epoch-Date.now())>span)throw Error();
-      if(ticket===serial){
-        records[i]=next;
-        try{const saved=JSON.parse(localStorage.getItem(keep))||{};saved[track.id]=[a,b];localStorage.setItem(keep,JSON.stringify(saved))}catch{}
-      }
-    }));
+    const results=[];
+    for(const row of stations){
+      if(signal.aborted)break;
+      try{results.push(await refreshOrbit(row,signal))}catch{break}
+    }
     clearTimeout(handle);
     if(ticket!==serial)return;
-    const count=attempts.filter(a=>a.status==='fulfilled').length;
-    msg.textContent=tr('已核验 '+count+'/2 组。失败时保留原轨道。',count+'/2 verified. Failed updates keep the earlier data.');
+    const count=results.length;
+    msg.textContent=tr('已核验 '+count+'/2 组。',count+'/2 verified. ')+
+      (results.includes('cached')?tr('已复用两小时内的核验结果。','Reused checks from the last 2 h. '):'')+
+      (results.includes('session')?tr('部分轨道仅本次可用。','Some orbits are session only. '):'')+
+      (count<2?tr('更新中断，其余保留原轨道。','Update interrupted. Other orbits retained.'):'');
     button.disabled=false;freshness();render();
   };
   function paint(c,project){
@@ -167,5 +217,6 @@ const Passages=(()=>{
     c.save();ring(c,xy.x,xy.y,10,'#71f5cf',2);c.fillStyle='#b4ffe8';c.font='bold 13px system-ui';c.textAlign='center';
     c.fillText(name,xy.x,xy.y-17);c.restore();
   }
-  return {render,showExtra(track,name,p){active={track,t:p.t,name};select(null);change(p.t);skyTools.travel(true)},passes,sat,lit,records,comet,paint,tle,clear(){active=null}};
+  return {render,showExtra:preview,passes,sat,lit,get records(){return stations.map(row=>bestOrbit(row))},
+    bestOrbit,validity,refreshOrbit,validComet,cometUpdates,comet,paint,tle,clear(){active=null}};
 })();

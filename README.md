@@ -9,6 +9,12 @@ A repository specifically for testing GPT
 
 ### 星野 2.3
 
+**过境预览与轨道有效期 · 2026-12-20**
+
+- 「卫星彗星」和「全部功能 → 卫星与小天体」中，点选过境会退出体感，保留手动星图倍率并将目标最高采样点居中。预览使用观测地时区。两座空间站和十颗样本卫星均显示有效期，若不足未来 48 小时则提示覆盖不完整，超期停算。请勿把未覆盖的时段当作没有过境。
+- 轨道采用 [USSPACECOM 基础 GP 数据](https://www.space-track.org/documentation)，经 [CelesTrak](https://celestrak.org/NORAD/elements/) 获取。遵循[使用政策](https://celestrak.org/usage-policy.php)，仅手动请求，单个目标两小时内复用有效的成功核验结果。优先使用有效且较新的轨道，忽略损坏的本地条目。存储不可用时仅本次保留。联网失败不会清除原轨道。
+- **Passes / All tools → Small bodies**. Tap a pass to exit motion view and center the peak at your manual zoom. Check the local validity limit before planning. Partial coverage leaves part of the 48-hour window unknown. Verified orbits are stored locally when possible. Successful checks are reused for two hours per satellite. Offline use stops at the orbit validity limit.
+
 **观测日志与时段更新 · 2026-12-18**
 
 - 在「星册 → 观测日志」点「回看当时星空」，恢复记录的时间、坐标和 UTC 偏移，进入预览。已识别的天体会启动锁定推演。地点不同时会先确认，未保存的地景可能丢失。点「现在」恢复实时，观测地点仍为回看地点。旧日志缺少时间或坐标时仍可阅读，不推测其地点。回看重新计算星图，不复原天气或当时的镜头画面。
@@ -75,7 +81,7 @@ A repository specifically for testing GPT
 - 星图和寻星视野支持双指及 ＋／− 缩放（1–12 倍），点倍率复位。全天星图在 1× 即可按住鼠标左键平移，用滚轮围绕指针缩放（窗口宽度不超过 830 像素时按住 Ctrl 或切换大图）。触屏在普通 1× 视图下单指滚页，放大或切换大图后单指平移。平移或复位会结束锁定推演，保留目标和预览时间。体感视角仍由设备朝向控制。点「红光」切换显示颜色，查看照片原色时请关闭。
 - 在「月相与日照」旁点「观星推荐」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。时间条只计算日月。推荐每半小时采样，按亮度、高度、月光和手选光污染排序，可手填山体或建筑遮挡。点「联网查天气」或七夜观测中的「更新天气」才将保留一位小数的经纬度发送至 [Open-Meteo](https://open-meteo.com/)，使用云量和降水概率重新排序。免费接口限非商业用途，数据采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，天气失效可离线计算。
 - 选中目标点「星图导航」，跟随中心箭头，点距离退出。「沉浸」隐藏工具栏，保留缩放与退出。「时光机」按所选间隔前进或后退，沿最后方向播放。先打开时光机再点跟随可保留预览时刻。「图层」可开关原创神话图案（西方五个星座和中国四象，随星区投影，仅为意象）以及星系、星云、星团。
-- 「卫星彗星」用 [CelesTrak](https://celestrak.org/NORAD/elements/) 的国际空间站、天宫轨道和 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js)（MIT，许可见文件头）在本地计算。2026-12-17 的内置数据和手动联网刷新均限历元前后 72 小时，联网刷新只发送卫星编号。按 15 秒步长筛选未来 48 小时中高度至少 10°、太阳低于 −6°、圆柱地影外的采样点。结果可能受轨道机动、大气和地影近似影响。
+- 「卫星彗星」用 [CelesTrak](https://celestrak.org/NORAD/elements/) 的国际空间站、天宫轨道和 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js)（MIT，许可见文件头）在本地计算。2026-12-20 UTC 获取的内置数据和手动联网刷新均限历元前后 72 小时，联网刷新只发送卫星编号。按 15 秒步长筛选未来 48 小时中高度至少 10°、太阳低于 −6°、圆柱地影外的采样点。结果可能受轨道机动、大气和地影近似影响。
 - 彗星采用 [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 在 2026-12-17 至 18 日提供的四组地心逐日星历，2026-11-01 至 2027-07-06 UTC，观测量 1、9、20、23。按赤经短弧和赤纬线性插值，未计周日视差。夜间过境只显示所选夜晚天文黑夜中距太阳至少 30°、高于地平线的最高采样。预报星等有误差，不能保证目视可见。
 - 新版本准备就绪时，安装入口会显示小圆点。点「刷新并更新」将重载页面。也可关闭该站点所有窗口后重新打开。
 
