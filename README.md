@@ -9,6 +9,12 @@ A repository specifically for testing GPT
 
 ### 星野 2.3
 
+**小天体星历与离线更新 · 2026-12-21**
+
+- 「全部功能 → 卫星与小天体」中，近地小行星的接近时刻按 [JPL CAD 字段说明](https://ssd-api.jpl.nasa.gov/doc/cad.html) 标为太阳系质心动力学时（TDB）。不要直接当作 UTC 或当地时间。末列的 3σ 时间不确定度按天、小时和分钟显示。接近距离不代表撞击风险。
+- 点「更新彗星与小行星」会校验并一次保存整份快照。断网、数据异常或空间不足时保留原快照。旧缓存损坏时使用内置星历。「卫星彗星」会提示首尾夜晚仅部分时段有数据。联网更新只请求项目公开文件。
+- **All tools → Small bodies** displays JPL close approaches in TDB with readable 3σ time uncertainties. **Refresh snapshot** saves both catalogs together or retains the previous data. **Passes** flags nights with partial comet coverage. The offline download includes the verified snapshot.
+
 **过境预览与轨道有效期 · 2026-12-20**
 
 - 「卫星彗星」和「全部功能 → 卫星与小天体」中，点选过境会退出体感，保留手动星图倍率并将目标最高采样点居中。预览使用观测地时区。两座空间站和十颗样本卫星均显示有效期，若不足未来 48 小时则提示覆盖不完整，超期停算。请勿把未覆盖的时段当作没有过境。
@@ -27,7 +33,7 @@ A repository specifically for testing GPT
 1. **星图、地点和出生星空**　搜索和切换目标保留缩放。预设城市会记住上次选择。自定义坐标和定位结果需主动保存。各地独立保存八向遮挡、72 格地景和手填光害。星册按出生城市填写经纬度，未收录的地点须自行核对并补全。
 2. **太阳系和宇宙尺度**　月球地图支持旋转、双指缩放、天平动播放和昼夜切换，可点选 17 个地标，包括阿波罗和嫦娥着陆点。行星探索提供地球夜光、金星地表、火星地标、木星卫星凌木和投影、土星光环倾角及冥王星与冥卫一的示意图。木星按 10 分钟间隔采样 48 小时，采用平行光和球形近似。行星底图不用于判断实时云带位置。另有 10 级对数尺度、87 个近邻恒星系统中的 158 颗系外行星和 4 组目视双星的分辨率估算。
 3. **七夜观测和摄影**　按当前地点和星图时刻，结合仰角、夜色、月亮、遮挡和手选光害估分。点更新天气才发送取整至 0.1° 的坐标。有效预报与观测单共用一小时，缺失时标明无预报。分数用于筛选。星轨模拟和 9 组流星雨辐射点可辅助构图，不能预报实际流星数。
-4. **太阳活动、卫星和小天体**　主动联网读取 [NOAA SWPC](https://www.swpc.noaa.gov/) 的 Kp、GOES 耀斑与极光预报以及 [NASA / SDO](https://sdo.gsfc.nasa.gov/data/) 图像。卫星在原有两个空间站之外增加 10 个样本，含哈勃、地球观测卫星和部分星链。轨道需手动联网刷新，数据失效时停算。四颗彗星与 19 次近地小行星接近来自 [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 及 [JPL CAD](https://ssd-api.jpl.nasa.gov/doc/cad.html) 的 2026-12-19 快照。公开数据包由维护者运行 `python3 update_feed.py`、核验并提交 `sky-feed.json` 后更新。应用读取最新发布快照，不在后台定时抓取。
+4. **太阳活动、卫星和小天体**　主动联网读取 [NOAA SWPC](https://www.swpc.noaa.gov/) 的 Kp、GOES 耀斑与极光预报以及 [NASA / SDO](https://sdo.gsfc.nasa.gov/data/) 图像。卫星在原有两个空间站之外增加 10 个样本，含哈勃、地球观测卫星和部分星链。轨道需手动联网刷新，数据失效时停算。四颗彗星与 19 次近地小行星接近来自 [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 及 [JPL CAD](https://ssd-api.jpl.nasa.gov/doc/cad.html) 的 2026-12-21 快照。公开数据包由维护者运行 `python3 update_feed.py`、核验并同步提交 `sky-feed.json` 与 `vendor/ephemeris.js` 后更新。应用读取最新发布快照，不在后台定时抓取。
 5. **体感和识星**　校准后在 AR 中主动开启连续模式，画面稳定时约每 6 秒尝试一次本机匹配。关闭后停止采样。语音、振动、提亮、星座与星官辅助线按需开启。沿山脊缓慢移动中心标记可连续记录地景。此功能依靠手动瞄准，低光、设备姿态和传感器漂移都会影响结果。
 6. **古天文和个人年报**　古天文馆可切换星图投影，观察岁差、节气与斗柄，进入六个历史回放。命盘年报可调整日期和出生时间误差，比较换日口径、太阳时、四柱与紫微年运、月度四化及家庭资料并导出文本。星官画法和历史事件含简化复原。民俗部分仅作文化体验，天文计算分开呈现。
 7. **住宅与个人陈设**　每层可存 A、B 两个矩形房间方案。输入厘米尺寸，拖动家具或旋转 90°，检查重叠、越界和间距。可旋转立体预览，试排后可撤回。房间标记、成员、个人偏好、窗向日照、年度与月度九宫、易碎品和预算共同辅助选择。试摆仅作视觉参考，未做建筑结构、消防或通道连通性验证。
@@ -81,8 +87,8 @@ A repository specifically for testing GPT
 - 星图和寻星视野支持双指及 ＋／− 缩放（1–12 倍），点倍率复位。全天星图在 1× 即可按住鼠标左键平移，用滚轮围绕指针缩放（窗口宽度不超过 830 像素时按住 Ctrl 或切换大图）。触屏在普通 1× 视图下单指滚页，放大或切换大图后单指平移。平移或复位会结束锁定推演，保留目标和预览时间。体感视角仍由设备朝向控制。点「红光」切换显示颜色，查看照片原色时请关闭。
 - 在「月相与日照」旁点「观星推荐」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。时间条只计算日月。推荐每半小时采样，按亮度、高度、月光和手选光污染排序，可手填山体或建筑遮挡。点「联网查天气」或七夜观测中的「更新天气」才将保留一位小数的经纬度发送至 [Open-Meteo](https://open-meteo.com/)，使用云量和降水概率重新排序。免费接口限非商业用途，数据采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，天气失效可离线计算。
 - 选中目标点「星图导航」，跟随中心箭头，点距离退出。「沉浸」隐藏工具栏，保留缩放与退出。「时光机」按所选间隔前进或后退，沿最后方向播放。先打开时光机再点跟随可保留预览时刻。「图层」可开关原创神话图案（西方五个星座和中国四象，随星区投影，仅为意象）以及星系、星云、星团。
-- 「卫星彗星」用 [CelesTrak](https://celestrak.org/NORAD/elements/) 的国际空间站、天宫轨道和 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js)（MIT，许可见文件头）在本地计算。2026-12-20 UTC 获取的内置数据和手动联网刷新均限历元前后 72 小时，联网刷新只发送卫星编号。按 15 秒步长筛选未来 48 小时中高度至少 10°、太阳低于 −6°、圆柱地影外的采样点。结果可能受轨道机动、大气和地影近似影响。
-- 彗星采用 [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 在 2026-12-17 至 18 日提供的四组地心逐日星历，2026-11-01 至 2027-07-06 UTC，观测量 1、9、20、23。按赤经短弧和赤纬线性插值，未计周日视差。夜间过境只显示所选夜晚天文黑夜中距太阳至少 30°、高于地平线的最高采样。预报星等有误差，不能保证目视可见。
+- 「卫星彗星」用 [CelesTrak](https://celestrak.org/NORAD/elements/) 的国际空间站、天宫轨道和 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js)（MIT，许可见文件头）在本地计算。2026-12-21 UTC 获取的内置数据和手动联网刷新均限历元前后 72 小时，联网刷新只发送卫星编号。按 15 秒步长筛选未来 48 小时中高度至少 10°、太阳低于 −6°、圆柱地影外的采样点。结果可能受轨道机动、大气和地影近似影响。
+- 彗星采用 [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 在 2026-12-17 至 21 日提供的四组地心逐日星历，2026-11-01 至 2027-07-09 00:00 UTC，观测量 1、9、20、23。按赤经短弧和赤纬线性插值，未计周日视差。夜间过境只显示所选夜晚天文黑夜中距太阳至少 30°、高于地平线的最高采样。预报星等有误差，不能保证目视可见。
 - 新版本准备就绪时，安装入口会显示小圆点。点「刷新并更新」将重载页面。也可关闭该站点所有窗口后重新打开。
 
 ### 手机快捷入口与本机识星
@@ -280,6 +286,8 @@ The original Star Atlas code and accompanying documentation are licensed under t
 本地构建需要 Python 3.10+ 和 Node.js 22+。执行下方完整检查后，在干净工作区运行 `python3 build.py --pages` 将缓存清单、服务工作线程、公开星历包和许可文件复制到新的 `_site/`。可用 `python3 -m http.server --directory _site` 预览。再次打包前请先移走旧的 `_site/`。
 
 Push source changes to **star-atlas-ci**. Actions builds the download, runs all tests and fast-forwards main with the tested files. Keep Pages on main at the repository root. Workflow changes need separate review. Pull requests only run validation. Check both Actions and Pages before treating an update as live.
+
+星历维护遵循 [JPL SSD API 使用要求](https://ssd-api.jpl.nasa.gov/doc/index.php)，按需逐个请求。若编号匹配到彗星及其碎片，更新脚本只接受唯一的完整主编号，并复核响应目标、观测中心和连续日期。若有歧义，保留之前的发布版本。运行 `node test-feed.cjs` 离线检查多重匹配，再运行完整检查验证下载版与公开快照一致。
 
 ### 完整检查
 

@@ -1,6 +1,6 @@
 // Ten-minute samples and scores are planning aids, not probabilities.
 (()=>{
-  const {L,esc,btn,num,sel,link,note,card,canvas,pair,root,hooks,open,get,put,say}=W23;
+  const {L,esc,btn,num,sel,link,note,card,canvas,pair,root,hooks,open,put,say}=W23;
   const dayMs=24*hr,moonMemo=new Map();
   function moonAt(t){
     const key=[t,lat,lon].join('/');
@@ -143,23 +143,32 @@
     };
   };
   const peris=['2026-12-22','2026-12-08','2027-01-15','2027-03-22'];
-  function feed(data){
-    const rows=data?.comets;
-    if(!Array.isArray(rows)||rows.length!==4||rows.some((r,i)=>!Passages.validComet(r)||r.name!==cometSamples[i].name||Math.abs(r.start-Date.now())>370*dayMs))throw Error();
-    const epoch=Date.parse(data.epoch);
-    if(!Number.isFinite(epoch)||epoch<Date.parse(get('feedEpoch','2026-12-18'))||epoch>Date.now()+dayMs||
-       rows.some(r=>r.start!==epoch||r.start+(r.data.length-1)*dayMs<Date.now()))throw Error();
-    if(!put('comets',rows)||!put('feedEpoch',data.epoch))throw Error();
-    if(Array.isArray(data.cad)&&data.cad.every(v=>Array.isArray(v)&&v.length===5&&Number.isFinite(v[2])&&Number.isFinite(v[3])))put('cad',data.cad);
+  function uncertainty(value){
+    const [clock,days]=value.replace(/^< */,'').split('_').reverse();
+    const [hours,minutes]=clock.split(':').map(Number);
+    const parts=[];
+    if(+days)parts.push(+days+L(' 天',' d'));
+    if(hours)parts.push(hours+L(' 小时',' h'));
+    if(minutes||!parts.length)parts.push(minutes+L(' 分钟',' min'));
+    return (value.startsWith('<')?L('不足 ','under '):'')+parts.join(' ');
+  }
+  function approaches(snapshot){
+    const title=L('近地小行星 · 0.02 au 内','Close approaches within 0.02 au');
+    const intro=note('JPL · '+snapshot.epoch+' · '+L('接近时刻为太阳系质心动力学时（TDB），未换算为当地时间。末列为 3σ 时间不确定度。',
+      'Approach times use Barycentric Dynamical Time (TDB), not local time. Last value is the 3σ time uncertainty.'));
+    const rows=snapshot.cad.map(v=>note(esc(v[1])+' TDB · '+esc(v[0])+'<br>'+
+      v[2].toLocaleString()+' km · '+v[3]+' km/s · '+uncertainty(v[4]))).join('');
+    return card(title,intro+(rows||note(L('本次快照无符合条件的记录。','No matching records in this snapshot.')))+
+      link('https://cneos.jpl.nasa.gov/ca/','NASA CNEOS'));
   }
   hooks.small=live=>{
-    const sat=data23.sat,updates=Passages.cometUpdates();
+    const sat=data23.sat,snapshot=Passages.snapshot(),updates=snapshot.comets||[];
     root.innerHTML=card(L('卫星 · 未来 48 小时','Satellites · next 48 h'),sel('sat23',L('示例目标','Selected sample'),sat.map(o=>o[1]))+btn('satUpdate',L('联网更新选中卫星','Update selected TLE'))+'<div id="pass23"></div>'+link('https://celestrak.org/NORAD/elements/','USSPACECOM · CelesTrak'))+
       card(L('彗星 · 星图时刻','Comets · chart time'),note(L('近日点为 JPL 轨道根数估计，亮度依赖彗星活动。下载项目最新星历包，数据日期以包内为准。','Approximate JPL perihelia. Brightness depends on activity. Pull the latest published project snapshot and check coverage.'))+
       btn('pull23',L('更新彗星与小行星','Refresh snapshot'))+btn('showPass',L('夜间过境','Night passes'))+cometSamples.map((o,i)=>{
         const row=updates.find(v=>v.name===o.name&&Passages.comet(v,instant))||o,p=Passages.comet(row,instant);
-        return note(esc(o.name)+' · '+L('近日点 UTC ','Perihelion UTC ')+peris[i]+'<br>'+(p?compass(p.az)+' '+p.alt.toFixed(1)+'° · '+p.mag.toFixed(1)+' mag · '+p.au.toFixed(2)+' au':L('超出星历范围','Outside coverage'))+' · '+L('至 ','Until ')+new Date((row.start??Date.UTC(2026,10,1))+(row.data.length-1)*dayMs).toISOString().slice(0,10));
-      }).join(''))+card(L('近地小行星 · 0.02 au 内','Close approaches within 0.02 au'),note(esc(get('feedEpoch','2026-12-18'))+' · '+L('JPL 预报快照，UTC 标称时刻，末列为时间不确定度。','JPL snapshot. Nominal UTC, last column is time uncertainty.'))+get('cad',data23.cad).map(v=>note(esc(v[1])+' · '+esc(v[0])+'<br>'+v[2].toLocaleString()+' km · '+v[3]+' km/s · '+esc(v[4]))).join('')+link('https://cneos.jpl.nasa.gov/ca/','NASA CNEOS'));
+        return note(esc(o.name)+' · '+L('近日点 UTC ','Perihelion UTC ')+peris[i]+'<br>'+(p?compass(p.az)+' '+p.alt.toFixed(1)+'° · '+p.mag.toFixed(1)+' mag · '+p.au.toFixed(2)+' au':L('超出星历范围','Outside coverage'))+' · '+L('至 ','Until ')+new Date((row.start??Date.UTC(2026,10,1))+(row.data.length-1)*dayMs).toISOString().slice(0,10)+' 00:00 UTC');
+      }).join(''))+approaches(snapshot);
     function paint(){
       const row=sat[+$('sat23').value],name=row[1],t=Date.now(),track=Passages.bestOrbit(row,t);
       const expired=Math.abs(t-track.epoch)>3*dayMs,list=expired?[]:Passages.passes(track,t,t+2*dayMs);
@@ -184,7 +193,14 @@
       try{
         const json=await net('https://clancyzhang.github.io/ChatGPT/sky-feed.json');
         if(!live())return;
-        feed(json);open('small');say(L('已同步项目快照 ','Snapshot loaded ')+esc(json.epoch));
+        if(!Passages.validSnapshot(json)||json.epoch<Passages.snapshot().epoch||
+          json.comets[0].start+200*dayMs<Date.now())throw Error();
+        // One storage operation: quota errors cannot split the two catalogs or their date.
+        if(!put('skyFeed',{epoch:json.epoch,comets:json.comets,cad:json.cad})){
+          say(L('本机无法保存，已保留原星历。请检查存储权限和可用空间。','Could not save. Previous snapshot retained. Check storage permissions and free space.'));
+          return;
+        }
+        open('small');say(L('已同步项目快照 ','Snapshot loaded ')+esc(json.epoch));
       }catch{if(live())say(L('更新失败，保留旧星历。','Update failed. Prior data retained.'))}finally{b.disabled=false}
     };
   };

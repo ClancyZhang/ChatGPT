@@ -1,9 +1,9 @@
-// Basic GP data: USSPACECOM via CelesTrak, retrieved 2026-12-20 UTC.
+// Basic GP data: USSPACECOM via CelesTrak, retrieved 2026-12-21 UTC.
 const Passages=(()=>{
   const S=satellite,dayMs=86400000,start=Date.UTC(2026,10,1),span=3*dayMs;
   const stations=[
-    ['25544','国际空间站','ISS','1 25544U 98067A   26353.38400512  .00003768  00000+0  74167-4 0  9994','2 25544  51.6317 103.4869 0006919 144.9440 215.2005 15.49923112600465'],
-    ['48274','天宫空间站','Tiangong','1 48274U 21035A   26353.83821346  .00010420  00000+0  13236-3 0  9994','2 48274  41.4698 273.7347 0005356  79.8127 280.3315 15.59343011322163']
+    ['25544','国际空间站','ISS','1 25544U 98067A   26354.54458139  .00003552  00000+0  70354-4 0  9996','2 25544  51.6320  97.7367 0006902 149.1063 211.0333 15.49931960600645'],
+    ['48274','天宫空间站','Tiangong','1 48274U 21035A   26354.79890157  .00008724  00000+0  11146-3 0  9998','2 48274  41.4699 267.9012 0005310  88.9015 271.2432 15.59357281322315']
   ];
   function tle(id,a,b){
     function valid(line,num){
@@ -125,12 +125,40 @@ const Passages=(()=>{
         Array.isArray(v)&&v.length===5&&v.every(Number.isFinite)&&v[0]>=0&&v[0]<=360&&
         Math.abs(v[1])<=90&&v[3]>0&&v[4]>=0&&v[4]<=180);
   }
+  function validApproach(v,epoch){
+    if(!Array.isArray(v)||v.length!==5||typeof v[0]!=='string'||!v[0].trim()||typeof v[1]!=='string')return false;
+    const match=/^(\d{4})-([A-Z][a-z]{2})-(\d{2}) (?:[01]\d|2[0-3]):[0-5]\d$/.exec(v[1]);
+    if(!match)return false;
+    const month='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').indexOf(match[2]);
+    const day=Date.UTC(+match[1],month,+match[3]);
+    // Compare calendar dates without interpreting TDB as a UTC instant.
+    return month>=0&&new Date(day).getUTCMonth()===month&&day>=epoch&&day<=epoch+133*dayMs&&
+      Number.isSafeInteger(v[2])&&v[2]>0&&v[2]<=Math.round(.02*149597870.7)&&Number.isFinite(v[3])&&v[3]>=0&&
+      typeof v[4]==='string'&&/^(?:< *)?(?:\d+_)?\d{2}:[0-5]\d$/.test(v[4]);
+  }
+  function validSnapshot(data){
+    if(typeof data?.epoch!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(data.epoch))return false;
+    const epoch=Date.parse(data.epoch);
+    if(!Number.isFinite(epoch)||new Date(epoch).toISOString().slice(0,10)!==data.epoch||
+       epoch>Date.now()+dayMs||data.epoch<bundledSky.epoch)return false;
+    return Array.isArray(data.comets)&&data.comets.length===cometSamples.length&&
+      data.comets.every((o,i)=>validComet(o)&&o.name===cometSamples[i].name&&o.start===epoch&&o.data.length===201)&&
+      Array.isArray(data.cad)&&data.cad.every(v=>validApproach(v,epoch));
+  }
+  function snapshot(){
+    const read=k=>{try{return JSON.parse(localStorage.getItem('atlas23.'+k))}catch{return null}};
+    const saved=read('skyFeed');
+    if(validSnapshot(saved))return saved;
+    // Older clients stored three keys. Never pair a partial update with the bundled date.
+    const epoch=read('feedEpoch');
+    if(typeof epoch==='string'&&epoch>bundledSky.epoch){
+      const legacy={epoch,comets:read('comets'),cad:read('cad')};
+      if(validSnapshot(legacy))return legacy;
+    }
+    return bundledSky;
+  }
   function cometUpdates(){
-    try{
-      const rows=JSON.parse(localStorage.getItem('atlas23.comets'));
-      if(Array.isArray(rows))return rows.filter(validComet);
-    }catch{}
-    return [];
+    return snapshot().comets||[];
   }
   function render(){
     const now=Date.now(),list=$('stationEvents'),comets=$('cometEvents');
@@ -155,24 +183,28 @@ const Passages=(()=>{
     const begin=instant<noon&&sky.planets.at(-1).alt<0?noon-dayMs:noon;
     $('cometDate').textContent=local(begin).slice(0,10)+tr(' 夜间 · 每半小时采样',' · Night, 30 min samples');
     const updates=cometUpdates();
-    if(!comet(cometSamples[0],begin)&&!updates.some(o=>comet(o,begin))){
+    const last=o=>(o.start??start)+(o.data.length-1)*dayMs;
+    const end=Math.max(last(cometSamples[0]),...updates.map(last));
+    $('cometCoverage').textContent='2026-11-01 — '+new Date(end).toISOString().slice(0,10)+' 00:00 UTC';
+    if(begin+dayMs<=start||begin>end){
       comets.textContent=tr('所选日期超出星历范围。','Date outside ephemeris range.');return;
     }
+    if(begin<start||begin+dayMs-30*min>end)$('cometDate').textContent+=tr(' · 星历仅覆盖部分时段',' · Partial ephemeris coverage');
     const windows=intervals(nightPlan(begin,obs),false);
     for(const base of cometSamples){
-      const data=updates.find(v=>v.name===base.name&&comet(v,begin))||base;
-      if(!comet(data,begin))continue;
-      let best;
+      const update=updates.find(v=>v.name===base.name);
+      let best,track;
       for(let t=begin;t<begin+dayMs;t+=30*min){
         if(!windows.some(w=>t>=w.start&&t<w.end))continue;
+        const data=update&&t>=update.start&&t<=last(update)?update:base;
         const p=comet(data,t);
-        if(p&&p.alt>Events.obstruction(p.az)&&p.elong>=30&&(!best||best.alt<p.alt))best=p;
+        if(p&&p.alt>Events.obstruction(p.az)&&p.elong>=30&&(!best||best.alt<p.alt)){best=p;track=data}
       }
-      if(best)add(comets,data,best,data.name+' · '+stamp(best.t),
+      if(best)add(comets,track,best,track.name+' · '+stamp(best.t),
         compass(best.az)+' '+Math.round(best.alt)+'° · '+best.au.toFixed(2)+' au · '+tr('估计 ','Est. ')+best.mag.toFixed(1)+tr(' 等',' mag'));
       else{
         const label=document.createElement('small');
-        label.textContent=data.name+tr(' · 无合适时段',' · No suitable window');comets.append(label);
+        label.textContent=base.name+tr(' · 无合适时段',' · No suitable window');comets.append(label);
       }
     }
   }
@@ -218,5 +250,5 @@ const Passages=(()=>{
     c.fillText(name,xy.x,xy.y-17);c.restore();
   }
   return {render,showExtra:preview,passes,sat,lit,get records(){return stations.map(row=>bestOrbit(row))},
-    bestOrbit,validity,refreshOrbit,validComet,cometUpdates,comet,paint,tle,clear(){active=null}};
+    bestOrbit,validity,refreshOrbit,validComet,validSnapshot,snapshot,cometUpdates,comet,paint,tle,clear(){active=null}};
 })();

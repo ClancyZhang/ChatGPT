@@ -283,6 +283,45 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     run('Date.now=clockBeforeOrbitTest');delete ctx.fetch;delete ctx.localStorage;
     console.log('Passed pass centering, partial coverage, cache recovery, throttling, quota and offline checks.');
   }
+  {
+    const feed=require('./sky-feed.json'),api=run('Passages');
+    ctx.feedTime=Date.parse(feed.epoch)+3600000;
+    run('Date.now=()=>feedTime');
+    assert.ok(api.validSnapshot(feed));
+    assert.equal(JSON.stringify(run('bundledSky.cad')),JSON.stringify(feed.cad));
+    assert.equal(run('bundledSky.epoch'),feed.epoch);
+    feed.comets.forEach((o,i)=>assert.equal(JSON.stringify(run('cometSamples')[i].data.slice(-201)),JSON.stringify(o.data)));
+    const cache=new Map([['atlas23.cad','{}'],['atlas23.skyFeed','{bad']]);
+    const writes=[];
+    ctx.localStorage={getItem:k=>cache.get(k)??null,setItem:(k,v)=>{writes.push(k);cache.set(k,v)}};
+    ctx.AbortSignal=AbortSignal;
+    for(const id of ['sat23','pass23','showPass','satUpdate','pull23','satRow0','satRow1','satRow2','satRow3','satRow4'])els[id]=element();
+    els.sat23.value='0';
+    const pull=async data=>{
+      ctx.fetch=async()=>({ok:true,json:async()=>data});
+      await els.pull23.onclick({target:els.pull23});
+    };
+    run("W23.open('small')");
+    const sample={...feed,cad:[['TEST',feed.cad[0][1],100000,3,'2_09:08']]};
+    await pull(sample);
+    assert.deepEqual(writes,['atlas23.skyFeed']);
+    assert.match(els.desk23.innerHTML,/TDB · TEST/);
+    assert.match(els.desk23.innerHTML,/2 天 9 小时 8 分钟/);
+    const saved=cache.get('atlas23.skyFeed');
+    for(const bad of [{...feed,cad:{}},{...feed,cad:[null]},{...feed,comets:feed.comets.slice(1)}]){
+      await pull(bad);assert.match(els.msg23.textContent,/失败/);
+      assert.equal(cache.get('atlas23.skyFeed'),saved);
+    }
+    run("setLanguage('en',false);W23.open('small')");
+    assert.match(els.desk23.innerHTML,/2 d 9 h 8 min/);
+    ctx.localStorage.setItem=()=>{throw Error('quota')};
+    await pull(feed);assert.match(els.msg23.textContent,/Could not save/);
+    assert.equal(cache.get('atlas23.skyFeed'),saved);
+    assert.equal(api.snapshot().cad[0][0],'TEST');
+    els.work23.close();run("setLanguage('zh',false);Date.now=clockBeforeOrbitTest");
+    delete ctx.localStorage;delete ctx.fetch;delete ctx.AbortSignal;
+    console.log('Passed atomic snapshot, corrupt cache, TDB, uncertainty, quota and offline feed parity checks.');
+  }
   close(run("Passages.comet(cometSamples[0],Date.parse('2026-12-17T00:00Z')).ra"),337.33971);
   assert.equal(run('Passages.comet(cometSamples[0],0)'),undefined);
   assert.equal(run('Outlook.parse({time:[0],cloud_cover:[null],precipitation_probability:[50]}).size'),0);
