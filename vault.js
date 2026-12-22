@@ -6,7 +6,12 @@ const Vault=(()=>{
     for(let i=0;i<u.length;i+=16384)s+=String.fromCharCode(...u.subarray(i,i+16384));
     return btoa(s);
   }
-  const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  function decode(s){
+    // Avoid building an intermediate array of millions of individual characters.
+    const raw=atob(s),out=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+    return out;
+  }
   async function derive(password,salt){
     if(password.length<10)throw Error('password');
     const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);

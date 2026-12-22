@@ -1,14 +1,18 @@
 // Real WebCrypto archive round trips with an in-memory record store.
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const W23={get:()=>null,refresh(){},boot(){},hooks:{}};
+const W23={L:z=>z,say(){},get:()=>null,refresh(){},boot(){},hooks:{}};
 const journal=new Map(),Album={
   async access(){return structuredClone([...journal.values()])},
   async insertLog(r){assert.ok(!journal.has(r.key));journal.set(r.key,r);return r.key}
 };
-const context=vm.createContext({W23,Album,crypto:require('node:crypto').webcrypto,
-  Blob,TextEncoder,TextDecoder,btoa,atob,profileRecords23:async()=>[],
+const profiles=[];
+const context=vm.createContext({W23,Album,catalog:[],crypto:require('node:crypto').webcrypto,
+  Blob,TextEncoder,TextDecoder,btoa,atob,profileRecords23:async(method,item)=>{
+    if(method==='getAll')return structuredClone(profiles);
+    assert.equal(method,'add');profiles.push({...item,id:profiles.length+1});
+  },
   Inspector:{entries:()=>[],mergeSaved(){}}});
-for(const file of ['vault.js','archive23.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+file,'utf8'),context);
+for(const file of ['vendor/lunar.js','traditions.js','vault.js','archive23.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+file,'utf8'),context);
 (async()=>{
   const pass='test archive 123',key=1780000000000;
   const image=tail=>new Blob([new Uint8Array(262144),tail],{type:'image/png'});
@@ -30,5 +34,28 @@ for(const file of ['vault.js','archive23.js'])vm.runInContext(fs.readFileSync(__
   assert.equal(await W23.merge(payload),0);
   assert.equal(await W23.merge({...payload,journal:[{...base,note:'another'}]}),1);
   assert.throws(()=>W23.joinPackage([{name:'StarAtlas-Full-200-1-of-3.atlas'},{name:'StarAtlas-Full-200-3-of-3.atlas'}]));
-  console.log('Passed archive collision, photo content, retry, re-export, wrong password and missing part checks.');
+  // The floor-plan picker accepts up to 20 MiB. Its encoded size exceeds 22 million characters.
+  journal.clear();
+  const plan=new Blob(['begin',new Uint8Array(20*1024*1024-8),'end'],{type:'image/png'});
+  profiles.push({id:7,time:key,name:'test',focus:0,kind:1,
+    settings:{room:-1,person:0,pin:'',rooms:{},phase:-1,light:0,safe:0,free:0,noPlant:0},
+    home:{room:1,period:9,siteName:'test',latitude:39,longitude:116,offset:8,windowAz:90,facing:180,date:'2026-12-01'},
+    family:{members:[],plan,geometry:{aspect:1,north:0,c:{x:.5,y:.5},marks:[]}}});
+  const full=await W23.pack(pass),parts=[];
+  context.Capacitor={getPlatform:()=>'android'};
+  context.confirm=()=>true;
+  context.saveAtlasFile=async(blob,name)=>parts.push(Object.assign(blob,{name}));
+  await W23.savePackage(full);
+  assert.equal(parts.length,2);
+  assert.throws(()=>W23.joinPackage([parts[0]]),/parts/);
+  assert.throws(()=>W23.joinPackage([parts[0],parts[0]]),/parts/);
+  assert.throws(()=>W23.joinPackage([parts[0],{name:'StarAtlas-Full-99-2-of-2.atlas'}]),/parts/);
+  const decoded=await W23.decode(W23.joinPackage(parts.reverse()),pass);
+  profiles.length=0;
+  assert.equal(await W23.merge(decoded),1);
+  const restored=profiles[0].family.plan;
+  assert.equal(restored.type,plan.type);
+  assert.equal(restored.size,plan.size);
+  assert.deepEqual(new Uint8Array(await restored.arrayBuffer()),new Uint8Array(await plan.arrayBuffer()));
+  console.log('Passed archive collisions, retries, wrong password, split checks and byte-exact 20 MiB plan recovery.');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -9,10 +9,15 @@
     }catch{return ''}
   };
   const fileBytes=async blob=>blob?{mime:blob.type,b64:Vault.encode(new Uint8Array(await blob.arrayBuffer()))}:null;
-  const photo=b=>{
+  // Limits apply to the original files, not their longer Base64 representation.
+  const photo=(b,isPlan=false)=>{
     if(!b)return null;
-    if(!/^image\/(jpeg|png|webp|heic|avif)$/i.test(b.mime)||typeof b.b64!=='string'||b.b64.length>22000000)throw Error();
-    return new Blob([Vault.decode(b.b64)],{type:b.mime});
+    const max=(isPlan?20:15)*1024*1024;
+    const types=isPlan?/^image\/(jpeg|png|webp)$/i:/^image\/(jpeg|png|webp|heic|avif)$/i;
+    if(!types.test(b.mime)||typeof b.b64!=='string'||b.b64.length>4*Math.ceil(max/3))throw Error('attachment');
+    const bytes=Vault.decode(b.b64);
+    if(bytes.length>max)throw Error('attachment');
+    return new Blob([bytes],{type:b.mime});
   };
   const yearOf=r=>r.when?.match(/\d{4}/)?.[0]||'—';
   hooks.logs=async(live,clean)=>{
@@ -68,12 +73,15 @@
     }
   }
   const joinPackage=files=>{
-    if(files.length<=1)return files[0];
+    if(!files.length)throw Error('select');
+    const part=/^(StarAtlas-Full-\d+)-(\d+)-of-(\d+)/;
+    if(files.length===1&&!part.test(files[0].name))return files[0];
     const parts=Array.from(files,f=>{
-      const m=/^(StarAtlas-Full-\d+)-(\d+)-of-(\d+)/.exec(f.name);
-      check(m&&+m[3]===files.length);return {f,group:m[1],i:+m[2]};
+      const m=part.exec(f.name);
+      if(!m||+m[3]!==files.length)throw Error('parts');
+      return {f,group:m[1],i:+m[2]};
     }).sort((a,b)=>a.i-b.i);
-    check(parts.every((p,i)=>p.i===i+1&&p.group===parts[0].group));
+    if(!parts.every((p,i)=>p.i===i+1&&p.group===parts[0].group))throw Error('parts');
     return new Blob(parts.map(p=>p.f));
   };
   function settingsOK(o){
@@ -113,7 +121,7 @@
     const obj=parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(24,36)},key,bytes.slice(36))));
     settingsOK(obj.settings);
     for(const p of obj.profiles){
-      if(!p.vault){Vault.validate(p);if(p.family?.plan)p.family.plan=photo(p.family.plan)}
+      if(!p.vault){Vault.validate(p);if(p.family?.plan)p.family.plan=photo(p.family.plan,true)}
       else check(p.vault==='atlas-1'&&typeof p.cipher==='string');
       check(Number.isSafeInteger(p.id)&&Number.isSafeInteger(p.time));
     }
@@ -186,40 +194,59 @@
     W23.refresh();return added;
   }
   Object.assign(W23,{pack,decode,merge,joinPackage,savePackage});
+  function inventory(o){
+    const counts=[o.journal.length,o.journal.filter(r=>r.photo).length,o.profiles.length,o.favourites.length];
+    return L('日志 / 日志照片 / 档案 / 收藏 ','Logs / log photos / profiles / favourites ')+counts.join(' / ')+
+      (o.profiles.some(p=>p.vault)?L('。独立加密的档案未解锁。','. Locked profiles were not unlocked.'):'');
+  }
   hooks.backup=live=>{
     root.innerHTML=note(L('包含本机收藏、日志原图（可能含定位）、已保存的命盘和住宅档案、保存的地点与布局。不含临时命盘、另存的占问手记和可重新下载的图库。原加密档案仍需原密码。单包须小于 200 MiB。安卓大文件分卷保存，恢复时请全选同一组分卷。','Includes favourites, log originals (possibly geotagged), saved profiles, sites and plans. Excludes unsaved charts, separate oracle notes and downloadable photos. Locked profiles retain their password. Archive limit 200 MiB. For split Android backups select all parts together.'))+
       '<label>'+L('加密密码，至少 10 位，无法找回','Password · 10+ characters, no recovery')+'<input autocomplete="new-password" type="password" id="secret23"></label>'+
       btn('export23',L('导出加密包','Export encrypted file'))+
-      card(L('迁移到本机','Import locally'),'<input id="file23" type="file" multiple accept=".atlas,application/octet-stream">'+btn('import23',L('解密并预览','Decrypt & inspect')))+
+      card(L('迁移到本机','Import locally'),'<input id="file23" type="file" multiple accept=".atlas,application/octet-stream">'+
+        note(L('可先离线检查整包和分卷，验证不会写入或合并记录。','Check a full archive or all its parts offline without writing or merging records.'))+
+        btn('verify23',L('仅验证备份','Verify only'))+btn('import23',L('解密并预览','Decrypt & inspect'))+
+        '<p id="verifyResult23" role="status"></p>')+
       '<details><summary>'+L('跨设备 · 自有 HTTPS 存储','Cross-device · own HTTPS storage')+'</summary>'+note(L('仅支持自行提供、允许跨域 GET 或 PUT 的文件地址，不保存地址。上传会把加密包传给该服务，请使用可信的空白目标地址。','Supply a trusted CORS-enabled GET or PUT file URL. The URL is not saved. Upload sends encrypted data to this service. Use an unused destination.'))+'<input type="url" id="cloud23" autocomplete="off" placeholder="https://…">'+btn('push23',L('上传新备份','Upload new file'))+btn('pullCloud',L('取回备份','Retrieve'))+'</details>';
-    for(const id of ['export23','import23','push23','pullCloud'])$(id).onclick=async()=>{
-      const pass=$('secret23').value;if(pass.length<10)return say(L('请至少输入 10 位密码','At least 10 characters required'));
+    const result=$('verifyResult23'),picker=$('file23');
+    picker.onchange=()=>{result.textContent='';say('')};
+    for(const id of ['export23','verify23','import23','push23','pullCloud'])$(id).onclick=async()=>{
+      const verify=id==='verify23',local=verify||id==='import23';
+      const report=text=>{if(live()){if(local)result.textContent=text;else say(text)}};
+      result.textContent='';say('');
+      const pass=$('secret23').value;if(pass.length<10)return report(L('请至少输入 10 位密码','At least 10 characters required'));
       const controls=[...root.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+      picker.disabled=true;
       let writing=false;
       try{
-        const push=id==='push23',cloud=push||id==='pullCloud',file=id==='import23'?joinPackage($('file23').files):null;
+        const push=id==='push23',cloud=push||id==='pullCloud',file=local?joinPackage(picker.files):null;
         let u;
         if(cloud){
           u=new URL($('cloud23').value);check(u.protocol==='https:'&&!u.username&&!u.password);
           if(!confirm((push?L('向此主机发送加密包？请确认目标为空。','Upload encrypted archive to this host? Verify unused destination.'):L('从此主机下载？','Retrieve from this host?'))+'\n'+u.host))return;
         }
-        say(L('处理中…','Working…'));
-        const opts={credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(60000)};
+        report(L('处理中…','Working…'));
+        const opts=cloud?{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(60000)}:null;
         if(!live())return;
         if(push||id==='export23'){
           const out=await pack(pass);if(!live())return;
           if(push)check((await fetch(u,{...opts,method:'PUT',headers:{'If-None-Match':'*'},body:out})).ok);
           else await savePackage(out);
-          say(L('已发起保存，请核对文件。','Save requested. Verify the file.'));
+          report(L('已发起保存，请核对文件。','Save requested. Verify the file.'));
         }else{
           let blob=file;
           if(cloud){const res=await fetch(u,opts);check(res.ok);blob=await res.blob()}
           const o=await decode(blob,pass);if(!live())return;
-          if(!confirm(L('合并至本机？保留已有记录及设置。同编号日志内容或照片不同则两条都保留。','Merge locally? Keep existing data and settings. If notes or photos differ, both logs are kept.')+'\n'+L('日志 / 档案 / 收藏 ','Logs / profiles / saved ')+[o.journal.length,o.profiles.length,o.favourites.length].join(' / ')))return say('');
-          writing=true;const count=await merge(o);say(L('已合并。新增日志和档案 ','Merged. New logs and profiles ')+count);
+          if(verify)return report(L('整包解密与格式验证通过，未导入。','Archive decrypted and checked. Nothing imported. ')+inventory(o));
+          if(!confirm(L('合并至本机？保留已有记录及设置。同编号日志内容或照片不同则两条都保留。','Merge locally? Keep existing data and settings. If notes or photos differ, both logs are kept.')+'\n'+inventory(o)))return report('');
+          writing=true;const count=await merge(o);report(L('已合并。新增日志和档案 ','Merged. New logs and profiles ')+count);
         }
-      }catch{say(writing?L('写入中断，部分记录可能已合并。','Interrupted. Some records may have merged.'):L('操作未完成，请核对密码、文件、容量或存储服务。','Check password, file, storage or network.'))}
-      finally{controls.forEach(b=>b.disabled=false);if(live())$('secret23').value=''}
+      }catch(error){
+        report(writing?L('写入中断，部分记录可能已合并。','Interrupted. Some records may have merged.'):
+          error?.message==='select'?L('请先选择整包或全部分卷。','Select an archive or all its parts.'):
+          error?.message==='parts'?L('请选择同一组的全部分卷，不要混选或重复选择。','Select every part of one archive exactly once.'):
+          L('操作未完成，请核对密码、文件、容量或存储服务。','Check password, file, storage or network.'));
+      }finally{controls.forEach(b=>b.disabled=false);picker.disabled=false;if(live())$('secret23').value=''}
     };
   };
   W23.boot();

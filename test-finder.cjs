@@ -322,6 +322,43 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     delete ctx.localStorage;delete ctx.fetch;delete ctx.AbortSignal;
     console.log('Passed atomic snapshot, corrupt cache, TDB, uncertainty, quota and offline feed parity checks.');
   }
+  {
+    // Check the actual offline transfer panel with no network, database or AbortSignal.
+    const password='synthetic sample',app=run('W23'),album=run('Album');
+    const originalAccess=album.access,originalProfiles=ctx.profileRecords23;
+    const originalCrypto=ctx.crypto;
+    Object.assign(ctx,{crypto:require('node:crypto').webcrypto,Blob,TextEncoder,TextDecoder,btoa,atob});
+    const controls=['export23','verify23','import23','push23','pullCloud'].map(id=>els[id]=element());
+    els.desk23.querySelectorAll=()=>controls;
+    for(const id of ['file23','secret23','verifyResult23'])els[id]=element();
+    album.access=async()=>[{key:1,title:'M42',note:'sample',when:'2026-12-22',photo:new Blob(['sample'],{type:'image/png'})}];
+    ctx.profileRecords23=async()=>[];
+    const backup=await app.pack(password);
+    let calls=0;
+    ctx.fetch=ctx.confirm=album.access=ctx.profileRecords23=()=>{calls++;throw Error('unexpected access')};
+    const verify=async(files,pass=password)=>{
+      els.file23.files=files;els.file23.onchange();els.secret23.value=pass;
+      await els.verify23.onclick();
+      assert.equal(els.secret23.value,'');assert.equal(els.file23.disabled,false);
+      assert.ok(controls.every(b=>!b.disabled));
+      return els.verifyResult23.textContent;
+    };
+    run("W23.open('backup')");
+    assert.match(els.desk23.innerHTML,/仅验证备份/);
+    assert.match(await verify([backup]),/未导入.*1 \/ 1 \/ 0 \/ 0/);
+    assert.match(await verify([]),/先选择/);
+    assert.match(await verify([{name:'StarAtlas-Full-99-1-of-2.atlas'}]),/全部分卷/);
+    run("setLanguage('en',false);W23.open('backup')");
+    assert.match(els.desk23.innerHTML,/Verify only/);
+    assert.match(await verify([backup]),/Nothing imported/);
+    assert.match(await verify([backup],password+'!'),/Check password/);
+    assert.match(await verify([backup.slice(0,-1)]),/Check password/);
+    assert.equal(calls,0);
+    els.work23.close();run("setLanguage('zh',false)");
+    album.access=originalAccess;ctx.profileRecords23=originalProfiles;ctx.crypto=originalCrypto;
+    delete ctx.confirm;delete ctx.fetch;
+    console.log('Verified local-only bilingual archive checks without merge or network.');
+  }
   close(run("Passages.comet(cometSamples[0],Date.parse('2026-12-17T00:00Z')).ra"),337.33971);
   assert.equal(run('Passages.comet(cometSamples[0],0)'),undefined);
   assert.equal(run('Outlook.parse({time:[0],cloud_cover:[null],precipitation_probability:[50]}).size'),0);
