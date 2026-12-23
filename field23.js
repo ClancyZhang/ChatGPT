@@ -48,32 +48,48 @@
     return a+' – '+nightTime(slot.end,noon)+' · '+Math.round((slot.end-slot.start)/min)+L(' 分钟',' min');
   }
   W23.nightSpan=nightSpan;
-  hooks.week=live=>{
+  hooks.week=(live,cleanup)=>{
     const all=[...new Map([mapObject(selected),...Inspector.entries(),...guideObjects(),...Cosmos.objects].filter(o=>o&&o.id!=='Sun').map(o=>[o.id,o])).values()];
     root.innerHTML=note(esc(cityName(site))+' · '+zoneName()+' · '+L('从星图所在夜晚起，按天气、月光、地景与手填光害估分。每 10 分钟采样。无预报时不扣天气分。','Seven chart nights. Moon, skyline and skyglow included. Ten-minute samples. Missing forecasts carry no weather penalty.'))+
       sel('weekPick',L('选择观测对象','Target'),all.map(o=>o.name))+
-      btn('weather23',L('更新天气 · 发送约 0.1° 坐标','Forecast · send ~0.1° coordinates'))+link('https://open-meteo.com/','Open-Meteo')+'<div id="weekList"></div>';
+      btn('weather23',L('更新天气 · 发送约 0.1° 坐标','Forecast · send ~0.1° coordinates'))+link('https://open-meteo.com/','Open-Meteo')+' · '+
+      link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'<p role="status" id="weekStatus"></p><div id="weekList"></div>';
+    const noon=fromLocal(day()+'T12:00'),start=noon-(instant<noon&&sky.planets.at(-1).alt<0?dayMs:0),end=start+7*dayMs;
+    const button=$('weather23');
+    let pending,timer,notice='';
+    cleanup(()=>{pending?.abort();clearTimeout(timer)});
     function paint(){
-      const o=all[+$('weekPick').value],noon=fromLocal(day()+'T12:00'),start=noon-(instant<noon&&sky.planets.at(-1).alt<0?dayMs:0);
+      const o=all[+$('weekPick').value],inRange=Outlook.available(start,end);
+      button.disabled=!!pending||!inRange;
+      clearTimeout(timer);
+      const left=Outlook.remaining();
+      if(left)timer=setTimeout(()=>{
+        if(live()){notice=L('预报已过期。','Forecast expired. ');paint()}
+      },left+1);
+      $('weekStatus').textContent=inRange?notice+(left?Outlook.status():L('未计入天气','Weather excluded')):Outlook.outside();
       const rows=[];
       for(let i=0;i<7;i++){
         const t=start+i*dayMs;
         if(local(t+dayMs).slice(0,4)>'2100')break;
         const points=Events.path(o,t).filter(p=>!follow||p.time>=Date.now()),s=windowFor(o,points,10,-12),p=s?.peak,w=p?.wx;
-        rows.push({p,html:card(local(t).slice(0,10)+(p?' · '+p.quality.slice(0,-3):''),p?
+        const eligible=points.filter(v=>v.visible&&v.alt>=10&&v.sun< -12);
+        const covered=eligible.filter(v=>Outlook.at(v.time)).length;
+        const coverage=covered&&covered<eligible.length?note(L('仅部分时段有预报，仅评估已覆盖时段。','Partial forecast. Only covered times evaluated.')):'';
+        rows.push({p,html:card(local(t).slice(0,10)+(p?' · '+p.quality.slice(0,-3):''),coverage+(p?
           '<meter style="width:100%" max="100" value="'+p.n+'"></meter>'+note(nightSpan(s,t)+' · '+L('推荐时刻方位 ','Best direction ')+compass(p.az)+' '+p.alt.toFixed(0)+'° · '+L('月光指数 ','Moon index ')+Math.round(p.glow*100))+
-          (w?note(L('云 / 雨 / 湿度 / 风速 ','Cloud / rain / RH / wind ')+[w.cloud+'%',w.rain+'%',(w.humidity??'—')+'%',(w.wind??'—')+' km/h'].join(' · ')):'')+btn('night'+i,L('预览 ','Preview ')+local(p.time).replace('T',' ')):note(L('没有满足仰角、遮挡或天气条件的时段。','No eligible window.')))});
+          (w?note(L('云 / 雨 / 湿度 / 风速 ','Cloud / rain / RH / wind ')+[w.cloud+'%',w.rain+'%',(w.humidity??'—')+'%',(w.wind??'—')+' km/h'].join(' · ')):'')+btn('night'+i,L('预览 ','Preview ')+local(p.time).replace('T',' ')):note(covered?L('有预报的时段均因云量或降水概率被排除。','Cloud or rain excluded all covered times.'):L('没有满足仰角或遮挡条件的夜间时段。','No eligible night window above the skyline.'))))});
       }
       $('weekList').innerHTML=rows.map(r=>r.html).join('');
       rows.forEach(({p},i)=>{if(p)$('night'+i).onclick=()=>jump(o,p.time)});
     }
-    $('weather23').onclick=async e=>{
-      const b=e.target;b.disabled=true;const [y,x]=Outlook.location().split(',');
+    button.onclick=async()=>{
+      if(button.disabled||!live())return;
+      pending=new AbortController();button.disabled=true;
+      $('weekStatus').textContent=L('查询中…','Loading…');
       try{
-        const hourly=(await net('https://api.open-meteo.com/v1/forecast?latitude='+y+'&longitude='+x+'&hourly=cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m&timeformat=unixtime&forecast_days=9&past_days=1')).hourly;
-        const map=Outlook.parse(hourly);if(!map.size)throw Error();
-        if(live()){Outlook.use(map);paint();say(L('已更新，观测单共用一小时。','Updated. Shared with the watchlist for one hour.'))}
-      }catch{if(live())say(L('天气不可用，保留原结果','Weather unavailable. Keeping earlier results.'))}finally{b.disabled=false}
+        await Outlook.refresh(start,end,pending);
+        notice=L('已更新。','Updated. ');
+      }catch{notice=Outlook.failure()}finally{pending=null;if(live())paint()}
     };
     $('weekPick').onchange=paint;paint();
   };

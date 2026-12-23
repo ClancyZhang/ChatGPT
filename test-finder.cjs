@@ -608,6 +608,55 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   run("setPlace('自定义',[80,10,1])");
   assert.doesNotMatch(checkDate('2026-06-21'),/data-act="remind"/);
   visit('mine');act('eraseProfile:1');await settle();assert.equal(saved,null);
+  {
+    // Local fixtures only. A failed refresh must not make an overcast night look clear.
+    ctx.AbortController=AbortController;
+    for(const id of ['weekPick','weekList','weekStatus','weather23',...Array.from({length:7},(_,i)=>'night'+i)])els[id]=element();
+    els.weekPick.value='0';
+    run("Date.now=()=>Date.parse('2026-12-23T04:00Z');setPlace('北京',cities['北京']);change(Date.now());select(Cosmos.get('M42'));W23.open('week')");
+    let requests=0;
+    const api=run('Outlook'),hour=Date.parse('2026-12-23T15:00Z');
+    const reply=(t,cloud)=>({ok:true,json:async()=>({hourly:{time:[t/1000],cloud_cover:[cloud],precipitation_probability:[0]}})});
+    ctx.fetch=async(url,opts)=>{
+      requests++;assert.ok(url.includes('latitude=39.9&longitude=116.4&'));
+      assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');
+      return reply(hour,98);
+    };
+    await els.weather23.onclick();
+    assert.equal(api.at(hour).cloud,98);
+    assert.match(els.weekList.innerHTML,/Partial forecast/);
+    assert.match(els.weekList.innerHTML,/Cloud or rain excluded/);
+    assert.match(els.weekStatus.textContent,/Cached until 2026-12-23 13:00/);
+    els.work23.close();run("setLanguage('zh',false);planStart=instant;Outlook.show(planStart,obs)");
+    ctx.fetch=async()=>{throw Error('offline')};
+    els.planDialog.showModal();
+    const refreshing=els.getClouds.onclick();
+    els.planDialog.emit('close'); // queued close from an earlier opening
+    await refreshing;
+    assert.equal(els.getClouds.disabled,false);
+    assert.match(els.weatherMsg.textContent,/沿用有效预报/);
+    assert.equal(api.at(hour).cloud,98);
+    for(const t of [hour+1,hour-31*86400000]){
+      ctx.fetch=async()=>reply(t,0);await els.getClouds.onclick();
+      assert.equal(api.at(hour).cloud,98);
+    }
+    els.planDialog.close();
+    run("change(fromLocal('2030-01-01T18:00'));W23.open('week')");
+    assert.equal(els.weather23.disabled,true);assert.match(els.weekStatus.textContent,/未发送坐标/);
+    ctx.fetch=async()=>{requests++;return reply(hour,0)};
+    await els.weather23.onclick();assert.equal(requests,1);
+    run("change(Date.now());W23.open('week')");
+    let resolve,signal;
+    ctx.fetch=(_,opts)=>new Promise(done=>{resolve=done;signal=opts.signal});
+    const pending=els.weather23.onclick();els.work23.close();assert.ok(signal.aborted);
+    resolve(reply(hour,0));await pending;assert.equal(api.at(hour).cloud,98);
+    run("setPlace('深圳',cities['深圳'])");assert.equal(api.at(hour),null);
+    run("setPlace('北京',cities['北京']);W23.open('week');Date.now=()=>Date.parse('2026-12-23T05:00:01Z')");
+    timeout(3600001);assert.equal(api.at(hour),null);
+    assert.match(els.weekStatus.textContent,/预报已过期/);
+    assert.doesNotMatch(els.weekList.innerHTML,/仅部分时段/);
+    console.log('Passed forecast sharing, offline retention, wrong dates, cancellation, location and expiry.');
+  }
   console.log('Passed opt-in profile save, clear, restore and delete.');
   console.log('Passed heritage panels, readings, escaping, locale changes and replay.');
   console.log('Passed map rotation, screen angles, alignment, target search, projection, denied access and stream cleanup.');

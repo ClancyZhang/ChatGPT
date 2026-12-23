@@ -2,7 +2,7 @@
 const Outlook=(()=>{
   const starsToWatch=catalog.filter(o=>names[o.id]&&o.mag<3.1);
   const systems=['Moon','Venus','Mars','Jupiter','Saturn','Mercury'];
-  let nights=[],key='',forecast=null,pending=null,notice='',expires=0;
+  let nights=[],key='',forecast=null,pending=null,notice='',expires=0,expiryTimer;
   const light=$('lightLevel'),weather=$('getClouds'),msg=$('weatherMsg');
   function sample(start,observer){
     const slots=[];
@@ -65,25 +65,59 @@ const Outlook=(()=>{
     if(!Array.isArray(hourly?.time))return map;
     hourly.time.forEach((t,i)=>{
       const cloud=hourly.cloud_cover?.[i],rain=hourly.precipitation_probability?.[i];
-      if(!Number.isSafeInteger(t)||!percent(cloud)||!percent(rain))return;
+      if(!Number.isSafeInteger(t)||!Number.isSafeInteger(t*1000)||t%3600!==0||!percent(cloud)||!percent(rain))return;
       const humidity=hourly.relative_humidity_2m?.[i],wind=hourly.wind_speed_10m?.[i];
       map.set(t*1000,{cloud,rain,humidity:percent(humidity)?humidity:undefined,
         wind:Number.isFinite(wind)&&wind>=0?wind:undefined});
     });
     return map;
   }
+  // Open-Meteo returns UTC hours for yesterday and nine days starting today.
+  function available(start,end,now=Date.now()){
+    const midnight=Math.floor(now/(24*hr))*24*hr;
+    return end>midnight-24*hr&&start<midnight+9*24*hr;
+  }
+  const outside=()=>tr('所选日期超出预报范围，未发送坐标。','Outside forecast range. No coordinates sent.');
+  function remaining(){
+    const left=expires-Date.now();
+    return key===location()&&forecast&&left>0&&left<=hr?left:0;
+  }
+  function status(){
+    return remaining()?tr('本地缓存至 ','Cached until ')+local(expires).replace('T',' ')+' · '+zoneName():'';
+  }
+  const failure=()=>remaining()?tr('更新失败，沿用有效预报。','Refresh failed. Using the previous forecast. '):
+    tr('更新失败。','Refresh failed. ');
+  async function refresh(start,end,controller){
+    if(!available(start,end))throw Error('range');
+    const place=location(),[y,x]=place.split(',');
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    try{
+      const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+y+'&longitude='+x+
+        '&hourly=cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m&timeformat=unixtime&forecast_days=9&past_days=1',
+        {signal:controller.signal,referrerPolicy:'no-referrer',credentials:'omit',cache:'no-store',redirect:'error'});
+      if(!res.ok)throw Error();
+      const data=parse((await res.json()).hourly);
+      for(const t of data.keys())if(!available(t,t+hr))data.delete(t);
+      if(controller.signal.aborted||location()!==place||![...data.keys()].some(t=>t<end&&t+hr>start))throw Error();
+      use(data);
+    }finally{clearTimeout(timeout)}
+  }
   function paint(){
     const node=$('picks'),now=Date.now();
     node.replaceChildren();
-    if(forecast&&now>=expires){forecast=null;notice=tr('预报已过期。','Forecast expired. ')}
+    clearTimeout(expiryTimer);
+    if(forecast&&!remaining()){forecast=null;notice=tr('预报已过期。','Forecast expired. ')}
+    if(remaining())expiryTimer=setTimeout(paint,remaining()+1);
     const start=planStart,end=start+24*hr;
     const today=start<=now&&end>now;
     const rest=nights.filter(s=>!today||s.time>=now);
     const count=rest.filter(s=>forecast?.has(Math.floor(s.time/hr)*hr)).length;
     const picks=rank(rest,Number(light.value||1),forecast,-Infinity);
     const label=count?tr('已计入预报','Forecast included'):tr('未计入天气','Weather excluded');
-    msg.textContent=notice+label+(count&&count<rest.length?tr(' · 仅推荐有预报的时段',' · Covered hours only'):'');
-    weather.disabled=!!pending||end<now||start>now+7*hr*24;
+    const inRange=available(start,end,now);
+    msg.textContent=(inRange?notice:outside())+label+(count&&count<rest.length?tr(' · 仅推荐有预报的时段',' · Covered hours only'):'')+
+      (count?' · '+status():'');
+    weather.disabled=!!pending||!inRange;
     if(!picks.length){
       node.textContent=!rest.length?tr('本晚没有剩余的深暮光或夜间时段，可查看下一晚。','No remaining dark samples. Try the next night.'):
         tr('当前条件下暂无合适目标。可更换日期或检查现场光照设置。','No suitable targets. Check skyglow or try a different night.');
@@ -105,6 +139,7 @@ const Outlook=(()=>{
     }
   }
   function cancel(){
+    clearTimeout(expiryTimer);
     pending?.abort();pending=null;notice='';
   }
   function show(start,observer){
@@ -118,29 +153,21 @@ const Outlook=(()=>{
     if(weather.disabled)return;
     const controller=new AbortController();
     pending=controller;notice=tr('查询中… ','Loading… ');paint();
-    const timeout=setTimeout(()=>controller.abort(),9500);
-    const [y,x]=key.split(',');
     try{
-      const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+y+'&longitude='+x+
-        '&hourly=cloud_cover,precipitation_probability,relative_humidity_2m,wind_speed_10m&timeformat=unixtime&forecast_days=8&past_days=1',
-        {signal:controller.signal,referrerPolicy:'no-referrer',credentials:'omit',cache:'no-store'});
-      if(!res.ok)throw Error();
-      const data=parse((await res.json()).hourly);
+      await refresh(planStart,planStart+24*hr,controller);
       if(pending!==controller)return;
-      if(!data.size)throw Error();
-      forecast=data;expires=Date.now()+hr;notice='';
+      notice='';
     }catch{
       if(pending!==controller)return;
-      forecast=null;notice=tr('天气服务不可用。','Forecast unavailable. ');
+      notice=failure();
     }finally{
-      clearTimeout(timeout);
       if(pending===controller){pending=null;paint()}
     }
   };
-  $('planDialog').addEventListener('close',cancel);
+  $('planDialog').addEventListener('close',()=>{if(!$('planDialog').open)cancel()});
   light.onchange=paint;
   function location(){return [lat.toFixed(1),lon.toFixed(1)].join(',')}
   function use(map){key=location();forecast=map;expires=Date.now()+hr}
-  function at(ms){return key===location()&&Date.now()<expires?forecast?.get(Math.floor(ms/hr)*hr):null}
-  return {show,sample,rank,parse,use,at,location};
+  function at(ms){return remaining()?forecast.get(Math.floor(ms/hr)*hr):null}
+  return {show,sample,rank,parse,use,at,location,refresh,remaining,status,available,outside,failure};
 })();
