@@ -53,10 +53,34 @@
     root.innerHTML=note(esc(cityName(site))+' · '+zoneName()+' · '+L('从星图所在夜晚起，按天气、月光、地景与手填光害估分。每 10 分钟采样。无预报时不扣天气分。','Seven chart nights. Moon, skyline and skyglow included. Ten-minute samples. Missing forecasts carry no weather penalty.'))+
       sel('weekPick',L('选择观测对象','Target'),all.map(o=>o.name))+
       btn('weather23',L('更新天气 · 发送约 0.1° 坐标','Forecast · send ~0.1° coordinates'))+link('https://open-meteo.com/','Open-Meteo')+' · '+
-      link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'<p role="status" id="weekStatus"></p><div id="weekList"></div>';
+      link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'<p role="status" id="weekStatus"></p>'+
+      '<details><summary>'+L('导出七夜日历','Export 7 nights')+'</summary>'+
+      sel('weekDelay',L('提醒','Alert'),[L('不提醒','No alert'),L('提前 15 分钟','15 min before'),L('提前 1 小时','1 h before'),L('提前 3 小时','3 h before')],1)+
+      note(L('每晚最多一个未来推荐时刻。已错过的提醒不补发。日历为静态快照，不含地点名称或坐标。','One future peak per night at most. Past alerts are skipped. Static snapshot without site names or coordinates.'))+
+      btn('weekExport','')+'<p role="status" id="weekResult"></p></details><div id="weekList"></div>';
     const noon=fromLocal(day()+'T12:00'),start=noon-(instant<noon&&sky.planets.at(-1).alt<0?dayMs:0),end=start+7*dayMs;
     const button=$('weather23');
-    let pending,timer,notice='';
+    const save=$('weekExport'),result=$('weekResult');
+    let pending,timer,notice='',entries=[],saving=false;
+    function syncExport(){
+      const future=entries.filter(e=>e.time>Date.now());
+      save.disabled=!!pending||saving||!future.length;
+      save.textContent=future.length?L('导出推荐时刻','Export peaks')+' · '+future.length+' (.ics)':L('没有未来推荐时刻','No future peaks');
+      return future;
+    }
+    save.onclick=async()=>{
+      if(!live()||saving||pending)return;
+      const future=syncExport();
+      if(!future.length)return;
+      const delay=[0,15,60,180][+$('weekDelay').value];
+      saving=true;syncExport();result.textContent='';
+      try{
+        const file=new Blob([Events.ics(future,delay)],{type:'text/calendar'});
+        await saveAtlasFile(file,'StarAtlas-Week-'+local(start).slice(0,10)+'.ics');
+        result.textContent=L('请导入系统日历并核对时区与提醒。','Import into your calendar and check time zone and alerts.');
+      }catch{result.textContent=L('导出未完成，请重试。','Export did not finish. Try again.')}
+      finally{saving=false;if(live())syncExport()}
+    };
     cleanup(()=>{pending?.abort();clearTimeout(timer)});
     function paint(){
       const o=all[+$('weekPick').value],inRange=Outlook.available(start,end);
@@ -71,7 +95,7 @@
       for(let i=0;i<7;i++){
         const t=start+i*dayMs;
         if(local(t+dayMs).slice(0,4)>'2100')break;
-        const points=Events.path(o,t).filter(p=>!follow||p.time>=Date.now()),s=windowFor(o,points,10,-12),p=s?.peak,w=p?.wx;
+        const points=Events.path(o,t).filter(p=>p.time<t+dayMs&&(!follow||p.time>=Date.now())),s=windowFor(o,points,10,-12),p=s?.peak,w=p?.wx;
         const eligible=points.filter(v=>v.visible&&v.alt>=10&&v.sun< -12);
         const covered=eligible.filter(v=>Outlook.at(v.time)).length;
         const coverage=covered&&covered<eligible.length?note(L('仅部分时段有预报，仅评估已覆盖时段。','Partial forecast. Only covered times evaluated.')):'';
@@ -80,11 +104,17 @@
           (w?note(L('云 / 雨 / 湿度 / 风速 ','Cloud / rain / RH / wind ')+[w.cloud+'%',w.rain+'%',(w.humidity??'—')+'%',(w.wind??'—')+' km/h'].join(' · ')):'')+btn('night'+i,L('预览 ','Preview ')+local(p.time).replace('T',' ')):note(covered?L('有预报的时段均因云量或降水概率被排除。','Cloud or rain excluded all covered times.'):L('没有满足仰角或遮挡条件的夜间时段。','No eligible night window above the skyline.'))))});
       }
       $('weekList').innerHTML=rows.map(r=>r.html).join('');
+      entries=rows.filter(r=>r.p).map(({p})=>({
+        type:'week',time:p.time,id:o.id,title:L('观测 ','Observe ')+o.name,
+        detail:local(p.time).replace('T',' ')+' '+zoneName()+' · '+p.quality+
+          compass(p.az)+' '+Math.round(p.az)%360+'° · '+L('仰角 ','Alt ')+p.alt.toFixed(1)+'°'
+      }));
+      result.textContent='';syncExport();
       rows.forEach(({p},i)=>{if(p)$('night'+i).onclick=()=>jump(o,p.time)});
     }
     button.onclick=async()=>{
       if(button.disabled||!live())return;
-      pending=new AbortController();button.disabled=true;
+      pending=new AbortController();button.disabled=true;syncExport();
       $('weekStatus').textContent=L('查询中…','Loading…');
       try{
         await Outlook.refresh(start,end,pending);

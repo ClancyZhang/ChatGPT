@@ -52,13 +52,17 @@ const Events=(()=>{
       if(p)add('shower',+p.date,tr(zh+'流星雨',en),null,tr('常年峰值估算 · IMO','Nominal peak · IMO'));
     }
     const kind=k=>({total:tr('全','total'),partial:tr('偏','partial'),annular:tr('环','annular'),penumbral:tr('半影','penumbral')})[k];
-    const lunar=A.SearchLunarEclipse(new Date(start)),peak=+lunar.peak.date;
-    if(within(peak))add('eclipse',peak,tr(kind(lunar.kind)+'月食','Lunar eclipse · '+kind(lunar.kind)),'Moon',
-      position({id:'Moon'},peak).alt>0?tr('食甚时在地平线上','Above horizon at maximum'):tr('食甚时在地平线下','Below horizon at maximum'));
-    const solar=A.SearchGlobalSolarEclipse(new Date(start-dayMs));
-    if(+solar.peak.date<end+dayMs){
-      const localE=A.SearchLocalSolarEclipse(new Date(start-dayMs),obs),at=+localE.peak.time.date;
-      if(Math.abs(at-solar.peak.date)<dayMs&&within(at))
+    // Search from before the syzygy, then assign each maximum to its local month.
+    // Two eclipses of the same type can occur within one calendar month.
+    const early=new Date(start-dayMs);
+    for(let lunar=A.SearchLunarEclipse(early);+lunar.peak.date<end;lunar=A.NextLunarEclipse(lunar.peak)){
+      const peak=+lunar.peak.date;
+      if(within(peak))add('eclipse',peak,tr(kind(lunar.kind)+'月食','Lunar eclipse · '+kind(lunar.kind)),'Moon',
+        position({id:'Moon'},peak).alt>0?tr('食甚时在地平线上','Above horizon at maximum'):tr('食甚时在地平线下','Below horizon at maximum'));
+    }
+    for(let solar=A.SearchGlobalSolarEclipse(early);+solar.peak.date<end+dayMs;solar=A.NextGlobalSolarEclipse(solar.peak)){
+      const localE=A.SearchLocalSolarEclipse(new Date(+solar.peak.date-dayMs),obs),at=+localE.peak.time.date;
+      if(Math.abs(at-solar.peak.date)<dayMs)
         add('eclipse',at,tr('本地日食','Local solar eclipse'),'Sun',tr('本地食甚 · 勿直视','Local maximum · do not look at Sun'));
       else add('eclipse',+solar.peak.date,tr('全球日食','Global solar eclipse'),'Sun',tr('全球食甚 · 不代表本地可见','Global peak only'));
     }
@@ -107,9 +111,9 @@ const Events=(()=>{
     const rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Star Atlas//Sky 2//EN'];
     for(const e of list){
       rows.push('BEGIN:VEVENT','UID:'+Math.round(e.time/60000)+'-'+(e.id||'meteor')+'-'+e.type+'@star-atlas.local',
-        'DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(new Date(e.time)),'DURATION:PT30M','SUMMARY:'+clean(e.title),
+        'DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(new Date(e.time)),e.type==='week'?'DURATION:PT1M':'DURATION:PT30M','SUMMARY:'+clean(e.title),
         'DESCRIPTION:'+clean(e.detail));
-      if(delay>0)rows.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT'+delay+'M','DESCRIPTION:'+clean(e.title),'END:VALARM');
+      if(delay>0&&(e.type!=='week'||e.time-delay*min>Date.now()))rows.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT'+delay+'M','DESCRIPTION:'+clean(e.title),'END:VALARM');
       rows.push('END:VEVENT');
     }
     return rows.concat('END:VCALENDAR','').map(fold).join('\r\n');
@@ -284,6 +288,8 @@ const Events=(()=>{
   }
   function open(track=false,object=null,watch=false){
     stopPlayback();
+    const previous=$('events').open&&$('eventMonth').value;
+    if(!$('events').open)$('eventMonth').value='';
     if(!$('events').open)openDialog('events');
     $('calTab').setAttribute('aria-pressed',String(!track&&!watch));$('trackTab').setAttribute('aria-pressed',String(track));
     $('watchPanel').hidden=!watch;$('watchTab').setAttribute('aria-pressed',String(watch));
@@ -291,7 +297,7 @@ const Events=(()=>{
     $('nativeAlerts').hidden=track||globalThis.Capacitor?.getPlatform?.()!=='android';
     if(watch)return showList();
     if(!track){
-      const month=day().slice(0,7);showMonth(month<'1901-01'||month>'2099-12'?local(Date.now()).slice(0,7):month);
+      const month=previous||day().slice(0,7);showMonth(month<'1901-01'||month>'2099-12'?local(Date.now()).slice(0,7):month);
     }else{
       const menu=$('trackSelect');menu.replaceChildren();
       const objects=[...guideObjects(),...Cosmos.objects],o=object||mapObject(selected);

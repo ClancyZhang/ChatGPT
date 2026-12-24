@@ -611,7 +611,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   {
     // Local fixtures only. A failed refresh must not make an overcast night look clear.
     ctx.AbortController=AbortController;
-    for(const id of ['weekPick','weekList','weekStatus','weather23',...Array.from({length:7},(_,i)=>'night'+i)])els[id]=element();
+    for(const id of ['weekPick','weekList','weekStatus','weekExport','weekResult','weekDelay','weather23',...Array.from({length:7},(_,i)=>'night'+i)])els[id]=element();
     els.weekPick.value='0';
     run("Date.now=()=>Date.parse('2026-12-23T04:00Z');setPlace('北京',cities['北京']);change(Date.now());select(Cosmos.get('M42'));W23.open('week')");
     let requests=0;
@@ -656,6 +656,43 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     assert.match(els.weekStatus.textContent,/预报已过期/);
     assert.doesNotMatch(els.weekList.innerHTML,/仅部分时段/);
     console.log('Passed forecast sharing, offline retention, wrong dates, cancellation, location and expiry.');
+  }
+  {
+    els.work23.close();
+    // NASA eclipse catalogs: July 2000 had two solar eclipses. The Dec 2009
+    // partial lunar eclipse peaks just after midnight at UTC+04:45.
+    const eclipses=id=>run("Events.calendar('"+id+"').filter(e=>e.type==='eclipse')");
+    assert.deepEqual(Array.from(eclipses('2000-07').filter(e=>e.id==='Sun'),e=>new Date(e.time).getUTCDate()),[1,31]);
+    run("setPlace('test',[27,85,4.75])");
+    assert.equal(eclipses('2009-12').filter(e=>e.id==='Moon').length,0);
+    const moon=eclipses('2010-01').filter(e=>e.id==='Moon');
+    assert.equal(moon.length,1);assert.equal(run('local('+moon[0].time+')'),'2010-01-01T00:07');
+    run("change(fromLocal('2026-12-31T18:00'))");
+    els.eventsBtn.click();els.nextMonth.click();els.watchTab.click();els.calTab.click();
+    assert.equal(els.eventMonth.value,'2027-01');els.events.close();
+    els.eventsBtn.click();assert.equal(els.eventMonth.value,'2026-12');els.events.close();
+    let exported='',filename='';
+    ctx.saveAtlasFile=async(blob,name)=>{exported=await blob.text();filename=name};
+    ctx.Blob=Blob;
+    run("setPlace('PRIVATE_SITE',[27.716,85.32,5.75]);select(Cosmos.get('M42'));W23.open('week')");
+    els.weekDelay.value='1';await els.weekExport.onclick();
+    assert.equal(filename,'StarAtlas-Week-2026-12-31.ics');
+    const starts=[...exported.matchAll(/DTSTART:(\d{8}T\d{6}Z)/g)].map(m=>m[1]);
+    assert.equal(new Set(starts).size,7);
+    assert.equal(exported.split('TRIGGER:-PT15M').length,8);
+    assert.doesNotMatch(exported,/PRIVATE_SITE|27\.716|85\.32|LOCATION:/);
+    assert.match(exported,/UTC\+5:45/);
+    for(const [i,start] of starts.entries()){
+      const time=Date.parse(start.replace(/^(....)(..)(..)T(..)(..)(..)Z$/,'$1-$2-$3T$4:$5:$6Z'));
+      assert.ok(els.weekList.innerHTML.includes('预览 '+run('local('+time+')').replace('T',' ')));
+    }
+    assert.doesNotMatch(run("Events.ics([{time:Date.now()+min,type:'week',title:'test'}],15)"),/VALARM/);
+    els.weekDelay.value='0';await els.weekExport.onclick();assert.doesNotMatch(exported,/VALARM/);
+    ctx.saveAtlasFile=async()=>{throw Error('cancel')};await els.weekExport.onclick();
+    assert.match(els.weekResult.textContent,/未完成/);assert.equal(els.weekExport.disabled,false);
+    run("setLanguage('en',false);change(fromLocal('2020-01-01T18:00'));W23.open('week')");
+    assert.ok(els.weekExport.disabled);assert.match(els.weekExport.textContent,/No future/);
+    console.log('Passed multiple eclipses, month retention and seven-night calendar export across New Year.');
   }
   console.log('Passed opt-in profile save, clear, restore and delete.');
   console.log('Passed heritage panels, readings, escaping, locale changes and replay.');
