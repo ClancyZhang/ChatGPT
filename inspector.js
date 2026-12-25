@@ -3,51 +3,89 @@ const Inspector=(()=>{
   // A single list for the atlas, global search, map and observing planner.
   const storeKey='star-atlas.watch.v2',liked=new Set();
   const resolve=id=>mapObject(typeof id==='string'&&/^\d+$/.test(id)?Number(id):id);
-  const entries=()=>Array.from(liked,resolve).filter(Boolean);
-  function restore(){
-    const read=key=>{
+  // Keep unsaved changes separate from the last list read from this origin.
+  const pending=new Map();
+  function readSaved(){
+    const raw=localStorage.getItem(storeKey);
+    function older(key){
       try{
         const ids=JSON.parse(localStorage.getItem(key));
         if(Array.isArray(ids))return ids;
       }catch{}
-    };
-    // Read older lists only until the first successful write, so removing the
-    // final favourite cannot resurrect the old IDs on next launch.
-    const ids=read(storeKey)??[...(read('star-atlas.watch.v1')||[]),...(read('atlas.favourites')||[])];
-    for(const id of ids){
-      if(typeof id!=='number'&&typeof id!=='string')continue;
-      const o=resolve(id);
-      if(o)liked.add(o.id);
+      return [];
     }
+    // An explicitly empty v2 list supersedes both older lists.
+    const ids=raw==null?[...older('star-atlas.watch.v1'),...older('atlas.favourites')]:JSON.parse(raw);
+    if(!Array.isArray(ids))throw Error('Invalid watchlist');
+    const latest=new Set();
+    for(const id of ids){
+      if(typeof id!=='number'&&typeof id!=='string')throw Error('Invalid favourite');
+      const o=resolve(id);
+      if(o)latest.add(o.id);
+    }
+    for(const [id,on] of pending)if(on)latest.add(id);else latest.delete(id);
+    return latest;
   }
-  restore();
-  // Persist before changing the in-memory set. Import can then be retried after a quota error.
+  function replace(ids){
+    liked.clear();
+    for(const id of ids)liked.add(id);
+  }
+  function reload(){
+    try{replace(readSaved());return true}catch{return false}
+  }
+  reload();
+  function entries(){
+    reload();
+    return Array.from(liked,resolve).filter(Boolean);
+  }
+  function persist(ids){
+    localStorage.setItem(storeKey,JSON.stringify([...ids]));
+    pending.clear();replace(ids);
+  }
+  // Import only updates memory after a successful write, so quota failures are retryable.
   function mergeSaved(ids){
-    const combined=new Set(liked);
+    if(!ids.length)return;
+    const combined=readSaved();
     for(const id of ids){
       const o=resolve(id);
       if(o)combined.add(o.id);
     }
-    if(!ids.length)return;
-    localStorage.setItem(storeKey,JSON.stringify([...combined]));
-    for(const id of combined)liked.add(id);
-    if(selected!=null&&liked.has(selected))quick(resolve(selected));
+    persist(combined);
+    if(selected!=null&&resolve(selected))quick(resolve(selected));
   }
   function toggle(id){
     const o=resolve(id);if(!o)return false;
-    if(liked.has(o.id))liked.delete(o.id);else liked.add(o.id);
+    // Apply the action shown by this tab, even if a storage event is still queued.
+    const on=!liked.has(o.id);
+    pending.set(o.id,on);
+    let saved=false;
+    if(reload()){
+      try{persist(new Set(liked));saved=true}catch{}
+    }else if(on)liked.add(o.id);else liked.delete(o.id);
     if(o.id===selected)quick(o);
-    try{localStorage.setItem(storeKey,JSON.stringify([...liked]));return true}
-    catch{return false}
+    return saved;
   }
   function quick(o){
     const active=liked.has(o.id);
     $('quickSave').textContent=active?tr('★ 已收藏','★ Saved'):tr('☆ 收藏','☆ Save');
+    if(pending.has(o.id))$('quickSave').textContent+=tr(' · 仅本次',' · Session only');
     $('quickSave').setAttribute('aria-pressed',String(active));
   }
-  $('quickSave').onclick=()=>{
-    if(!toggle(selected))$('quickSave').textContent+=tr(' · 仅本次',' · Session only');
-  };
+  $('quickSave').onclick=()=>toggle(selected);
+  window.addEventListener('storage',e=>{
+    if(e.key!==null&&e.key!==storeKey)return;
+    if(!reload())return;
+    const current=selected!=null&&resolve(selected);
+    if(current)quick(current);
+    if(item&&$('guideDialog').open)show(item);
+    for(const button of document.querySelectorAll('[data-act^="favourite:"]')){
+      const o=resolve(button.dataset.act.slice('favourite:'.length));
+      if(!o)continue;
+      const on=liked.has(o.id);
+      button.textContent=on?'★':'☆';
+      button.setAttribute('aria-pressed',String(on));
+    }
+  });
   let only=false,anchor=null,item,data;
   function filter(objects,saved){
     for(const o of entries())if(!objects.includes(o))objects.push(o);
@@ -59,6 +97,7 @@ const Inspector=(()=>{
     item=o;
     $('orbitView').hidden=!!o.kind;
     $('likeStar').textContent=liked.has(o.id)?tr('★ 已收藏','★ Saved'):tr('☆ 收藏','☆ Save');
+    if(pending.has(o.id))$('likeStar').textContent+=tr(' · 仅本次',' · Session only');
     $('savedOnly').textContent=only?tr('全部','All'):tr('观测清单','My list')+' '+liked.size;
     $('savedOnly').disabled=!liked.size;
     $('savedOnly').setAttribute('aria-pressed',String(only));
