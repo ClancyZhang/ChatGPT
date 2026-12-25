@@ -1,5 +1,5 @@
 // build.py refreshes the revision whenever a bundled file or the worker changes.
-const REVISION = 'e115abaf325a6e54';
+const REVISION = 'eefbf09a571d43b8';
 const SCOPE = self.registration.scope;
 const PREFIX = 'star-atlas:' + SCOPE + ':';
 const CACHE = PREFIX + REVISION;
