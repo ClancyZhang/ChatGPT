@@ -64,19 +64,42 @@ const W23=window.W23=(()=>{
     $(id).onclick=()=>{$(id).closest?.('dialog')?.close();open(key)};
   }
   const idFor=(y=lat,x=lon,z=zone)=>[y,x,z].join(',');
-  const sites=()=>validSites(get('sites',[]));
+  const siteId=v=>idFor(v.lat,v.lon,v.zone);
+  const preset=()=>Object.hasOwn(cities,site)&&cities[site].join(',')===idFor();
+  function sites(strict=false){
+    if(!strict)return validSites(get('sites',[]));
+    // Never turn a failed read or a partly damaged list into a destructive write.
+    const raw=localStorage.getItem('atlas23.sites');
+    const rows=raw===null?[]:JSON.parse(raw);
+    if(!Array.isArray(rows)||validSites(rows).length!==rows.length)throw Error('sites');
+    return rows;
+  }
+  const changed=()=>L('地点已在其他页面更改，请重新选择。','Site changed in another tab. Select it again.');
+  const blocked=()=>L('地点未写入，请检查本机存储及地点列表。','Site not saved. Check device storage and the saved list.');
+  let loaded,saveError='';
   const validSites=rows=>Array.isArray(rows)?rows.filter(v=>v&&typeof v.name==='string'&&Number.isInteger(v.light)&&v.light>=0&&v.light<=3&&Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&Number.isFinite(v.zone)&&Math.abs(v.lat)<=90&&Math.abs(v.lon)<=180&&Math.abs(v.zone)<=14&&Array.isArray(v.mask)&&v.mask.length===8&&v.mask.every(a=>Number.isFinite(a)&&a>=0&&a<=90)&&Array.isArray(v.ridges)&&v.ridges.every(p=>Array.isArray(p)&&Number.isInteger(p[0])&&p[0]>=0&&p[0]<72&&Number.isFinite(p[1])&&p[1]>=0&&p[1]<=90)):[];
   function load(){
     const v=sites().find(v=>idFor(v.lat,v.lon,v.zone)===idFor());
     if(v){Events.mask.splice(0,8,...v.mask);Events.ridges.clear();v.ridges.forEach(([i,a])=>Events.ridges.set(i,a));$('lightLevel').value=String(v.light??1)}
-    if(v||Object.hasOwn(cities,site))put('last',v?idFor():site);
+    loaded=JSON.stringify(v);
+    if(v||preset())put('last',v?idFor():site);
     else put('last',null);
   }
   function persist(label){
-    const rows=sites(),id=idFor(),old=rows.find(v=>idFor(v.lat,v.lon,v.zone)===id);
-    if(!label&&!old&&!Object.hasOwn(cities,site))return false;
+    let rows;
+    saveError=blocked();
+    try{rows=sites(true)}catch{return false}
+    const id=idFor(),old=rows.find(v=>siteId(v)===id);
+    if(JSON.stringify(old)!==loaded){saveError=changed();return false}
+    if(!label&&!old&&!preset()){
+      saveError=L('仅本次有效。保存地点后可保留地景和光害设置。','Session only. Save this site to keep skyglow and skyline settings.');
+      return false;
+    }
     const item={name:label||old?.name||cityName(site),lat,lon,zone,mask:[...Events.mask],ridges:[...Events.ridges],light:Number($('lightLevel').value||1)};
-    return put('sites',[item,...rows.filter(v=>v!==old)])&&put('last',id);
+    if(!put('sites',[item,...rows.filter(v=>v!==old)]))return false;
+    loaded=JSON.stringify(item);
+    if(!put('last',id)){saveError=L('地点已保存，未能记住启动地点。','Site saved, but startup location was not updated.');return false}
+    return true;
   }
   function use(v){
     const city=Object.keys(cities).find(k=>cities[k].join(',')===idFor(v.lat,v.lon,v.zone));
@@ -88,11 +111,21 @@ const W23=window.W23=(()=>{
       const b=document.createElement('button');b.textContent='★ '+v.name;b.onclick=()=>use(v);el.append(b);
     }
   }
-  function saveSite(){
-    const label=prompt(L('仅存本机 · 地点名称（含坐标和地景）','Save coordinates and skyline locally as'),cityName(site))?.trim().slice(0,44);
-    if(label&&!persist(label))alert(L('本机存储不可用','Storage unavailable'));menu();
+  function saveSite(coords){
+    const id=coords?coords.join(','):idFor();
+    const existing=sites().find(v=>siteId(v)===id);
+    const label=prompt(L('仅存本机 · 地点名称（含坐标和地景）','Save coordinates and skyline locally as')+'\n'+id,
+      existing?.name||cityName(coords?'自定义':site))?.trim().slice(0,44);
+    if(!label)return;
+    if(coords)setPlace('自定义',coords);
+    if(!persist(label))alert(saveError);
+    menu();
   }
-  $('keepSite').onclick=saveSite;
+  $('keepSite').onclick=()=>{
+    if(!$('coords').reportValidity())return;
+    cancelLocation();
+    saveSite(placeEdited()?enteredPlace():null);
+  };
   $('lightLevel').addEventListener('change',()=>persist());
   hooks.sites=()=>{
     const rows=sites();
@@ -101,12 +134,23 @@ const W23=window.W23=(()=>{
       btn('addPlace',L('保存当前位置','Save current'))+btn('pickPlace',L('切换位置','Change site'))+
       sel('siteLight',L('当前光害','Local glow'),L(['暗空','郊区','城市','市中心'],['Dark','Suburbs','City','Downtown']),+$('lightLevel').value)+
       rows.map((v,i)=>card(esc(v.name),note([v.lat,v.lon].join('°, ')+'° · '+L('光害等级 ','Glow ')+v.light+' / 3 · '+L('平均遮挡 ','Mean mask ')+(v.mask.reduce((a,b)=>a+b,0)/8).toFixed(1)+'° · '+v.ridges.length+'/72')+btn('use'+i,L('切换','Use'))+btn('del'+i,L('删除','Remove')))).join('')+btn('nightMap23',L('夜光图与地景设置','Night map & skyline'));
-    $('siteLight').onchange=()=>{$('lightLevel').value=$('siteLight').value;persist();open('sites')};
+    $('siteLight').onchange=()=>{$('lightLevel').value=$('siteLight').value;const ok=persist();open('sites');if(!ok)say(saveError)};
     $('addPlace').onclick=()=>{saveSite();open('sites')};$('pickPlace').onclick=()=>{modal.close();$('locationBtn').click()};
     $('nightMap23').onclick=()=>{open('gear');$('nightLoad').scrollIntoView({block:'center'})};
     rows.forEach((v,i)=>{
       $('use'+i).onclick=()=>{modal.close();east23.visit('sky');use(v)};
-      $('del'+i).onclick=()=>{if(confirm(L('删除地景与地点？','Remove this site?'))){put('sites',rows.filter(r=>r!==v));if(idFor(v.lat,v.lon,v.zone)===get('last'))put('last',null);open('sites')}};
+      $('del'+i).onclick=()=>{
+        if(!confirm(L('删除地点及地景？','Remove site and skyline?')+'\n'+v.name))return;
+        let latest;
+        try{latest=sites(true)}catch{return say(blocked())}
+        const current=latest.find(r=>siteId(r)===siteId(v));
+        if(JSON.stringify(current)!==JSON.stringify(v)){open('sites');say(changed());return}
+        if(!put('sites',latest.filter(r=>r!==current)))return say(L('删除失败，原记录仍保留。','Removal failed. Original record retained.'));
+        if(siteId(v)===idFor())loaded=undefined;
+        const cleared=siteId(v)!==get('last')||put('last',null);
+        open('sites');
+        if(!cleared)say(L('已删除地点，但未能清除启动地点。','Site removed. Could not clear the startup location.'));
+      };
     });
   };
   window.site23={load,persist,menu};

@@ -318,27 +318,48 @@ for(const [name,coords] of Object.entries(cities)){
   b.onclick=()=>setPlace(name,coords);$('places').append(b);
 }
 const inputs=$('coords').elements;
+const enteredPlace=()=>[inputs.lat.valueAsNumber,inputs.lon.valueAsNumber,inputs.zone.valueAsNumber];
+const placeEdited=()=>enteredPlace().some((n,i)=>n!==[lat,lon,zone][i]);
+function updatePlaceAction(){
+  $('keepSite').textContent=placeEdited()?tr('应用并保存所填地点','Apply & save entered site'):
+    tr('保存当前地点及地景','Save current site and skyline');
+}
+function cancelLocation(){
+  locationRequest++;
+  $('geo').disabled=$('keepSite').disabled=false;
+}
+$('coords').addEventListener('input',()=>{
+  cancelLocation();updatePlaceAction();
+  $('geoMsg').textContent=tr('以手填内容为准。请核对当地时差，含夏令时。','Manual entry takes priority. Check the UTC offset including daylight saving.');
+});
+$('placeDialog').addEventListener('close',()=>{if(!$('placeDialog').open)cancelLocation()});
 $('locationBtn').onclick=()=>{
+  cancelLocation();
   window.site23?.menu();inputs.lat.value=lat;inputs.lon.value=lon;inputs.zone.value=zone;
+  updatePlaceAction();
   $('geoMsg').textContent=tr('默认在本机计算，联网查天气另需点击授权。自定义时区请自行计入夏令时。','Coordinates stay local by default. Weather lookup is opt-in. Include daylight saving in the UTC offset if applicable.');
   openDialog('placeDialog');
 };
 $('coords').onsubmit=e=>{
-  e.preventDefault();setPlace('自定义',[inputs.lat.valueAsNumber,inputs.lon.valueAsNumber,inputs.zone.valueAsNumber]);
+  e.preventDefault();setPlace('自定义',enteredPlace());
 };
 $('geo').onclick=()=>{
   const request=++locationRequest;
-  const fail=()=>{if(request!==locationRequest)return;$('geoMsg').textContent=tr('无法定位。请检查浏览器权限，或选择城市、手动输入坐标。','Location unavailable. Check browser permissions, select a city or enter coordinates.');$('geo').disabled=false};
+  const fail=()=>{if(request!==locationRequest)return;$('geoMsg').textContent=tr('无法定位。请检查浏览器权限，或选择城市、手动输入坐标。','Location unavailable. Check browser permissions, select a city or enter coordinates.');$('geo').disabled=$('keepSite').disabled=false};
   if(!navigator.geolocation){fail();return}
-  $('geo').disabled=true;$('geoMsg').textContent=tr('正在获取坐标…','Getting location…');
-  navigator.geolocation.getCurrentPosition(pos=>{
+  $('geo').disabled=$('keepSite').disabled=true;$('geoMsg').textContent=tr('正在获取坐标…','Getting location…');
+  const success=pos=>{
     if(request!==locationRequest)return;
-    $('geo').disabled=false;
+    $('geo').disabled=$('keepSite').disabled=false;
     if(!$('placeDialog').open)return;
-    inputs.lat.value=pos.coords.latitude.toFixed(5);inputs.lon.value=pos.coords.longitude.toFixed(5);
+    const y=pos?.coords?.latitude,x=pos?.coords?.longitude;
+    if(!Number.isFinite(y)||!Number.isFinite(x)||Math.abs(y)>90||Math.abs(x)>180)return fail();
+    inputs.lat.value=y.toFixed(5);inputs.lon.value=x.toFixed(5);
     inputs.zone.value=-new Date(instant).getTimezoneOffset()/60;
+    updatePlaceAction();
     $('geoMsg').textContent=tr('已填入设备坐标和时区，确认后点击「应用坐标」。','Check the coordinates and time zone, then tap Apply coordinates.');
-  },fail,{timeout:10000});
+  };
+  try{navigator.geolocation.getCurrentPosition(success,fail,{timeout:10000})}catch{fail()}
 };
 const normalizeName=name=>String(name).trim().toLowerCase().replace(/\s+/g,'');
 function matchingObjects(query,exactOnly=false){

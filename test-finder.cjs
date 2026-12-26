@@ -694,6 +694,51 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     assert.ok(els.weekExport.disabled);assert.match(els.weekExport.textContent,/No future/);
     console.log('Passed multiple eclipses, month retention and seven-night calendar export across New Year.');
   }
+  {
+    els.work23.close();
+    const data=new Map(),key='atlas23.sites',read=()=>JSON.parse(data.get(key));
+    const write=(k,v)=>data.set(k,v);
+    ctx.localStorage={getItem:k=>data.get(k)??null,setItem:write};
+    let success,fail;
+    ctx.navigator.geolocation={getCurrentPosition:(ok,no)=>{success=ok;fail=no}};
+    run("setLanguage('zh',false);setPlace('北京',cities['北京'])");
+    els.locationBtn.click();els.geo.click();
+    assert.equal(els.keepSite.disabled,true);
+    const f=els.coords.elements;
+    for(const [k,v] of Object.entries({lat:28,lon:86,zone:5.75})){
+      f[k].valueAsNumber=v;f[k].value=String(v);
+    }
+    els.coords.emit('input');
+    success({coords:{latitude:33,longitude:88}});fail();
+    assert.equal(f.lat.value,'28');assert.equal(els.keepSite.disabled,false);
+    assert.match(els.keepSite.textContent,/应用并保存/);assert.match(els.geoMsg.textContent,/手填/);
+    ctx.prompt=()=>null;els.keepSite.click();assert.equal(run('site'),'北京');assert.ok(!data.has(key));
+    ctx.prompt=()=>'Alpha';els.keepSite.click();
+    assert.equal(run('zoneName()'),'UTC+5:45');assert.equal(read()[0].name,'Alpha');
+    els.locationBtn.click();els.geo.click();els.placeDialog.close();els.locationBtn.click();
+    success({coords:{latitude:33,longitude:88}});assert.equal(+f.lat.value,28);
+    ctx.navigator.geolocation.getCurrentPosition=()=>{throw Error('denied')};
+    els.geo.click();assert.equal(els.geo.disabled,false);assert.match(els.geoMsg.textContent,/无法定位/);
+    els.placeDialog.close();
+    for(const id of ['siteLight','addPlace','pickPlace','nightMap23','use0','use1','del0','del1'])els[id]=element();
+    ctx.confirm=()=>true;
+    run("W23.open('sites')");
+    const a=read()[0],b={...a,lat:33,name:'Bravo'};
+    write(key,JSON.stringify([b,a]));
+    els.del0.click();assert.deepEqual(read(),[b]);
+    const revised={...b,name:'Updated',light:3};
+    write(key,JSON.stringify([revised]));
+    els.del0.click();assert.deepEqual(read(),[revised]);assert.match(els.msg23.textContent,/重新选择/);
+    run("setLanguage('en',false);setPlace('自定义',[33,86,5.75]);W23.open('sites')");
+    write(key,JSON.stringify([b]));els.siteLight.value='2';els.siteLight.onchange();
+    assert.deepEqual(read(),[b]);assert.match(els.msg23.textContent,/another tab/);
+    ctx.localStorage.setItem=()=>{throw Error('quota')};els.del0.click();
+    assert.match(els.msg23.textContent,/Removal failed/);assert.deepEqual(read(),[b]);
+    ctx.localStorage.setItem=write;
+    write(key,'{broken');assert.equal(run("site23.persist('Retry')"),false);
+    assert.equal(data.get(key),'{broken');
+    console.log('Passed location races, apply and save, stale site deletion, conflicting skyline and storage failures.');
+  }
   console.log('Passed opt-in profile save, clear, restore and delete.');
   console.log('Passed heritage panels, readings, escaping, locale changes and replay.');
   console.log('Passed map rotation, screen angles, alignment, target search, projection, denied access and stream cleanup.');

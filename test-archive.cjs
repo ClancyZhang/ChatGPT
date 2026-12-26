@@ -23,7 +23,12 @@ for(const file of ['vendor/lunar.js','traditions.js','vault.js','archive23.js'])
   const payload=await W23.decode(backup,pass);
   journal.set(key,{...base,photo:image('b')});
   journal.set(key+1,{...base,key:key+1,note:'different'});
-  assert.equal(await W23.merge(payload),1);
+  // A damaged destination list must block an import before any log is inserted.
+  const saved={name:'Test',lat:28,lon:86,zone:5.75,light:1,mask:Array(8).fill(0),ridges:[]};
+  W23.sites=strict=>{assert.equal(strict,true);throw Error('damaged sites')};
+  await assert.rejects(W23.merge({...payload,settings:{sites:[saved]}}),/damaged sites/);
+  assert.equal(journal.size,2);
+  assert.equal(await W23.merge({...payload,settings:{sites:[]}}),1);
   assert.equal(await W23.merge(payload),0);
   assert.equal(journal.size,3);
   assert.equal(await journal.get(key).photo.slice(-1).text(),'b');

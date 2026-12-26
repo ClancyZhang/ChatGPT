@@ -152,6 +152,7 @@
     return true;
   }
   async function merge(o){
+    if(o.settings.sites?.length)W23.sites(true); // Check before inserting logs and profiles.
     const existing=await logs(),groups=new Map(),used=new Set();
     function index(r){
       const source=r.sourceKey??r.key;
@@ -186,7 +187,8 @@
     Inspector.mergeSaved(o.favourites);
     for(const k of keys)if(o.settings[k]!=null){
       if(k==='sites'&&Array.isArray(o.settings[k])){
-        const rows=W23.sites();
+        if(!o.settings[k].length)continue;
+        const rows=W23.sites(true);
         check(put(k,[...rows,...o.settings[k].filter(v=>!rows.some(r=>r.lat===v.lat&&r.lon===v.lon&&r.zone===v.zone))]));
       }else if(k==='rooms'||k==='costs')check(put(k,{...o.settings[k],...get(k,{})}));
       else if(get(k,null)===null)check(put(k,o.settings[k]));
