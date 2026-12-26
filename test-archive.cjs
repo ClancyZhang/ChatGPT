@@ -11,7 +11,11 @@ const context=vm.createContext({W23,Album,catalog:[],crypto:require('node:crypto
     if(method==='getAll')return structuredClone(profiles);
     assert.equal(method,'add');profiles.push({...item,id:profiles.length+1});
   },
-  Inspector:{entries:()=>[],mergeSaved(){}}});
+  Inspector:{snapshot:async()=>[32349,'M42'],async mergeSaved(ids){
+    await new Promise(resolve=>setImmediate(resolve));
+    if(this.fail)throw Error('watchlist commit aborted');
+    this.saved=Array.from(ids);
+  }}});
 for(const file of ['vendor/lunar.js','traditions.js','vault.js','archive23.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+file,'utf8'),context);
 (async()=>{
   const pass='test archive 123',key=1780000000000;
@@ -21,6 +25,14 @@ for(const file of ['vendor/lunar.js','traditions.js','vault.js','archive23.js'])
   const backup=await W23.pack(pass);
   await assert.rejects(W23.decode(backup,pass+'!'));
   const payload=await W23.decode(backup,pass);
+  assert.deepEqual(Array.from(payload.favourites),[32349,'M42']);
+  assert.equal(context.Inspector.saved,undefined); // verifying never imports
+  context.Inspector.fail=true;
+  await assert.rejects(W23.merge({...payload,journal:[]}),/watchlist commit aborted/);
+  assert.equal(context.Inspector.saved,undefined);
+  context.Inspector.fail=false;
+  await W23.merge({...payload,journal:[]});
+  assert.deepEqual(context.Inspector.saved,[32349,'M42']);
   journal.set(key,{...base,photo:image('b')});
   journal.set(key+1,{...base,key:key+1,note:'different'});
   // A damaged destination list must block an import before any log is inserted.

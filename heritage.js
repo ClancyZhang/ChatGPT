@@ -575,7 +575,7 @@
     if(el.id==='hexBook'){book=+el.value;$('classicText').innerHTML=classic(book)}
     if(el.id==='almanacDate'&&el.value&&el.validity.valid)$('calendar').innerHTML=almanac(el.value);
   };
-  root.onclick=e=>{
+  root.onclick=async e=>{
     const button=e.target.closest('button[data-act]');
     if(!button)return;
     const [action,arg]=button.dataset.act.split(':'),i=Number(arg);
@@ -590,9 +590,10 @@
       case 'resetPair':extra.resetPair();break;
       case 'useExif':extra.useExif();break;
       case 'favourite':{
-        const ok=extra.favourite(arg);
+        const origin=page,ok=await extra.favourite(arg);
+        if(page!==origin||!button.isConnected)break;
         if(page==='searchAll')$('foundAll').innerHTML=extra.results($('globalQuery').value);else paint();
-        if(!ok)$('journalMsg').textContent=L('收藏仅本次有效。','Favourite changed for this session only.');
+        if(!ok&&$('journalMsg'))$('journalMsg').textContent=L('收藏仅本次有效。','Favourite changed for this session only.');
         break;
       }
       case 'lookup':setPage('sky');select(Inspector.resolve(arg));break;

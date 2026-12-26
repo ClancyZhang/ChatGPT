@@ -15,11 +15,12 @@ A repository specifically for testing GPT
 - 「管理地点」删除前重新读取清单，保留其他页面新加的地点。若同一地点在另一页被修改或删除，请重新选择后再编辑。列表损坏时停止写入，避免覆盖旧数据。多页同时写入仍可能冲突。
 - **Location** · Enter coordinates or choose **Use my location**. Check the UTC offset including daylight saving. Choose **Apply coordinates** to switch views or **Apply & save entered site** to name and save it locally. Cancelling the name prompt leaves the active site unchanged. Editing or reopening the form ignores late location fixes. **Manage** checks the latest list before removal. Reselect a site after a change in another tab. Simultaneous writes can still conflict.
 
-**多标签页收藏 · 2026-12-25**
+**多标签页收藏 · 2026-12-26**
 
-- 在同一浏览器、同一站点的不同标签页打开星野时，星图、图鉴和搜索的收藏星标会响应其他标签页的存储变更。操作前重新读取本机清单，逐项应用当前选择，避免旧页面把其他页面刚保存的收藏覆盖掉。已打开的筛选列表可重新进入以刷新成员。各设备间仍需手动备份与迁移。
-- 打开「全部功能 → 备份与迁移」导出时会重新读取收藏。导入时合并现有天体，按编号去重。存储不足或收藏清单损坏时，无法保存的星标会提示「仅本次」。不要关闭页面，先导出加密备份并验证。解决存储问题后再次保存收藏。两个页面在同一瞬间并发写入仍可能冲突。
-- **Favourites in multiple tabs** · Map, atlas and search stars respond to storage changes on the same origin. Each edit and archive merge reads the latest local list first. Reopen filtered lists to refresh their members. If a change shows **Session only**, keep the tab open, export and verify a backup under **All tools → Transfer**, then retry after resolving the storage issue. Simultaneous writes may still conflict. Devices do not sync automatically.
+- 同一浏览器、同一站点和存储分区里的新版页面用 IndexedDB 事务保存收藏。旧清单保留原样，首次成功写入时自动迁移。仍开着的旧页面新增的编号可以补入，旧页面的删除不会覆盖新清单。建议刷新所有旧页面。跨设备仍需手动备份与迁移。
+- 星图、图鉴、搜索星标会同步。请等「处理中」结束再关闭页面。出现「仅本次」或「数据待核对」时请保持页面打开，先到「全部功能 → 备份与迁移」另存并验证加密包，处理存储问题后重试。保留先前备份。已打开的筛选列表可重新进入刷新。
+- **Favourites in multiple tabs** · Updated tabs in the same storage partition save changes in IndexedDB transactions. The first successful write imports the original list without modifying it. New IDs from older tabs can be picked up. Removals from those tabs do not erase the new list. Refresh older tabs. Transfer between devices still requires a backup.
+- Map, atlas and search stars update together. Wait for **Working** to finish. For **Session only** or **Check storage**, keep the tab open, export and verify a separate encrypted file under **All tools → Transfer**, then retry when storage is available. Keep previous backups. Reopen filtered lists to refresh membership.
 
 **七夜日历与日月食 · 2026-12-24**
 

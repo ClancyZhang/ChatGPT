@@ -106,7 +106,7 @@
     check(journal.reduce((n,r)=>n+(r.photo?.size||0),0)+profiles.reduce((n,p)=>n+(p.family?.plan?.size||0),0)<limit*.75);
     for(const r of journal)r.photo=await fileBytes(r.photo);
     for(const p of profiles)if(p.family?.plan)p.family.plan=await fileBytes(p.family.plan);
-    const obj={profiles,journal,favourites:Inspector.entries().map(o=>o.id),settings:Object.fromEntries(keys.map(k=>[k,get(k,null)]))};
+    const obj={profiles,journal,favourites:await Inspector.snapshot(),settings:Object.fromEntries(keys.map(k=>[k,get(k,null)]))};
     const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await Vault.derive(password,salt);
     const bytes=new TextEncoder().encode(JSON.stringify(obj));
     settingsOK(obj.settings);check(bytes.length+52<limit);
@@ -184,7 +184,7 @@
       }
       const item={...p};delete item.id;await profileRecords23('add',item);profiles.push(p);added++;
     }
-    Inspector.mergeSaved(o.favourites);
+    await Inspector.mergeSaved(o.favourites);
     for(const k of keys)if(o.settings[k]!=null){
       if(k==='sites'&&Array.isArray(o.settings[k])){
         if(!o.settings[k].length)continue;

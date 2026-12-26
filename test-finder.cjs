@@ -333,7 +333,13 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     for(const id of ['file23','secret23','verifyResult23'])els[id]=element();
     album.access=async()=>[{key:1,title:'M42',note:'sample',when:'2026-12-22',photo:new Blob(['sample'],{type:'image/png'})}];
     ctx.profileRecords23=async()=>[];
+    // Without storage the archive must ask before exporting a partial list.
+    let warnings=0;
+    ctx.confirm=()=>{warnings++;return false};
+    await assert.rejects(app.pack(password),/Incomplete watchlist/);
+    ctx.confirm=()=>{warnings++;return true};
     const backup=await app.pack(password);
+    assert.equal(warnings,2);
     let calls=0;
     ctx.fetch=ctx.confirm=album.access=ctx.profileRecords23=()=>{calls++;throw Error('unexpected access')};
     const verify=async(files,pass=password)=>{
@@ -404,10 +410,14 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   assert.equal(run("Events.bestBlock([{alt:70,visible:true,sun:0}],20,-12)"),undefined);
   assert.equal(run("Inspector.resolve('M16').id"),'M16');
   assert.equal(run("Inspector.resolve('32349').id"),32349);
-  run("select(Cosmos.get('M16'))");els.quickSave.click();
+  ctx.indexedDB=require('./tests/watchlist-db.cjs')();
+  ctx.localStorage={getItem:()=>null,setItem(){}};
+  assert.ok(await run('Inspector.refresh()'));
+  run("select(Cosmos.get('M16'))");await els.quickSave.onclick();
   assert.ok(run("Inspector.entries().some(o=>o.id==='M16')"));
-  els.entryBtn.click();els.likeStar.click();
+  els.entryBtn.click();await els.likeStar.onclick();
   assert.ok(!run("Inspector.has('M16')"));els.guideDialog.close();
+  delete ctx.indexedDB;delete ctx.localStorage;
   els.next.click();const plannedTime=run('instant');
   els.navigateBtn.click();assert.ok(run('follow'));els.finder.close();flush();
   assert.equal(run('instant'),plannedTime);assert.ok(!run('follow'));
@@ -545,7 +555,9 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   }
   let saved;
   ctx.confirm=()=>true;
-  ctx.indexedDB={open(){
+  const watchDB=require('./tests/watchlist-db.cjs')();
+  ctx.indexedDB={open(name){
+    if(name==='star-atlas.watch.v3')return watchDB.open();
     const request={result:{transaction(){
       const tx={objectStore(){return {
         add(item){saved=structuredClone({...item,id:1});return {result:1}},
