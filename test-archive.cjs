@@ -6,7 +6,7 @@ const journal=new Map(),Album={
   async insertLog(r){assert.ok(!journal.has(r.key));journal.set(r.key,r);return r.key}
 };
 const profiles=[];
-const context=vm.createContext({W23,Album,catalog:[],crypto:require('node:crypto').webcrypto,
+const context=vm.createContext({localStorage:{getItem:()=>null},W23,Album,catalog:[],crypto:require('node:crypto').webcrypto,
   Blob,TextEncoder,TextDecoder,btoa,atob,profileRecords23:async(method,item)=>{
     if(method==='getAll')return structuredClone(profiles);
     assert.equal(method,'add');profiles.push({...item,id:profiles.length+1});
@@ -22,6 +22,10 @@ for(const file of ['vendor/lunar.js','traditions.js','vault.js','archive23.js'])
   const image=tail=>new Blob([new Uint8Array(262144),tail],{type:'image/png'});
   const base={key,title:'M42',when:'2026-12-17 22:45',note:'test',photo:image('a')};
   journal.set(key,base);
+  context.localStorage.getItem=k=>k==='atlas23.costs'?'{broken':null;
+  await assert.rejects(W23.merge({settings:{costs:{lamp:3}},journal:[{...base,key:key+9}],profiles:[],favourites:[]}),/setting:costs/);
+  assert.equal(journal.size,1);
+  context.localStorage.getItem=()=>null;
   const backup=await W23.pack(pass);
   await assert.rejects(W23.decode(backup,pass+'!'));
   const payload=await W23.decode(backup,pass);

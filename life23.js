@@ -1,6 +1,6 @@
 // Historical sky and traditional readings deliberately use separate models.
 (()=>{
-  const {L,esc,btn,num,sel,link,note,card,canvas,pair,root,hooks,open,jump,get,put,say}=W23;
+  const {L,esc,btn,num,sel,link,note,card,canvas,pair,root,hooks,open,jump,put,say}=W23;
   const T=Tradition,F=FengShui;
   const disclaimer=()=>note(L('以下民俗解读用于文化体验。天文位置、室内几何与采光单独计算。','Cultural interpretation only. Astronomy, geometry and sunlight are calculated separately.'));
   const dateInput=(id,d)=>'<input type="date" id="'+id+'" min="1901-01-01" max="2099-12-31" value="'+d+'">';
@@ -188,8 +188,27 @@
     }
   }
   Object.assign(W23,{audit,arrange});
+  const unreadable=()=>L('无法读取本机记录，已暂停保存。请检查浏览器存储。','Cannot read local records. Saving paused. Check browser storage.');
+  const conflict=()=>L('另一页已修改同一项，未覆盖。请记下当前修改，重新打开后核对。','Another tab changed this item. Nothing overwritten. Note your edits and reopen to review.');
+  function savedMap(key){
+    try{return W23.readSetting(key)||{}}catch{say(unreadable());return null}
+  }
+  // Re-read after any confirmation prompt. Merge just the edited keys.
+  function saveMap(key,base,edits){
+    const latest=savedMap(key);
+    if(!latest)return;
+    for(const id of Object.keys(edits)){
+      if(JSON.stringify(base[id])!==JSON.stringify(latest[id])&&JSON.stringify(edits[id])!==JSON.stringify(latest[id])){
+        say(conflict());return;
+      }
+    }
+    const next={...latest,...edits};
+    if(!put(key,next)){say(L('保存失败','Storage failed'));return}
+    say(L('已保存','Saved'));return next;
+  }
+  Object.assign(W23,{saveMap});
   hooks.room=()=>{
-    const saved=get('rooms',{}),labels=roomNames();let current=0,r=sample(),moving=null;
+    const labels=roomNames();let saved={},current=0,r=sample(),moving=null;
     root.innerHTML=note(L('每层可编辑两个矩形房间方案。单位 cm，平面上北下南。门的矩形表示开合预留区。拖动对象或输入坐标。保存仅在本机。','Two room variants per floor, cm, north up. Door rectangle reserves swing clearance. Drag or enter coordinates. Save locally.'))+
       pair(num('floor23',L('楼层','Floor'),1,-5,100,1),sel('ver23',L('方案','Plan'),['A','B']))+
       pair(num('rw',L('宽','Width'),460,80,5000),num('rh',L('进深','Depth'),360,80,5000),num('rz',L('层高','Height'),280,100,1000),num('rc',L('通道参考','Gap'),65,0,300))+
@@ -200,7 +219,7 @@
         pair(btn('arrange23',L('试排家具','Try layout')),btn('undo23',L('撤回试排','Undo trial'))))+
       card(L('同层方案对比','Compare saved variants'),'<div id="compare23"></div>')+btn('light23',L('日照与个人陈设','Daylight & furnishings'));
     const el=$('plan23'),c=el.getContext('2d');el.className='drag23';
-    const key=(flip=false)=>$('floor23').value+'-'+(+$('ver23').value^Number(flip));
+    const key=(flip=false)=>Number($('floor23').value)+'-'+(+$('ver23').value^Number(flip));
     const ratio=()=>Math.min(680/r.w,470/r.h);
     function draw(){
       const k=ratio(),{trouble,bad}=audit(r);model(r,bad,current);
@@ -211,7 +230,7 @@
       });c.restore();
       $('checks23').textContent=(r.w*r.h/1e4).toFixed(2)+' m² · '+(trouble.join(' · ')||L('未检出重叠或狭缝','No overlap or narrow gap detected'))+L('。仅比较矩形间距，未验证通道连通性。','. Rectangle gaps only. Route continuity untested.');
       $('compare23').textContent=['A','B'].map((s,i)=>{
-        const a=saved[$('floor23').value+'-'+i];return s+' · '+(a?(a.w*a.h/1e4).toFixed(1)+' m² · '+L('提示 ','Flags ')+audit(a).trouble.length:'—');
+        const a=saved[Number($('floor23').value)+'-'+i];return s+' · '+(a?(a.w*a.h/1e4).toFixed(1)+' m² · '+L('提示 ','Flags ')+audit(a).trouble.length:'—');
       }).join(' / ');
     }
     function edit(){
@@ -235,6 +254,7 @@
     $('undo23').onclick=()=>{if(before){r=before;before=null;current=0;edit();$('undo23').disabled=true;say('')}};
     function load(){
       if(!$('floor23').reportValidity())return;
+      saved=savedMap('rooms')||saved;
       before=null;$('undo23').disabled=true;r=structuredClone(saved[key()]||sample());current=0;
       ['w','h','z','clear'].forEach((p,i)=>{
         const input=$(['rw','rh','rz','rc'][i]);input.value=r[p];input.onchange=()=>{if(input.reportValidity()){r[p]=+input.value;draw()}};
@@ -245,9 +265,16 @@
     for(const copy of [false,true])$(copy?'copy23':'store23').onclick=()=>{
       if([...root.querySelectorAll('input')].some(el=>!el.reportValidity()))return;
       if(saved[key(copy)]&&!confirm(L('覆盖已保存方案？','Replace saved plan?')))return;
-      const next={...saved,[key(copy)]:structuredClone(r)};
-      if(!put('rooms',next))return say(L('保存失败','Storage failed'));
-      Object.assign(saved,next);say(L('已保存','Saved'));draw();
+      const id=key(copy),next=saveMap('rooms',saved,{[id]:structuredClone(r)});
+      if(next){
+        // Copying to B must not mark an externally modified A as loaded.
+        const source=saved[key()];
+        saved=next;
+        if(copy){
+          if(source)saved[key()]=source;else delete saved[key()];
+        }
+        draw();
+      }
     };
     const position=e=>{
       const rect=el.getBoundingClientRect();return [((e.clientX-rect.left)*740/rect.width-30)/ratio(),((e.clientY-rect.top)*530/rect.height-30)/ratio()];
@@ -276,7 +303,7 @@
       '<label>'+L('年度与月度推演','Year and month')+'<input type="range" min="0" max="2387" value="'+((+base.slice(0,4)-1901)*12+Number(base.slice(5,7))-1)+'" id="ym23"></label>'+
       pair(btn('prevArt','− 1'),btn('nextArt','＋ 1'))+'<div id="artList"></div>';
     $('toHome').onclick=()=>open('home');$('toChart').onclick=()=>open('chart');
-    const price=get('costs',{});
+    const baseCosts=savedMap('costs')||{},price={...baseCosts};
     function update(){
       const i=+$('ym23').value,year=1901+Math.floor(i/12),month=i%12+1,date=year+'-'+String(month).padStart(2,'0')+'-15';
       const owner=+$('who23').value,person=owner?members[owner-1]:chart,room=+$('whichRoom').value,budget=Math.max(0,+$('budget23').value);
@@ -317,10 +344,19 @@
         $('total23').textContent='¥ '+total.toFixed(2)+' / '+budget+(total>budget?L(' · 超支，建议先采用零购置方案',' · Over budget. Consider reuse.'):'');
       };
       picks.forEach((d,j)=>{
-        if(d.object)$('cost'+j).oninput=()=>{price[d.id]=Math.max(0,+$('cost'+j).value);sum()};
+        if(d.object)$('cost'+j).oninput=()=>{const field=$('cost'+j);if(field.validity.valid)price[d.id]=+field.value;sum()};
         $('try'+j).onclick=()=>{$('work23').close();east23.preview(d.id)};
       });
-      $('saveCosts').onclick=()=>{picks.forEach((d,j)=>{if(d.object)price[d.id]=+$('cost'+j).value});say(put('costs',price)?L('已保存','Saved'):L('保存失败','Failed'))};
+      $('saveCosts').onclick=()=>{
+        for(const [j,d] of picks.entries())if(d.object){
+          const field=$('cost'+j);
+          if(!field.reportValidity())return;
+          price[d.id]=+field.value;
+        }
+        const edits=Object.fromEntries(Object.entries(price).filter(([id,v])=>v!==(baseCosts[id]??0)));
+        if(!Object.keys(edits).length)return say(L('预算无变化','No cost changes'));
+        if(saveMap('costs',baseCosts,edits))Object.assign(baseCosts,edits);
+      };
       $('roomStudio').onclick=()=>open('room');sum();
     }
     for(const id of ['whichRoom','who23','pref23','safe23','lightArt','style23','budget23','ym23'])$(id).onchange=update;

@@ -8,8 +8,19 @@ import urllib.request
 from pathlib import Path
 
 def download(url, query):
-    with urllib.request.urlopen(url+'?'+urllib.parse.urlencode(query), timeout=50) as response:
-        return response.read().decode()
+    request=urllib.request.Request(url+'?'+urllib.parse.urlencode(query),
+        headers={'User-Agent':'StarAtlas/2.3 (+https://github.com/ClancyZhang/ChatGPT/issues)'})
+    with urllib.request.urlopen(request, timeout=50) as response:
+        text=response.read().decode()
+    check_version(text, query.get('format')=='text')
+    return text
+
+def check_version(text, horizons_text):
+    if horizons_text:
+        if not re.search(r'^API VERSION:[ \t]*1\.2[ \t]*\r?$',text,re.M):
+            raise ValueError('Review Horizons API version before refreshing')
+    elif json.loads(text).get('signature',{}).get('version')!='1.5':
+        raise ValueError('Review CAD API version before refreshing')
 
 def horizons(load, config, code):
     url='https://ssd.jpl.nasa.gov/api/horizons.api'

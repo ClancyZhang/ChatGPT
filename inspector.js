@@ -123,12 +123,14 @@ const Inspector=(()=>{
   }
   const refresh=()=>enqueue(readLatest);
   const ready=refresh();
-  function snapshot(){
+  function snapshot(onIncomplete){
     return enqueue(async()=>{
-      if(!await readLatest()&&!confirm(tr(
+      const verified=await readLatest();
+      if(!verified&&!confirm(tr(
         '无法核对最新收藏。仅导出本页可见的副本？可能不完整，请另存并保留旧备份。',
         'Cannot verify the latest favourites. Export this possibly incomplete copy separately and keep your old backup?'
       )))throw Error('Incomplete watchlist');
+      if(!verified)onIncomplete?.();
       const ids=new Set(committed);
       for(const change of pending.values())apply(ids,change);
       return [...ids];

@@ -1,6 +1,6 @@
 // The portable archive contains user-created records, not the downloadable third-party library.
 (()=>{
-  const {L,esc,btn,num,sel,link,note,card,canvas,pair,root,hooks,get,put,say}=W23;
+  const {L,esc,btn,num,sel,link,note,card,canvas,pair,root,hooks,put,say}=W23;
   const logs=()=>Album.access('log','getAll');
   W23.exif=async file=>{
     try{
@@ -101,12 +101,35 @@
     if(o.pins!=null)check(Array.isArray(o.pins)&&o.pins.every(k=>typeof k==='string'));
     if(o.last!=null)check(typeof o.last==='string');
   }
+  const labels=()=>L(['快捷入口','地点','房间方案','预算','启动地点'],['Shortcuts','Sites','Room plans','Costs','Startup site']);
+  const missingNames=list=>list.map(k=>labels()[keys.indexOf(k)]).join(' / ');
+  // A missing value is normal. A failed read or malformed record is not.
+  function readSetting(k){
+    try{
+      const raw=localStorage.getItem('atlas23.'+k);
+      if(raw===null)return null;
+      const v=parse(raw);
+      check(v!==null||k==='last');
+      settingsOK({[k]:v});
+      return v;
+    }catch{throw Error('setting:'+k)}
+  }
+  W23.readSetting=readSetting;
   async function pack(password){
+    const settings={},omittedSettings=[];
+    for(const k of keys){
+      try{settings[k]=readSetting(k)}catch{omittedSettings.push(k)}
+    }
+    if(omittedSettings.length&&!confirm(L(
+      '无法读取以下本机数据。仅另存不完整的备份？请保留旧备份。','Cannot read the following local data. Save a partial backup separately and keep the old backup?'
+    )+'\n'+missingNames(omittedSettings)))throw Error('partial');
     const profiles=await profileRecords23('getAll'),journal=await logs();
     check(journal.reduce((n,r)=>n+(r.photo?.size||0),0)+profiles.reduce((n,p)=>n+(p.family?.plan?.size||0),0)<limit*.75);
     for(const r of journal)r.photo=await fileBytes(r.photo);
     for(const p of profiles)if(p.family?.plan)p.family.plan=await fileBytes(p.family.plan);
-    const obj={profiles,journal,favourites:await Inspector.snapshot(),settings:Object.fromEntries(keys.map(k=>[k,get(k,null)]))};
+    let unverifiedFavourites=false;
+    const favourites=await Inspector.snapshot(()=>{unverifiedFavourites=true});
+    const obj={profiles,journal,favourites,settings,omittedSettings,unverifiedFavourites};
     const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await Vault.derive(password,salt);
     const bytes=new TextEncoder().encode(JSON.stringify(obj));
     settingsOK(obj.settings);check(bytes.length+52<limit);
@@ -120,6 +143,8 @@
     const key=await Vault.derive(password,bytes.slice(8,24));
     const obj=parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(24,36)},key,bytes.slice(36))));
     settingsOK(obj.settings);
+    if(obj.unverifiedFavourites!==undefined)check(typeof obj.unverifiedFavourites==='boolean');
+    if(obj.omittedSettings!==undefined)check(Array.isArray(obj.omittedSettings)&&obj.omittedSettings.every(k=>keys.includes(k)&&obj.settings[k]==null));
     for(const p of obj.profiles){
       if(!p.vault){Vault.validate(p);if(p.family?.plan)p.family.plan=photo(p.family.plan,true)}
       else check(p.vault==='atlas-1'&&typeof p.cipher==='string');
@@ -152,7 +177,9 @@
     return true;
   }
   async function merge(o){
-    if(o.settings.sites?.length)W23.sites(true); // Check before inserting logs and profiles.
+    // Do not insert logs or profiles when a destination is already unreadable.
+    if(o.settings.sites?.length)W23.sites(true);
+    for(const k of keys)if(k!=='sites'&&o.settings[k]!=null)readSetting(k);
     const existing=await logs(),groups=new Map(),used=new Set();
     function index(r){
       const source=r.sourceKey??r.key;
@@ -190,15 +217,19 @@
         if(!o.settings[k].length)continue;
         const rows=W23.sites(true);
         check(put(k,[...rows,...o.settings[k].filter(v=>!rows.some(r=>r.lat===v.lat&&r.lon===v.lon&&r.zone===v.zone))]));
-      }else if(k==='rooms'||k==='costs')check(put(k,{...o.settings[k],...get(k,{})}));
-      else if(get(k,null)===null)check(put(k,o.settings[k]));
+      }else if(k==='rooms'||k==='costs')check(put(k,{...o.settings[k],...readSetting(k)}));
+      else if(readSetting(k)===null)check(put(k,o.settings[k]));
     }
     W23.refresh();return added;
   }
   Object.assign(W23,{pack,decode,merge,joinPackage,savePackage});
   function inventory(o){
     const counts=[o.journal.length,o.journal.filter(r=>r.photo).length,o.profiles.length,o.favourites.length];
-    return L('日志 / 日志照片 / 档案 / 收藏 ','Logs / log photos / profiles / favourites ')+counts.join(' / ')+
+    const warning=(o.omittedSettings?.length?L('不完整，未包含 ','Partial backup, omitted ')+missingNames(o.omittedSettings)+' · ':'')+
+      (o.unverifiedFavourites?L('收藏未经核对，可能不完整。','Favourites unverified and possibly incomplete. '):'');
+    return warning+L('日志 / 日志照片 / 档案 / 收藏 ','Logs / log photos / profiles / favourites ')+counts.join(' / ')+
+      L(' · 地点 / 房间方案 / 预算项 ',' · Sites / room plans / cost items ')+
+      [o.settings.sites?.length||0,Object.keys(o.settings.rooms||{}).length,Object.keys(o.settings.costs||{}).length].join(' / ')+
       (o.profiles.some(p=>p.vault)?L('。独立加密的档案未解锁。','. Locked profiles were not unlocked.'):'');
   }
   hooks.backup=live=>{
@@ -239,12 +270,14 @@
           let blob=file;
           if(cloud){const res=await fetch(u,opts);check(res.ok);blob=await res.blob()}
           const o=await decode(blob,pass);if(!live())return;
-          if(verify)return report(L('整包解密与格式验证通过，未导入。','Archive decrypted and checked. Nothing imported. ')+inventory(o));
+          if(verify)return report(L('解密与格式验证通过，未导入。','Archive decrypted and checked. Nothing imported. ')+inventory(o));
           if(!confirm(L('合并至本机？保留已有记录及设置。同编号日志内容或照片不同则两条都保留。','Merge locally? Keep existing data and settings. If notes or photos differ, both logs are kept.')+'\n'+inventory(o)))return report('');
           writing=true;const count=await merge(o);report(L('已合并。新增日志和档案 ','Merged. New logs and profiles ')+count);
         }
       }catch(error){
-        report(writing?L('写入中断，部分记录可能已合并。','Interrupted. Some records may have merged.'):
+        report(error?.message==='partial'?L('已取消，未导出。','Cancelled. Nothing exported.'):
+          error?.message?.startsWith('setting:')?L('本机数据无法读取，已停止合并，请检查 ','Merge stopped. Check local data for ')+missingNames([error.message.slice(8)]):
+          writing?L('写入中断，部分记录可能已合并。','Interrupted. Some records may have merged.'):
           error?.message==='select'?L('请先选择整包或全部分卷。','Select an archive or all its parts.'):
           error?.message==='parts'?L('请选择同一组的全部分卷，不要混选或重复选择。','Select every part of one archive exactly once.'):
           L('操作未完成，请核对密码、文件、容量或存储服务。','Check password, file, storage or network.'));

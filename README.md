@@ -9,6 +9,13 @@ A repository specifically for testing GPT
 
 ### 星野 2.3
 
+**布局与备份 · 2026-12-27**
+
+- 「全部功能 → 实测布局 / 个人陈设」保存和复制时会重新读取本机方案或预算，只写入所改的项目。旧页面不再整表覆盖其他楼层或方案。同一项发生冲突时请记下修改，重新打开核对。两个页面在同一瞬间写入仍可能冲突。
+- 「全部功能 → 备份与迁移 → 仅验证备份」可查看地点、房间方案、预算项数量。遇到读不出的设置，取消即可停止导出。确认另存时，这些设置会被排除，验证与合并预览会列出缺项。无法核对最新收藏时，经确认导出的副本也会标记收藏可能不完整。请保留旧备份。旧版备份没有缺项标记，需手动核对数量。
+- **All tools → Floor plan / Furnishing** · Save and copy recheck local plans and costs. For a conflict, note your edits and reopen the tool before retrying. Simultaneous writes can still conflict.
+- **Transfer → Verify only** shows counts for sites, room plans and costs. If settings cannot be read, cancel or explicitly save a partial archive separately. Verification and import previews list omitted settings and flag unverified favourites. Keep the previous backup and check counts for older archives without these markers.
+
 **观测地点 · 2026-12-26**
 
 - 在「观测地点」手填坐标或使用设备定位，核对当地 UTC 偏移（含夏令时）。选择「应用坐标」切换星图，或用「应用并保存所填地点」命名并在本机保存。取消命名会保留原来的观测地点。手填或重开面板后，较早的定位请求不会再改写表单。
@@ -120,7 +127,7 @@ A repository specifically for testing GPT
 - 星图和寻星视野支持双指及 ＋／− 缩放（1–12 倍），点倍率复位。全天星图在 1× 即可按住鼠标左键平移，用滚轮围绕指针缩放（窗口宽度不超过 830 像素时按住 Ctrl 或切换大图）。触屏在普通 1× 视图下单指滚页，放大或切换大图后单指平移。平移或复位会结束锁定推演，保留目标和预览时间。体感视角仍由设备朝向控制。点「红光」切换显示颜色，查看照片原色时请关闭。
 - 在「月相与日照」旁点「观星推荐」，从本地正午到次日正午查看天文黑夜及其中月亮不在地平线上的时段。可翻阅前后夜晚，点时段预览中间时刻。凌晨日出前默认展示正在经历的夜晚。时间条只计算日月。推荐每半小时采样，按亮度、高度、月光和手选光污染排序，可手填山体或建筑遮挡。点「联网查天气」或七夜观测中的「更新天气」才将保留一位小数的经纬度发送至 [Open-Meteo](https://open-meteo.com/)，使用云量和降水概率重新排序。免费接口限非商业用途，数据采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，天气失效可离线计算。
 - 选中目标点「星图导航」，跟随中心箭头，点距离退出。「沉浸」隐藏工具栏，保留缩放与退出。「时光机」按所选间隔前进或后退，沿最后方向播放。先打开时光机再点跟随可保留预览时刻。「图层」可开关原创神话图案（西方五个星座和中国四象，随星区投影，仅为意象）以及星系、星云、星团。
-- 「卫星彗星」用 [CelesTrak](https://celestrak.org/NORAD/elements/) 的国际空间站、天宫轨道和 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js)（MIT，许可见文件头）在本地计算。2026-12-26 UTC 获取的内置数据和手动联网刷新均限历元前后 72 小时，联网刷新只发送卫星编号。按 15 秒步长筛选未来 48 小时中高度至少 10°、太阳低于 −6°、圆柱地影外的采样点。结果可能受轨道机动、大气和地影近似影响。
+- 「卫星彗星」用 [CelesTrak](https://celestrak.org/NORAD/elements/) 的国际空间站、天宫轨道和 [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js)（MIT，许可见文件头）在本地计算。2026-12-27 UTC 获取的内置数据和手动联网刷新均限历元前后 72 小时，联网刷新只发送卫星编号。按 15 秒步长筛选未来 48 小时中高度至少 10°、太阳低于 −6°、圆柱地影外的采样点。结果可能受轨道机动、大气和地影近似影响。
 - 彗星采用 [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 在 2026-12-17 至 26 日提供的四组地心逐日星历，2026-11-01 至 2027-07-14 00:00 UTC，观测量 1、9、20、23。按赤经短弧和赤纬线性插值，未计周日视差。夜间过境只显示所选夜晚天文黑夜中距太阳至少 30°、高于地平线的最高采样。预报星等有误差，不能保证目视可见。
 - 新版本准备就绪时，安装入口会显示小圆点。点「刷新并更新」将重载页面。也可关闭该站点所有窗口后重新打开。
 
@@ -320,7 +327,7 @@ The original Star Atlas code and accompanying documentation are licensed under t
 
 Push source changes to **star-atlas-ci**. Actions builds the download, runs all tests and fast-forwards main with the tested files. Keep Pages on main at the repository root. Workflow changes need separate review. Pull requests only run validation. Check both Actions and Pages before treating an update as live.
 
-星历维护遵循 [JPL SSD API 使用要求](https://ssd-api.jpl.nasa.gov/doc/index.php)，按需逐个请求。若编号匹配到彗星及其碎片，更新脚本只接受唯一的完整主编号，并复核响应目标、观测中心和连续日期。若有歧义，保留之前的发布版本。运行 `node test-feed.cjs` 离线检查多重匹配，再运行完整检查验证下载版与公开快照一致。
+星历维护遵循 [JPL SSD API 使用要求](https://ssd-api.jpl.nasa.gov/doc/index.php)，按需逐个请求。维护脚本使用项目名称、版本和联系链接标识请求，收到未知的 Horizons 或 CAD 接口版本时停止更新，保留已发布的快照。若编号匹配到彗星及其碎片，更新脚本只接受唯一的完整主编号，并复核响应目标、观测中心和连续日期。若有歧义，保留之前的发布版本。运行 `node test-feed.cjs` 离线检查多重匹配，再运行完整检查验证下载版与公开快照一致。
 
 ### 完整检查
 

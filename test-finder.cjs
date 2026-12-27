@@ -334,12 +334,19 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     album.access=async()=>[{key:1,title:'M42',note:'sample',when:'2026-12-22',photo:new Blob(['sample'],{type:'image/png'})}];
     ctx.profileRecords23=async()=>[];
     // Without storage the archive must ask before exporting a partial list.
+    ctx.localStorage={getItem:()=>null};
     let warnings=0;
     ctx.confirm=()=>{warnings++;return false};
     await assert.rejects(app.pack(password),/Incomplete watchlist/);
     ctx.confirm=()=>{warnings++;return true};
     const backup=await app.pack(password);
     assert.equal(warnings,2);
+    ctx.localStorage.getItem=k=>k==='atlas23.rooms'?'{broken':null;
+    ctx.confirm=()=>false;
+    await assert.rejects(app.pack(password),/partial/);
+    ctx.confirm=()=>true;
+    const recovery=await app.pack(password);
+    delete ctx.localStorage;
     let calls=0;
     ctx.fetch=ctx.confirm=album.access=ctx.profileRecords23=()=>{calls++;throw Error('unexpected access')};
     const verify=async(files,pass=password)=>{
@@ -352,11 +359,13 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     run("W23.open('backup')");
     assert.match(els.desk23.innerHTML,/仅验证备份/);
     assert.match(await verify([backup]),/未导入.*1 \/ 1 \/ 0 \/ 0/);
+    assert.match(await verify([recovery]),/不完整.*房间方案/);
     assert.match(await verify([]),/先选择/);
     assert.match(await verify([{name:'StarAtlas-Full-99-1-of-2.atlas'}]),/全部分卷/);
     run("setLanguage('en',false);W23.open('backup')");
     assert.match(els.desk23.innerHTML,/Verify only/);
-    assert.match(await verify([backup]),/Nothing imported/);
+    assert.match(await verify([backup]),/Nothing imported.*Favourites unverified/);
+    assert.match(await verify([recovery]),/Partial backup.*Room plans/);
     assert.match(await verify([backup],password+'!'),/Check password/);
     assert.match(await verify([backup.slice(0,-1)]),/Check password/);
     assert.equal(calls,0);
@@ -747,6 +756,24 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     ctx.localStorage.setItem=()=>{throw Error('quota')};els.del0.click();
     assert.match(els.msg23.textContent,/Removal failed/);assert.deepEqual(read(),[b]);
     ctx.localStorage.setItem=write;
+    // Two tabs started with empty plans. B must not discard A.
+    const plans='atlas23.rooms',room={w:400,h:360,z:280,clear:65,items:[]};
+    const save=run('W23.saveMap');
+    save('rooms',{}, {'1-0':room});
+    save('rooms',{}, {'1-1':{...room,w:500}});
+    assert.deepEqual(Object.keys(JSON.parse(data.get(plans))),['1-0','1-1']);
+    const both=data.get(plans);
+    assert.equal(save('rooms',{}, {'1-0':{...room,w:600}}),undefined);
+    assert.equal(data.get(plans),both);
+    assert.match(els.msg23.textContent,/Another tab/);
+    run("setLanguage('zh',false)");
+    write(plans,'{broken');
+    assert.equal(save('rooms',{}, {'2-1':room}),undefined);
+    assert.equal(data.get(plans),'{broken');
+    assert.match(els.msg23.textContent,/暂停保存/);
+    save('costs',{}, {a:20});save('costs',{}, {b:35});
+    assert.equal(save('costs',{a:20},{b:2}),undefined);
+    assert.deepEqual(JSON.parse(data.get('atlas23.costs')),{a:20,b:35});
     write(key,'{broken');assert.equal(run("site23.persist('Retry')"),false);
     assert.equal(data.get(key),'{broken');
     console.log('Passed location races, apply and save, stale site deletion, conflicting skyline and storage failures.');
