@@ -190,26 +190,32 @@
   Object.assign(W23,{audit,arrange});
   const unreadable=()=>L('无法读取本机记录，已暂停保存。请检查浏览器存储。','Cannot read local records. Saving paused. Check browser storage.');
   const conflict=()=>L('另一页已修改同一项，未覆盖。请记下当前修改，重新打开后核对。','Another tab changed this item. Nothing overwritten. Note your edits and reopen to review.');
-  function savedMap(key){
-    try{return W23.readSetting(key)||{}}catch{say(unreadable());return null}
+  function savedMap(key,report=say){
+    try{return W23.readSetting(key)||{}}catch{report(unreadable());return null}
   }
   // Re-read after any confirmation prompt. Merge just the edited keys.
-  function saveMap(key,base,edits){
-    const latest=savedMap(key);
+  async function saveMap(key,base,edits,live=()=>true){
+    const report=msg=>{if(live())say(msg)};
+    try{
+      return await W23.exclusive('settings',()=>commitMap(key,base,edits,report));
+    }catch{report(W23.busy())}
+  }
+  function commitMap(key,base,edits,report){
+    const latest=savedMap(key,report);
     if(!latest)return;
     for(const id of Object.keys(edits)){
       if(JSON.stringify(base[id])!==JSON.stringify(latest[id])&&JSON.stringify(edits[id])!==JSON.stringify(latest[id])){
-        say(conflict());return;
+        report(conflict());return;
       }
     }
     const next={...latest,...edits};
-    if(!put(key,next)){say(L('保存失败','Storage failed'));return}
-    say(L('已保存','Saved'));return next;
+    if(!put(key,next)){report(L('保存失败','Storage failed'));return}
+    report(L('已保存','Saved'));return next;
   }
   Object.assign(W23,{saveMap});
-  hooks.room=()=>{
+  hooks.room=live=>{
     const labels=roomNames();let saved={},current=0,r=sample(),moving=null;
-    root.innerHTML=note(L('每层可编辑两个矩形房间方案。单位 cm，平面上北下南。门的矩形表示开合预留区。拖动对象或输入坐标。保存仅在本机。','Two room variants per floor, cm, north up. Door rectangle reserves swing clearance. Drag or enter coordinates. Save locally.'))+
+    root.innerHTML=W23.coordinationNote()+note(L('每层可编辑两个矩形房间方案。单位 cm，平面上北下南。门的矩形表示开合预留区。拖动对象或输入坐标。保存仅在本机。','Two room variants per floor, cm, north up. Door rectangle reserves swing clearance. Drag or enter coordinates. Save locally.'))+
       pair(num('floor23',L('楼层','Floor'),1,-5,100,1),sel('ver23',L('方案','Plan'),['A','B']))+
       pair(num('rw',L('宽','Width'),460,80,5000),num('rh',L('进深','Depth'),360,80,5000),num('rz',L('层高','Height'),280,100,1000),num('rc',L('通道参考','Gap'),65,0,300))+
       canvas('plan23',740,530)+'<div id="checks23"></div>'+pair(sel('thing23',L('新增','New'),labels),btn('ins23',L('放入房间','Add'))) +
@@ -253,6 +259,7 @@
     };
     $('undo23').onclick=()=>{if(before){r=before;before=null;current=0;edit();$('undo23').disabled=true;say('')}};
     function load(){
+      say('');
       if(!$('floor23').reportValidity())return;
       saved=savedMap('rooms')||saved;
       before=null;$('undo23').disabled=true;r=structuredClone(saved[key()]||sample());current=0;
@@ -262,11 +269,14 @@
     }
     $('ver23').onchange=$('floor23').onchange=load;
     $('ins23').onclick=()=>{if(r.items.length<80){current=r.items.push([+$('thing23').value,0,0,70,60,80])-1;edit()}};
-    for(const copy of [false,true])$(copy?'copy23':'store23').onclick=()=>{
+    for(const copy of [false,true])$(copy?'copy23':'store23').onclick=async()=>{
       if([...root.querySelectorAll('input')].some(el=>!el.reportValidity()))return;
       if(saved[key(copy)]&&!confirm(L('覆盖已保存方案？','Replace saved plan?')))return;
-      const id=key(copy),next=saveMap('rooms',saved,{[id]:structuredClone(r)});
-      if(next){
+      const id=key(copy),base=saved;
+      const currentPlan=()=>live()&&saved===base&&id===key(copy);
+      say(L('正在保存…','Saving…'));
+      const next=await saveMap('rooms',base,{[id]:structuredClone(r)},currentPlan);
+      if(next&&currentPlan()){
         // Copying to B must not mark an externally modified A as loaded.
         const source=saved[key()];
         saved=next;
@@ -291,9 +301,9 @@
     el.onpointercancel=el.onpointerup=()=>{moving=null};
     $('light23').onclick=()=>open('art');load();
   };
-  hooks.art=()=>{
+  hooks.art=live=>{
     const {chart,home,members,marks,rooms}=east23.data(),base=clampDay(home?.date||day());
-    root.innerHTML=disclaimer()+note((chart?L('当前命盘','Active chart'):L('未填生辰','No chart'))+' · '+(home?esc(home.siteName):L('未分析住宅','No home analysis')))+pair(btn('toHome',L('分析住宅','Set home')),btn('toChart',L('排盘','Chart')))+
+    root.innerHTML=W23.coordinationNote()+disclaimer()+note((chart?L('当前命盘','Active chart'):L('未填生辰','No chart'))+' · '+(home?esc(home.siteName):L('未分析住宅','No home analysis')))+pair(btn('toHome',L('分析住宅','Set home')),btn('toChart',L('排盘','Chart')))+
       pair(sel('who23',L('参考人','Person'),[L('本人','Self'),...members.map(m=>m.name)]),sel('whichRoom',L('房间','Room'),rooms,Harmony.roomIndex(home)),
         sel('pref23',L('色材偏好','Material palette'),[L('自动','Auto'),...Array.from({length:5},(_,i)=>element(i))]),
         sel('style23',L('风格','Style'),L(['简约','中式','自然'],['Minimal','Chinese','Natural'])),
@@ -347,7 +357,8 @@
         if(d.object)$('cost'+j).oninput=()=>{const field=$('cost'+j);if(field.validity.valid)price[d.id]=+field.value;sum()};
         $('try'+j).onclick=()=>{$('work23').close();east23.preview(d.id)};
       });
-      $('saveCosts').onclick=()=>{
+      const saveButton=$('saveCosts');
+      saveButton.onclick=async()=>{
         for(const [j,d] of picks.entries())if(d.object){
           const field=$('cost'+j);
           if(!field.reportValidity())return;
@@ -355,7 +366,9 @@
         }
         const edits=Object.fromEntries(Object.entries(price).filter(([id,v])=>v!==(baseCosts[id]??0)));
         if(!Object.keys(edits).length)return say(L('预算无变化','No cost changes'));
-        if(saveMap('costs',baseCosts,edits))Object.assign(baseCosts,edits);
+        saveButton.disabled=true;say(L('正在保存…','Saving…'));
+        if(await saveMap('costs',baseCosts,edits,()=>live()&&saveButton===$('saveCosts')))Object.assign(baseCosts,edits);
+        saveButton.disabled=false;
       };
       $('roomStudio').onclick=()=>open('room');sum();
     }

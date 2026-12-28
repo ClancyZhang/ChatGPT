@@ -117,9 +117,13 @@
   W23.readSetting=readSetting;
   async function pack(password){
     const settings={},omittedSettings=[];
-    for(const k of keys){
-      try{settings[k]=readSetting(k)}catch{omittedSettings.push(k)}
-    }
+    // Wait for earlier imports and pending saves before taking the settings
+    // snapshot. Release both locks before prompts, file reads and encryption.
+    await W23.exclusive('archive-import',()=>W23.exclusive('settings',()=>{
+      for(const k of keys){
+        try{settings[k]=readSetting(k)}catch{omittedSettings.push(k)}
+      }
+    }));
     if(omittedSettings.length&&!confirm(L(
       '无法读取以下本机数据。仅另存不完整的备份？请保留旧备份。','Cannot read the following local data. Save a partial backup separately and keep the old backup?'
     )+'\n'+missingNames(omittedSettings)))throw Error('partial');
@@ -176,7 +180,10 @@
     }
     return true;
   }
-  async function merge(o){
+  function merge(o){
+    return W23.exclusive('archive-import',()=>mergeOnce(o));
+  }
+  async function mergeOnce(o){
     // Do not insert logs or profiles when a destination is already unreadable.
     if(o.settings.sites?.length)W23.sites(true);
     for(const k of keys)if(k!=='sites'&&o.settings[k]!=null)readSetting(k);
@@ -212,14 +219,16 @@
       const item={...p};delete item.id;await profileRecords23('add',item);profiles.push(p);added++;
     }
     await Inspector.mergeSaved(o.favourites);
-    for(const k of keys)if(o.settings[k]!=null){
-      if(k==='sites'&&Array.isArray(o.settings[k])){
-        if(!o.settings[k].length)continue;
-        const rows=W23.sites(true);
-        check(put(k,[...rows,...o.settings[k].filter(v=>!rows.some(r=>r.lat===v.lat&&r.lon===v.lon&&r.zone===v.zone))]));
-      }else if(k==='rooms'||k==='costs')check(put(k,{...o.settings[k],...readSetting(k)}));
-      else if(readSetting(k)===null)check(put(k,o.settings[k]));
-    }
+    if(keys.some(k=>o.settings[k]!=null))await W23.exclusive('settings',()=>{
+      for(const k of keys)if(o.settings[k]!=null){
+        if(k==='sites'&&Array.isArray(o.settings[k])){
+          if(!o.settings[k].length)continue;
+          const rows=W23.sites(true);
+          check(put(k,[...rows,...o.settings[k].filter(v=>!rows.some(r=>r.lat===v.lat&&r.lon===v.lon&&r.zone===v.zone))]));
+        }else if(k==='rooms'||k==='costs')check(put(k,{...o.settings[k],...readSetting(k)}));
+        else if(readSetting(k)===null)check(put(k,o.settings[k]));
+      }
+    });
     W23.refresh();return added;
   }
   Object.assign(W23,{pack,decode,merge,joinPackage,savePackage});
@@ -233,7 +242,7 @@
       (o.profiles.some(p=>p.vault)?L('。独立加密的档案未解锁。','. Locked profiles were not unlocked.'):'');
   }
   hooks.backup=live=>{
-    root.innerHTML=note(L('包含本机收藏、日志原图（可能含定位）、已保存的命盘和住宅档案、保存的地点与布局。不含临时命盘、另存的占问手记和可重新下载的图库。原加密档案仍需原密码。单包须小于 200 MiB。安卓大文件分卷保存，恢复时请全选同一组分卷。','Includes favourites, log originals (possibly geotagged), saved profiles, sites and plans. Excludes unsaved charts, separate oracle notes and downloadable photos. Locked profiles retain their password. Archive limit 200 MiB. For split Android backups select all parts together.'))+
+    root.innerHTML=W23.coordinationNote()+note(L('包含本机收藏、日志原图（可能含定位）、已保存的命盘和住宅档案、保存的地点与布局。不含临时命盘、另存的占问手记和可重新下载的图库。原加密档案仍需原密码。单包须小于 200 MiB。安卓大文件分卷保存，恢复时请全选同一组分卷。','Includes favourites, log originals (possibly geotagged), saved profiles, sites and plans. Excludes unsaved charts, separate oracle notes and downloadable photos. Locked profiles retain their password. Archive limit 200 MiB. For split Android backups select all parts together.'))+
       '<label>'+L('加密密码，至少 10 位，无法找回','Password · 10+ characters, no recovery')+'<input autocomplete="new-password" type="password" id="secret23"></label>'+
       btn('export23',L('导出加密包','Export encrypted file'))+
       card(L('迁移到本机','Import locally'),'<input id="file23" type="file" multiple accept=".atlas,application/octet-stream">'+
@@ -272,10 +281,13 @@
           const o=await decode(blob,pass);if(!live())return;
           if(verify)return report(L('解密与格式验证通过，未导入。','Archive decrypted and checked. Nothing imported. ')+inventory(o));
           if(!confirm(L('合并至本机？保留已有记录及设置。同编号日志内容或照片不同则两条都保留。','Merge locally? Keep existing data and settings. If notes or photos differ, both logs are kept.')+'\n'+inventory(o)))return report('');
+          report(L('正在等待或合并，请勿关闭页面。','Waiting or merging. Keep this page open.'));
           writing=true;const count=await merge(o);report(L('已合并。新增日志和档案 ','Merged. New logs and profiles ')+count);
         }
       }catch(error){
-        report(error?.message==='partial'?L('已取消，未导出。','Cancelled. Nothing exported.'):
+        report(error?.message==='lock:archive-import'?W23.busy():
+          error?.message==='lock:settings'?W23.busy()+(writing?L('部分记录可能已合并。',' Some records may have merged.'):''):
+          error?.message==='partial'?L('已取消，未导出。','Cancelled. Nothing exported.'):
           error?.message?.startsWith('setting:')?L('本机数据无法读取，已停止合并，请检查 ','Merge stopped. Check local data for ')+missingNames([error.message.slice(8)]):
           writing?L('写入中断，部分记录可能已合并。','Interrupted. Some records may have merged.'):
           error?.message==='select'?L('请先选择整包或全部分卷。','Select an archive or all its parts.'):

@@ -1,6 +1,11 @@
 // Real WebCrypto archive round trips with an in-memory record store.
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const W23={L:z=>z,say(){},get:()=>null,refresh(){},boot(){},hooks:{}};
+const queues=new Map();
+function exclusive(name,action){
+  const next=(queues.get(name)||Promise.resolve()).then(action);
+  queues.set(name,next.catch(()=>{}));return next;
+}
+const W23={exclusive,L:z=>z,say(){},get:()=>null,refresh(){},boot(){},hooks:{}};
 const journal=new Map(),Album={
   async access(){return structuredClone([...journal.values()])},
   async insertLog(r){assert.ok(!journal.has(r.key));journal.set(r.key,r);return r.key}
@@ -26,6 +31,15 @@ for(const file of ['vendor/lunar.js','traditions.js','vault.js','archive23.js'])
   await assert.rejects(W23.merge({settings:{costs:{lamp:3}},journal:[{...base,key:key+9}],profiles:[],favourites:[]}),/setting:costs/);
   assert.equal(journal.size,1);
   context.localStorage.getItem=()=>null;
+  // Export queued just after Save must see the pending settings write.
+  const saving=exclusive('settings',async()=>{
+    await new Promise(resolve=>setImmediate(resolve));
+    context.localStorage.getItem=k=>k==='atlas23.costs'?'{"lamp":42}':null;
+  });
+  const fresh=await W23.decode(await W23.pack(pass),pass);
+  await saving;
+  assert.equal(fresh.settings.costs.lamp,42);
+  context.localStorage.getItem=()=>null;
   const backup=await W23.pack(pass);
   await assert.rejects(W23.decode(backup,pass+'!'));
   const payload=await W23.decode(backup,pass);
@@ -44,7 +58,10 @@ for(const file of ['vendor/lunar.js','traditions.js','vault.js','archive23.js'])
   W23.sites=strict=>{assert.equal(strict,true);throw Error('damaged sites')};
   await assert.rejects(W23.merge({...payload,settings:{sites:[saved]}}),/damaged sites/);
   assert.equal(journal.size,2);
-  assert.equal(await W23.merge({...payload,settings:{sites:[]}}),1);
+  queues.clear();
+  const incoming={...payload,settings:{sites:[]}};
+  assert.deepEqual(await Promise.all([W23.merge(incoming),W23.merge(incoming)]),[1,0]);
+  assert.ok(queues.has('archive-import')&&queues.has('settings'));
   assert.equal(await W23.merge(payload),0);
   assert.equal(journal.size,3);
   assert.equal(await journal.get(key).photo.slice(-1).text(),'b');

@@ -4,6 +4,31 @@ const W23=window.W23=(()=>{
   const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const get=(k,f)=>{try{return JSON.parse(localStorage.getItem('atlas23.'+k))??f}catch{return f}};
   const put=(k,v)=>{try{localStorage.setItem('atlas23.'+k,JSON.stringify(v));return true}catch{return false}};
+  // Only imports hold a lock across database operations. Settings writes are
+  // short, synchronous read/compare/write sections, never including prompts.
+  function coordinated(){
+    try{return typeof navigator.locks?.request==='function'}catch{return false}
+  }
+  const coordinationNote=()=>coordinated()?'':note(L(
+    '此浏览器无法协调多个页面，请只在一个页面保存或导入。',
+    'Cross-tab locking unavailable. Save or import in one tab at a time.'));
+  const busy=()=>L('无法取得写入权限，请关闭其他星野页面后重试。','Cannot acquire write lock. Close other Star Atlas tabs and retry.');
+  async function exclusive(kind,action){
+    if(!coordinated())return action();
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),10000);
+    let acquired=false;
+    try{
+      return await navigator.locks.request('star-atlas.'+kind,{signal:controller.signal},()=>{
+        acquired=true;clearTimeout(timer);
+        return action();
+      });
+    }catch(e){
+      if(acquired)throw e;
+      // A denied or timed-out request must never retry outside the lock.
+      throw Error('lock:'+kind);
+    }finally{clearTimeout(timer)}
+  }
   const btn=(id,s)=>'<button id="'+id+'">'+s+'</button>';
   const num=(id,s,v,min,max,step='any')=>'<label>'+s+'<input type="number" required id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"></label>';
   const sel=(id,s,items,i=0)=>'<label>'+s+'<select id="'+id+'">'+items.map((v,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>';
@@ -76,30 +101,32 @@ const W23=window.W23=(()=>{
   }
   const changed=()=>L('地点已在其他页面更改，请重新选择。','Site changed in another tab. Select it again.');
   const blocked=()=>L('地点未写入，请检查本机存储及地点列表。','Site not saved. Check device storage and the saved list.');
-  let loaded,saveError='';
+  let state={};
   const validSites=rows=>Array.isArray(rows)?rows.filter(v=>v&&typeof v.name==='string'&&Number.isInteger(v.light)&&v.light>=0&&v.light<=3&&Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&Number.isFinite(v.zone)&&Math.abs(v.lat)<=90&&Math.abs(v.lon)<=180&&Math.abs(v.zone)<=14&&Array.isArray(v.mask)&&v.mask.length===8&&v.mask.every(a=>Number.isFinite(a)&&a>=0&&a<=90)&&Array.isArray(v.ridges)&&v.ridges.every(p=>Array.isArray(p)&&Number.isInteger(p[0])&&p[0]>=0&&p[0]<72&&Number.isFinite(p[1])&&p[1]>=0&&p[1]<=90)):[];
   function load(){
     const v=sites().find(v=>idFor(v.lat,v.lon,v.zone)===idFor());
     if(v){Events.mask.splice(0,8,...v.mask);Events.ridges.clear();v.ridges.forEach(([i,a])=>Events.ridges.set(i,a));$('lightLevel').value=String(v.light??1)}
-    loaded=JSON.stringify(v);
+    state={loaded:JSON.stringify(v)};
     if(v||preset())put('last',v?idFor():site);
     else put('last',null);
   }
-  function persist(label){
-    let rows;
-    saveError=blocked();
-    try{rows=sites(true)}catch{return false}
-    const id=idFor(),old=rows.find(v=>siteId(v)===id);
-    if(JSON.stringify(old)!==loaded){saveError=changed();return false}
-    if(!label&&!old&&!preset()){
-      saveError=L('仅本次有效。保存地点后可保留地景和光害设置。','Session only. Save this site to keep skyglow and skyline settings.');
-      return false;
-    }
-    const item={name:label||old?.name||cityName(site),lat,lon,zone,mask:[...Events.mask],ridges:[...Events.ridges],light:Number($('lightLevel').value||1)};
-    if(!put('sites',[item,...rows.filter(v=>v!==old)]))return false;
-    loaded=JSON.stringify(item);
-    if(!put('last',id)){saveError=L('地点已保存，未能记住启动地点。','Site saved, but startup location was not updated.');return false}
-    return true;
+  async function persist(label,report=()=>{}){
+    const target=state,id=idFor(),city=preset(),name=cityName(site);
+    const snapshot={lat,lon,zone,mask:[...Events.mask],ridges:[...Events.ridges],light:Number($('lightLevel').value||1)};
+    let error;
+    try{
+      error=await exclusive('settings',()=>{
+        const rows=sites(true),old=rows.find(v=>siteId(v)===id);
+        if(JSON.stringify(old)!==target.loaded)return changed();
+        if(!label&&!old&&!city)return L('仅本次有效。保存地点后可保留地景和光害设置。','Session only. Save this site to keep skyglow and skyline settings.');
+        const item={name:label||old?.name||name,...snapshot};
+        if(!put('sites',[item,...rows.filter(v=>v!==old)]))return blocked();
+        target.loaded=JSON.stringify(item);
+        if(state===target&&!put('last',id))return L('地点已保存，未能记住启动地点。','Site saved, but startup location was not updated.');
+      });
+    }catch(e){error=e.message==='lock:settings'?busy():blocked()}
+    if(error)report(error);
+    return !error;
   }
   function use(v){
     const city=Object.keys(cities).find(k=>cities[k].join(',')===idFor(v.lat,v.lon,v.zone));
@@ -111,45 +138,52 @@ const W23=window.W23=(()=>{
       const b=document.createElement('button');b.textContent='★ '+v.name;b.onclick=()=>use(v);el.append(b);
     }
   }
-  function saveSite(coords){
+  async function saveSite(coords){
     const id=coords?coords.join(','):idFor();
     const existing=sites().find(v=>siteId(v)===id);
     const label=prompt(L('仅存本机 · 地点名称（含坐标和地景）','Save coordinates and skyline locally as')+'\n'+id,
       existing?.name||cityName(coords?'自定义':site))?.trim().slice(0,44);
     if(!label)return;
     if(coords)setPlace('自定义',coords);
-    if(!persist(label))alert(saveError);
+    await persist(label,msg=>alert(msg));
     menu();
   }
   $('keepSite').onclick=()=>{
     if(!$('coords').reportValidity())return;
     cancelLocation();
-    saveSite(placeEdited()?enteredPlace():null);
+    return saveSite(placeEdited()?enteredPlace():null);
   };
   $('lightLevel').addEventListener('change',()=>persist());
-  hooks.sites=()=>{
+  hooks.sites=live=>{
     const rows=sites();
-    root.innerHTML=note(cityName(site)+' · '+lat+'°, '+lon+'° · '+zoneName()+' · '+Events.ridges.size+'/72')+
+    root.innerHTML=coordinationNote()+note(cityName(site)+' · '+lat+'°, '+lon+'° · '+zoneName()+' · '+Events.ridges.size+'/72')+
       note(L('城市选择自动记忆。精确坐标请主动保存，保存后随地景更新。下方比较只使用手填光害与遮挡。','City choice is remembered. Save precise sites explicitly for skyline updates. Compare manual skyglow and obstructions.'))+
       btn('addPlace',L('保存当前位置','Save current'))+btn('pickPlace',L('切换位置','Change site'))+
       sel('siteLight',L('当前光害','Local glow'),L(['暗空','郊区','城市','市中心'],['Dark','Suburbs','City','Downtown']),+$('lightLevel').value)+
       rows.map((v,i)=>card(esc(v.name),note([v.lat,v.lon].join('°, ')+'° · '+L('光害等级 ','Glow ')+v.light+' / 3 · '+L('平均遮挡 ','Mean mask ')+(v.mask.reduce((a,b)=>a+b,0)/8).toFixed(1)+'° · '+v.ridges.length+'/72')+btn('use'+i,L('切换','Use'))+btn('del'+i,L('删除','Remove')))).join('')+btn('nightMap23',L('夜光图与地景设置','Night map & skyline'));
-    $('siteLight').onchange=()=>{$('lightLevel').value=$('siteLight').value;const ok=persist();open('sites');if(!ok)say(saveError)};
-    $('addPlace').onclick=()=>{saveSite();open('sites')};$('pickPlace').onclick=()=>{modal.close();$('locationBtn').click()};
+    $('siteLight').onchange=async()=>{
+      $('lightLevel').value=$('siteLight').value;
+      let error;
+      await persist(null,msg=>error=msg);
+      if(live()){open('sites');if(error)say(error)}
+    };
+    $('addPlace').onclick=async()=>{await saveSite();if(live())open('sites')};$('pickPlace').onclick=()=>{modal.close();$('locationBtn').click()};
     $('nightMap23').onclick=()=>{open('gear');$('nightLoad').scrollIntoView({block:'center'})};
     rows.forEach((v,i)=>{
       $('use'+i).onclick=()=>{modal.close();east23.visit('sky');use(v)};
-      $('del'+i).onclick=()=>{
+      $('del'+i).onclick=async()=>{
         if(!confirm(L('删除地点及地景？','Remove site and skyline?')+'\n'+v.name))return;
-        let latest;
-        try{latest=sites(true)}catch{return say(blocked())}
-        const current=latest.find(r=>siteId(r)===siteId(v));
-        if(JSON.stringify(current)!==JSON.stringify(v)){open('sites');say(changed());return}
-        if(!put('sites',latest.filter(r=>r!==current)))return say(L('删除失败，原记录仍保留。','Removal failed. Original record retained.'));
-        if(siteId(v)===idFor())loaded=undefined;
-        const cleared=siteId(v)!==get('last')||put('last',null);
-        open('sites');
-        if(!cleared)say(L('已删除地点，但未能清除启动地点。','Site removed. Could not clear the startup location.'));
+        let error;
+        try{
+          error=await exclusive('settings',()=>{
+            const latest=sites(true),current=latest.find(r=>siteId(r)===siteId(v));
+            if(JSON.stringify(current)!==JSON.stringify(v))return changed();
+            if(!put('sites',latest.filter(r=>r!==current)))return L('删除失败，原记录仍保留。','Removal failed. Original record retained.');
+            if(siteId(v)===idFor())state={};
+            if(siteId(v)===get('last')&&!put('last',null))return L('已删除地点，但未能清除启动地点。','Site removed. Could not clear the startup location.');
+          });
+        }catch(e){error=e.message==='lock:settings'?busy():blocked()}
+        if(live()){open('sites');if(error)say(error)}
       };
     });
   };
@@ -159,5 +193,5 @@ const W23=window.W23=(()=>{
     const last=get('last',''),v=sites().find(v=>last===idFor(v.lat,v.lon,v.zone));
     if(v)use(v);else if(Object.hasOwn(cities,last))setPlace(last,cities[last]);
   }
-  return {L,esc,btn,num,sel,link,note,card,canvas,pair,get,put,say,root,hooks,open,jump,refresh,sites,validSites,boot};
+  return {exclusive,coordinationNote,busy,L,esc,btn,num,sel,link,note,card,canvas,pair,get,put,say,root,hooks,open,jump,refresh,sites,validSites,boot};
 })();
