@@ -207,32 +207,71 @@
     return card(title,intro+(rows||note(L('本次快照无符合条件的记录。','No matching records in this snapshot.')))+
       link('https://cneos.jpl.nasa.gov/ca/','NASA CNEOS'));
   }
-  hooks.small=live=>{
-    const sat=data23.sat,snapshot=Passages.snapshot(),updates=snapshot.comets||[];
-    root.innerHTML=card(L('卫星 · 未来 48 小时','Satellites · next 48 h'),sel('sat23',L('示例目标','Selected sample'),sat.map(o=>o[1]))+btn('satUpdate',L('联网更新选中卫星','Update selected TLE'))+'<div id="pass23"></div>'+link('https://celestrak.org/NORAD/elements/','USSPACECOM · CelesTrak'))+
+  let selectedSat=0;
+  hooks.small=(live,cleanup)=>{
+    const sat=Passages.targets(),snapshot=Passages.snapshot(),updates=snapshot.comets||[];
+    root.innerHTML=card(L('卫星 · 未来 48 小时','Satellites · next 48 h'),sel('sat23',L('目标 · 预报覆盖时长','Target · forecast coverage'),sat.map(o=>o[1]),selectedSat)+btn('satUpdate',L('联网更新选中卫星','Update selected TLE'))+'<div id="pass23"></div>'+link('https://celestrak.org/NORAD/elements/','USSPACECOM · CelesTrak'))+
       card(L('彗星 · 星图时刻','Comets · chart time'),note(L('近日点为 JPL 轨道根数估计，亮度依赖彗星活动。下载项目最新星历包，数据日期以包内为准。','Approximate JPL perihelia. Brightness depends on activity. Pull the latest published project snapshot and check coverage.'))+
       btn('pull23',L('更新彗星与小行星','Refresh snapshot'))+btn('showPass',L('夜间过境','Night passes'))+cometSamples.map((o,i)=>{
         const row=updates.find(v=>v.name===o.name&&Passages.comet(v,instant))||o,p=Passages.comet(row,instant);
         return note(esc(o.name)+' · '+L('近日点 UTC ','Perihelion UTC ')+peris[i]+'<br>'+(p?compass(p.az)+' '+p.alt.toFixed(1)+'° · '+p.mag.toFixed(1)+' mag · '+p.au.toFixed(2)+' au':L('超出星历范围','Outside coverage'))+' · '+L('至 ','Until ')+new Date((row.start??Date.UTC(2026,10,1))+(row.data.length-1)*dayMs).toISOString().slice(0,10)+' 00:00 UTC');
       }).join(''))+approaches(snapshot);
+    const picker=$('sat23'),button=$('satUpdate');
+    let request=null,painted=0,nextExpiry=Infinity;
     function paint(){
-      const row=sat[+$('sat23').value],name=row[1],t=Date.now(),track=Passages.bestOrbit(row,t);
-      const expired=Math.abs(t-track.epoch)>3*dayMs,list=expired?[]:Passages.passes(track,t,t+2*dayMs);
-      $('pass23').innerHTML=note(zoneName()+' · '+L('历元 ','Epoch ')+local(track.epoch).replace('T',' ')+' · '+Passages.validity(track,t)+(expired?'':L(' · 仅几何候选，不保证肉眼可见。',' · Geometric candidates only.')))+(!expired&&!list.length?note(L('有效期内无合适过境','No eligible pass within validity')):'')+
+      const t=Date.now(),index=+picker.value,name=sat[index][1];
+      painted=t;
+      const tracks=sat.map(row=>Passages.bestOrbit(row,t));
+      const limits=tracks.map(track=>Passages.coverage(track,t));
+      nextExpiry=Math.min(...limits.filter(c=>!c.expired).map(c=>c.until));
+      limits.forEach((c,i)=>{
+        if(picker.options)picker.options[i].textContent=sat[i][1]+' · '+c.label;
+      });
+      const track=tracks[index],{expired,until}=limits[index];
+      const list=expired?[]:Passages.passes(track,t,Math.min(until,t+2*dayMs));
+      const full=limits.filter(c=>c.full).length,stale=limits.filter(c=>c.expired).length;
+      const partial=sat.length-full-stale;
+      $('pass23').innerHTML=note(L('完整 '+full+' · 部分 '+partial+' · 过期 '+stale,
+        'Full '+full+' · Partial '+partial+' · Expired '+stale))+
+        note(L('截至 ','As of ')+local(t).replace('T',' ')+' · '+zoneName())+
+        note(L('历元 ','Epoch ')+local(track.epoch).replace('T',' ')+' · '+Passages.validity(track,t))+
+        (expired?'':note(L('仅几何候选，不保证肉眼可见。','Geometric candidates only.')))+
+        (!expired&&!list.length?note(L('有效期内无合适过境','No eligible pass within validity')):'')+
         list.slice(0,5).map(({peak},i)=>btn('satRow'+i,local(peak.t).replace('T',' ')+' · '+compass(peak.az)+' '+Math.round(peak.alt)+'°')).join('');
-      list.slice(0,5).forEach(({peak},i)=>$('satRow'+i).onclick=()=>{ $('work23').close();east23.visit('sky');Passages.showExtra(track,name,peak)});
+      list.slice(0,5).forEach(({peak},i)=>$('satRow'+i).onclick=()=>{
+        if(Passages.coverage(track,Date.now()).expired){paint();return}
+        $('work23').close();east23.visit('sky');Passages.showExtra(track,name,peak);
+      });
     }
-    $('sat23').onchange=paint;paint();
+    function cancel(){
+      request?.abort();request=null;button.disabled=false;
+    }
+    function resume(){
+      if(live()&&!document.hidden&&(Math.abs(Date.now()-painted)>=60000||Date.now()>nextExpiry)){if(!request)say('');paint()}
+    }
+    document.addEventListener('visibilitychange',resume);
+    cleanup(()=>{cancel();document.removeEventListener?.('visibilitychange',resume)});
+    picker.onchange=()=>{cancel();selectedSat=+picker.value;say('');paint()};
+    paint();
     $('showPass').onclick=()=>{$('work23').close();$('passBtn').click()};
-    $('satUpdate').onclick=async e=>{
-      const b=e.target;b.disabled=true;const row=sat[+$('sat23').value];
+    button.onclick=async()=>{
+      if(request)return;
+      const row=sat[+picker.value],controller=new AbortController();
+      request=controller;button.disabled=true;
+      const handle=setTimeout(()=>controller.abort(),18000);
+      say(row[1]+' · '+L('更新中…','Updating…'));
       try{
-        const status=await Passages.refreshOrbit(row,AbortSignal.timeout(18000));
-        if(live()){
+        const status=await Passages.refreshOrbit(row,controller.signal);
+        if(live()&&request===controller){
           paint();say(row[1]+' · '+(status==='cached'?L('复用两小时内的核验结果','Reused check from the last 2 h'):
             status==='session'?L('已核验，仅本次可用','Verified for this session only'):L('已核验并保存在本机','Verified and saved locally')));
         }
-      }catch{if(live())say(L('更新未通过，保留旧轨道','Update failed. Old orbit retained.'))}finally{b.disabled=false}
+      }catch(e){
+        if(live()&&request===controller){paint();say(row[1]+' · '+Passages.failure(e))}
+      }finally{
+        clearTimeout(handle);
+        if(request===controller){request=null;button.disabled=false}
+      }
     };
     $('pull23').onclick=async e=>{
       const b=e.target;b.disabled=true;
