@@ -451,7 +451,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   assert.ok(dateList.some(e=>e.type==='shower'));
   assert.ok(dateList.every(e=>['moon','shower','eclipse','pair','planets','opp'].includes(e.type)));
   assert.ok(!run("Events.ics(Events.calendar('2027-08'),0)").includes('VALARM'));
-  const file=run("Events.ics([{time:instant,type:'watch',id:'M16',title:'a,b;\\\\c',detail:'星'.repeat(90)}],15)");
+  const file=run("Events.ics([{time:Date.now()+hr,type:'watch',id:'M16',title:'a,b;\\\\c',detail:'星'.repeat(90)}],15)");
   assert.ok(file.includes('TRIGGER:-PT15M')&&file.includes('SUMMARY:a\\,b\\;\\\\c'));
   assert.ok(file.split('\r\n').every(line=>Buffer.byteLength(line)<=75));
   const block=run("Events.bestBlock([20,60,80,25,40,55,70,50].map((alt,time)=>({alt,time,visible:time!==2,sun:time===7?0:-15})),20,-12)");
@@ -720,6 +720,36 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   }
   {
     els.work23.close();
+    // IMO 2027 calendar: Jan 4 03:25 UTC, solar longitude 283.15° (J2000).
+    run("setPlace('北京',cities['北京']);change(fromLocal('2026-12-30T20:00'))");
+    const showers=m=>run("Events.calendar('"+m+"').filter(e=>e.type==='shower')");
+    const jan=showers('2027-01');
+    assert.equal(jan.length,1);
+    assert.ok(Math.abs(jan[0].time-Date.parse('2027-01-04T03:25Z'))<5*60000);
+    assert.equal(showers('2027-07').length,0);
+    const aug=showers('2027-08');
+    assert.equal(aug.length,2);
+    assert.match(run('local('+aug[0].time+')'),/^2027-08-01T/);
+    assert.match(run("Events.ics(Events.calendar('2027-08'))"),/DTSTART:20270731T19/);
+    for(const id of ['duration23','shower23','trailNow','trailPeak','trailMax','peak23','streak23'])els[id]=element();
+    els.shower23.value='0';els.duration23.value='90';
+    run("W23.open('trails')");
+    const peak=run('local('+jan[0].time+')').replace('T',' ');
+    els.trailPeak.click();assert.ok(els.peak23.textContent.includes('图示 '+peak));
+    els.trailMax.click();assert.match(els.peak23.textContent,/辐射点最高的时段/);
+    assert.ok(!els.peak23.textContent.includes('图示 '+peak));
+    run('Events.mask.fill(90)');els.trailMax.click();
+    assert.match(els.peak23.textContent,/没有符合条件的采样/);
+    run('Events.mask.fill(0)');els.trailNow.click();
+    assert.match(els.peak23.textContent,/图示 2026-12-30 20:00/);els.work23.close();
+    run("setPlace('test',[27,85,-7])");
+    assert.equal(showers('2027-07')[0].time,aug[0].time);
+    assert.equal(showers('2027-08').length,1);
+    for(const type of ['shower','watch','moon']){
+      const past=run("Events.ics([{time:Date.now()+min,type:'"+type+"',title:'test'}],15)");
+      assert.match(past,/DTSTART/);assert.doesNotMatch(past,/VALARM/);
+    }
+    console.log('Passed J2000 shower peaks, local month, year rollover, night sampling, skyline and elapsed alarms.');
     // NASA eclipse catalogs: July 2000 had two solar eclipses. The Dec 2009
     // partial lunar eclipse peaks just after midnight at UTC+04:45.
     const eclipses=id=>run("Events.calendar('"+id+"').filter(e=>e.type==='eclipse')");

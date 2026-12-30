@@ -1,7 +1,21 @@
 // Calendar uses the map's fixed UTC offset, including fractional zones.
 // Nominal shower solar longitudes from the IMO 2027 calendar, table 5.
 const Events=(()=>{
-  const showers=[[1,283.15,'象限仪座','Quadrantids'],[4,32.32,'天琴座','Lyrids'],[5,45.5,'宝瓶座 η','Eta Aquariids'],[7,128,'宝瓶座 δ 南','Southern Delta Aquariids'],[8,140,'英仙座','Perseids'],[10,208,'猎户座','Orionids'],[11,235.27,'狮子座','Leonids'],[12,262.2,'双子座','Geminids'],[12,270.7,'小熊座','Ursids']];
+  const showers=[
+    ['象限仪座','Quadrantids',230,49,'12/28–01/12',283.15,1],['天琴座','Lyrids',271,34,'04/14–04/30',32.32,4],
+    ['宝瓶座 η','Eta Aquariids',338,-1,'04/19–05/28',45.5,5],['宝瓶座 δ 南','Southern Delta Aquariids',340,-16,'07/12–08/23',128,7],
+    ['英仙座','Perseids',48,58,'07/17–08/24',140,8],['猎户座','Orionids',95,16,'10/02–11/07',208,10],
+    ['狮子座','Leonids',152,22,'11/06–11/30',235.27,11],['双子座','Geminids',112,33,'12/04–12/20',262.2,12],['小熊座','Ursids',217,76,'12/17–12/26',270.7,12]];
+  // IMO longitudes use the J2000 ecliptic, not the equinox of date used for solar terms.
+  function showerPeak(shower,year){
+    const [,,,,,longitude,month]=shower,rot=A.Rotation_EQJ_ECL();
+    const offset=t=>{
+      const earth=A.RotateVector(rot,A.HelioVector('Earth',t));
+      return Pointing.delta(A.SphereFromVector(earth).lon+180,longitude);
+    };
+    const start=A.MakeTime(new Date(Date.UTC(year,month-1,-14)));
+    return +A.Search(offset,start,start.AddDays(62)).date;
+  }
   const stamp=t=>local(t).slice(5).replace('T',' ');
   const mask=Array(8).fill(0);
   const ridges=new Map();
@@ -46,10 +60,11 @@ const Events=(()=>{
       add('moon',+phase.time.date,tr(['新月','上弦月','满月','下弦月'],['New moon','First quarter','Full moon','Last quarter'])[phase.quarter],'Moon');
       phase=A.NextMoonQuarter(phase);
     }
-    for(const [mo,L,zh,en] of showers){
-      if(m!==mo)continue;
-      const p=A.SearchSunLongitude(L,new Date(start-dayMs),34);
-      if(p)add('shower',+p.date,tr(zh+'流星雨',en),null,tr('常年峰值估算 · IMO','Nominal peak · IMO'));
+    // Assign by local time. The July shower can peak in August in eastern zones.
+    for(const shower of showers){
+      const [zh,en]=shower;
+      if(Math.abs(shower[6]-m)>1)continue;
+      add('shower',showerPeak(shower,year),tr(zh+'流星雨',en),null,tr('常年峰值估算 · IMO','Nominal peak · IMO'));
     }
     const kind=k=>({total:tr('全','total'),partial:tr('偏','partial'),annular:tr('环','annular'),penumbral:tr('半影','penumbral')})[k];
     // Search from before the syzygy, then assign each maximum to its local month.
@@ -113,7 +128,7 @@ const Events=(()=>{
       rows.push('BEGIN:VEVENT','UID:'+Math.round(e.time/60000)+'-'+(e.id||'meteor')+'-'+e.type+'@star-atlas.local',
         'DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(new Date(e.time)),e.type==='week'?'DURATION:PT1M':'DURATION:PT30M','SUMMARY:'+clean(e.title),
         'DESCRIPTION:'+clean(e.detail));
-      if(delay>0&&(e.type!=='week'||e.time-delay*min>Date.now()))rows.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT'+delay+'M','DESCRIPTION:'+clean(e.title),'END:VALARM');
+      if(delay>0&&e.time-delay*min>Date.now())rows.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT'+delay+'M','DESCRIPTION:'+clean(e.title),'END:VALARM');
       rows.push('END:VEVENT');
     }
     return rows.concat('END:VCALENDAR','').map(fold).join('\r\n');
@@ -122,7 +137,7 @@ const Events=(()=>{
     if(!rows.length)return;
     try{
       await saveAtlasFile(new Blob([ics(rows,delay)],{type:'text/calendar'}),'StarAtlas-'+name+'.ics');
-      $('eventMsg').textContent=tr('请在系统日历中导入并核对提醒。','Import into your calendar and verify alerts.');
+      $('eventMsg').textContent=tr('请导入系统日历并核对提醒。已过提醒时间的事件仅导出日程。','Import and check alerts. Events with past alert times are exported without alarms.');
       $('eventMsg').scrollIntoView({block:'nearest'});
     }catch{$('eventMsg').textContent=tr('导出未完成','Export did not finish')}
   }
@@ -333,5 +348,5 @@ const Events=(()=>{
   $('watchElev').onchange=$('watchDark').onchange=showList;
   $('watchExport').onclick=()=>download(watchRows,'Watch-'+day(),15);
   $('saveDates').onclick=()=>download(list,$('eventMonth').value,+$('alarmDelay').value);
-  return {ridges,recordRidge,resetRidge,skyline,calendar,bestBlock,path,position,transit,ics,mask,obstruction};
+  return {showers,showerPeak,ridges,recordRidge,resetRidge,skyline,calendar,bestBlock,path,position,transit,ics,mask,obstruction};
 })();

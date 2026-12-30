@@ -123,20 +123,37 @@
     };
     $('weekPick').onchange=paint;paint();
   };
-  const rains=[
-    ['象限仪座','Quadrantids',230,49,'12/28–01/12',283.15,1],['天琴座','Lyrids',271,34,'04/14–04/30',32.32,4],
-    ['宝瓶座 η','Eta Aquariids',338,-1,'04/19–05/28',45.5,5],['宝瓶座 δ 南','Southern Delta Aquariids',340,-16,'07/12–08/23',128,7],
-    ['英仙座','Perseids',48,58,'07/17–08/24',140,8],['猎户座','Orionids',95,16,'10/02–11/07',208,10],
-    ['狮子座','Leonids',152,22,'11/06–11/30',235.27,11],['双子座','Geminids',112,33,'12/04–12/20',262.2,12],['小熊座','Ursids',217,76,'12/17–12/26',270.7,12]];
+  function showerNight(peak,ra,dec){
+    const vector=unit(ra,dec),samples=[];
+    for(let i=-72;i<=72;i++){
+      const time=Math.floor(peak/min)*min+i*10*min;
+      const {alt,az}=Events.position({vector},time);
+      samples.push({time,alt,visible:alt>Events.obstruction(az),sun:Events.position({id:'Sun'},time).alt});
+    }
+    return Events.bestBlock(samples,10,-12);
+  }
   hooks.trails=()=>{
-    root.innerHTML=note(L('北上东左。以当前地点为准，流星线展示辐射方向，不预测实际数量。','North up, east left. Streaks illustrate direction, not rates.'))+
-      pair(num('duration23',L('星轨分钟','Trail minutes'),90,1,720),sel('shower23',L('流星雨','Shower'),rains.map(a=>L(a[0],a[1])),4))+
-      btn('trailNow',L('星图时刻','Chart time'))+btn('trailMax',L('当年极大附近','Near annual peak'))+canvas('streak23',640,640)+'<p id="peak23"></p>'+link('https://www.imo.net/files/data/calendar/cal2027.pdf','IMO · 2027');
-    let peak=false;
+    const rains=Events.showers,year=+day().slice(0,4),peaks=rains.map(r=>Events.showerPeak(r,year));
+    // After the Ursids, the next shower belongs to January of the following year.
+    let first=peaks.findIndex(t=>t+12*hr>=instant);
+    if(first<0){first=0;peaks[0]=Events.showerPeak(rains[0],year+1)}
+    root.innerHTML=note(L('北上东左。流星线仅示意辐射方向，不预测实际数量。','North up, east left. Streaks illustrate direction, not rates.'))+
+      pair(num('duration23',L('星轨分钟','Trail minutes'),90,1,720),sel('shower23',L('流星雨','Shower'),rains.map(a=>L(a[0],a[1])),first))+
+      btn('trailNow',L('星图时刻','Chart time'))+btn('trailPeak',L('极大时刻','At peak'))+btn('trailMax',L('极大附近夜空','Night near peak'))+
+      '<p id="peak23" aria-live="polite"></p>'+canvas('streak23',640,640)+link('https://www.imo.net/files/data/calendar/cal2027.pdf','IMO · 2027');
+    let mode='trailNow';
     function draw(){
-      const [,,ra,dec,period,sl,m]=rains[+$('shower23').value],year=+day().slice(0,4);
-      const p=+A.SearchSunLongitude(sl,new Date(Date.UTC(year,m-1,0)),35).date;
-      const t=peak?fromLocal(local(p).slice(0,10)+'T02:00'):instant;
+      const i=+$('shower23').value,[,,ra,dec,period]=rains[i],p=peaks[i];
+      const night=mode==='trailMax'?showerNight(p,ra,dec):null;
+      const t=mode==='trailNow'?instant:night?.peak.time??p;
+      for(const id of ['trailNow','trailPeak','trailMax'])$(id).setAttribute('aria-pressed',String(id===mode));
+      const stamp=t=>local(t).replace('T',' ');
+      let info=period+' · '+zoneName()+' · '+L('常年极大估算 ','Nominal peak ')+stamp(p);
+      if(mode==='trailMax'){
+        info+=L(' · 前后 12 小时内每 10 分钟采样，太阳低于 −12°，辐射点至少 10° 且无遮挡。',' · Samples every 10 min within ±12 h, Sun below −12°, radiant ≥10° and unobstructed. ');
+        info+=night?L('辐射点最高的时段 ','Window with highest radiant ')+stamp(night.start)+' – '+stamp(night.end):
+          L('没有符合条件的采样，显示极大时刻。','No qualifying samples. Showing peak time.');
+      }
       const c=$('streak23').getContext('2d'),pos=h=>[320-284*(1-h.alt/90)*Math.sin(h.az*rad),320-284*(1-h.alt/90)*Math.cos(h.az*rad)];
       c.fillStyle='#050e1e';c.fillRect(0,0,640,640);ring(c,320,320,284,'#6897ac',2);
       c.fillStyle='#cddfff';c.textAlign='center';c.font='20px sans-serif';c.fillText('N',320,26);
@@ -152,15 +169,16 @@
         c.lineWidth=Math.max(.65,2.1-o.mag*.4);c.strokeStyle=o.color;c.stroke();
       }
       const radiant=horizontal(matrices[0],unit(ra,dec)),[x,y]=pos(radiant),moon=moonAt(t);
-      if(radiant.alt>0){
+      if(radiant.alt>Events.obstruction(radiant.az)){
         c.save();c.beginPath();c.arc(320,320,284,0,tau);c.clip();
         for(let i=0;i<23;i++){const a=i*2.4,k=40+i*11;line(c,x+k*Math.cos(a),y+k*Math.sin(a),x+(k+35)*Math.cos(a),y+(k+35)*Math.sin(a),'#fecf8f',2)}
         ring(c,x,y,14,'#ffb761',2);c.restore();
       }
-      $('peak23').textContent=period+' · '+L('常年极大估算 ','Nominal peak ')+local(p).replace('T',' ')+' · '+local(t).replace('T',' ')+L(' 辐射点 ',' Radiant ')+compass(radiant.az)+' '+radiant.alt.toFixed(1)+'° · '+L('月面照明 ','Moon lit ')+(moon.lit*100).toFixed(0)+'% / '+moon.alt.toFixed(0)+'° · '+L('太阳 ','Sun ')+Events.position({id:'Sun'},t).alt.toFixed(0)+'°';
+      $('peak23').textContent=info+' · '+L('图示 ','Plotted ')+stamp(t)+(radiant.alt<=Events.obstruction(radiant.az)?L(' · 辐射点被遮挡或未升起',' · Radiant obstructed or below horizon'):'')+L(' 辐射点 ',' Radiant ')+compass(radiant.az)+' '+radiant.alt.toFixed(1)+'° · '+L('月面照明 ','Moon lit ')+(moon.lit*100).toFixed(0)+'% / '+moon.alt.toFixed(0)+'° · '+L('太阳 ','Sun ')+Events.position({id:'Sun'},t).alt.toFixed(0)+'°';
     }
     $('duration23').onchange=$('shower23').onchange=draw;
-    $('trailNow').onclick=()=>{peak=false;draw()};$('trailMax').onclick=()=>{peak=true;draw()};draw();
+    for(const id of ['trailNow','trailPeak','trailMax'])$(id).onclick=()=>{mode=id;draw()};
+    draw();
   };
   hooks.polar=live=>{
     root.innerHTML=note(L('点击联网读取 NOAA 与 NASA 数据。地图仅反映预报，云与日照会影响观测。请勿直视太阳。','Load NOAA and NASA data on demand. Clouds and sunlight affect visibility. Never look at the Sun.'))+
