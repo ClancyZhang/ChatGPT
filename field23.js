@@ -33,9 +33,9 @@
     return best;
   }
   W23.windowFor=windowFor;
-  const net=async(url,json=true)=>{
-    const r=await fetch(url,{signal:AbortSignal.timeout(18000),referrerPolicy:'no-referrer',credentials:'omit',cache:'no-store'});
-    if(!r.ok)throw Error();return json?r.json():r.text();
+  const net=async(url,signal=AbortSignal.timeout(18000))=>{
+    const r=await fetch(url,{signal,referrerPolicy:'no-referrer',credentials:'omit',cache:'no-store'});
+    if(!r.ok)throw Error();return r.json();
   };
   const jump=(o,t)=>W23.jump(o.vector?o:mapObject(o.id),t);
   function nightTime(ms,noon){
@@ -180,30 +180,101 @@
     for(const id of ['trailNow','trailPeak','trailMax'])$(id).onclick=()=>{mode=id;draw()};
     draw();
   };
-  hooks.polar=live=>{
-    root.innerHTML=note(L('点击联网读取 NOAA 与 NASA 数据。地图仅反映预报，云与日照会影响观测。请勿直视太阳。','Load NOAA and NASA data on demand. Clouds and sunlight affect visibility. Never look at the Sun.'))+
+  // SWPC Kp has no zone suffix. Always read its timestamp as UTC, even in a WebView.
+  function swpcTime(value){
+    if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z?$/.test(value))return NaN;
+    const t=Date.parse(value.endsWith('Z')?value:value+'Z');
+    return Number.isFinite(t)&&new Date(t).toISOString().slice(0,19)===value.slice(0,19)?t:NaN;
+  }
+  function oval(data){
+    const observed=swpcTime(data?.['Observation Time']),time=swpcTime(data?.['Forecast Time']);
+    if(!(observed<=Date.now()+5*min&&time>=observed&&time-observed<=2*hr))return;
+    // Require one sample at each integer degree. Missing cells must never become zero.
+    const cells=data.coordinates;
+    if(!Array.isArray(cells)||cells.length!==360*181)return;
+    const grid=new Float32Array(360*181).fill(-1);
+    for(const row of cells){
+      if(!Array.isArray(row))return;
+      const [x,y,v]=row;
+      if(!Number.isInteger(x)||x<0||x>=360||!Number.isInteger(y)||Math.abs(y)>90||
+         !Number.isFinite(v)||v<0||v>100)return;
+      const i=x*181+y+90;
+      if(grid[i]!==-1)return;
+      grid[i]=v;
+    }
+    return {observed,time,grid};
+  }
+  function plotOval(grid){
+    const c=$('aur23').getContext('2d');c.fillStyle='#050d19';c.fillRect(0,0,720,362);
+    for(let x=0;x<360;x++)for(let y=-90;y<=90;y++){
+      const v=grid[x*181+y+90];
+      if(v<1)continue;
+      c.fillStyle='hsl('+(163-v*1.4)+' 84% '+(21+v*.42)+'%)';c.fillRect((x+180)%360*2,(90-y)*2,2,2);
+    }
+    for(let i=0;i<720;i+=60)line(c,i,0,i,362,'#ddd3',1);
+    for(let i=0;i<361;i+=60)line(c,0,i,720,i,'#ddd3',1);
+    ring(c,(lon+180)*2,(90-lat)*2,7,'white',2);
+  }
+  hooks.polar=(live,cleanup)=>{
+    root.innerHTML=note(L('点击联网读取 NOAA 与 NASA 数据。使用当前时间，位置仅在本机计算。请勿直视太阳。','Load NOAA and NASA data on demand. Uses real time. Location stays on this device. Never look at the Sun.'))+
       btn('solarFetch',L('获取太阳活动与极光','Load activity & aurora'))+'<div id="solarNow"></div>'+link('https://www.swpc.noaa.gov/products/aurora-30-minute-forecast','NOAA SWPC')+link('https://sdo.gsfc.nasa.gov/data/','NASA SDO');
-    $('solarFetch').onclick=async e=>{
-      const b=e.target;b.disabled=true;
-      $('solarNow').innerHTML=card(L('太阳黑子 · 可见光','Sunspots · continuum'),'<img referrerpolicy="no-referrer" alt="NASA SDO / HMI" src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIC.jpg">')+
-        card(L('日冕 · 171 Å','Corona · 171 Å'),'<img referrerpolicy="no-referrer" alt="NASA SDO / AIA" src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg">')+'<div id="ov23"></div>';
-      const r=await Promise.allSettled(['products/noaa-planetary-k-index.json','json/goes/primary/xray-flares-latest.json','json/ovation_aurora_latest.json'].map(u=>net('https://services.swpc.noaa.gov/'+u)));
-      if(!live())return;b.disabled=false;
-      const [k,f,a]=r.map(o=>o.value),kp=k?.at?.(-1),flare=f?.at?.(-1);
-      $('ov23').innerHTML=card('Kp · GOES',note(esc(kp?.time_tag)+' UTC · Kp '+esc(kp?.Kp??'—'))+note(L('最近耀斑 ','Recent flare ')+esc(flare?.max_class??'—')+' · '+esc(flare?.max_time)))+
-        card(L('极光椭圆 · 全球经纬图','Auroral oval · lon/lat'),canvas('aur23',720,362)+'<p id="chance23"></p>');
-      if(!a?.coordinates)return say(L('极光预报暂不可用','Aurora unavailable'));
-      const c=$('aur23').getContext('2d');c.fillStyle='#050d19';c.fillRect(0,0,720,362);
-      let here=0;
-      for(const [x,y,v] of a.coordinates){
-        if(Math.abs(Pointing.delta(x,lon))<1&&Math.abs(lat-y)<1)here=Math.max(here,v);
-        if(v<1)continue;
-        c.fillStyle='hsl('+(163-Math.min(v,100)*1.4)+' 84% '+(21+Math.min(100,v)*.42)+'%)';c.fillRect((x+180)%360*2,(90-y)*2,2,2);
-      }
-      for(let i=0;i<720;i+=60)line(c,i,0,i,362,'#ddd3',1);
-      for(let i=0;i<361;i+=60)line(c,0,i,720,i,'#ddd3',1);
-      ring(c,(lon+180)*2,(90-lat)*2,7,'white',2);
-      $('chance23').textContent=String(a['Forecast Time'])+' · '+L('白圈附近模型值 ','Near marker ')+here+'/100 · '+L('绿弱黄红强。请核对预报时间。','Green to red: weak to strong. Check timestamp.');
+    const b=$('solarFetch'),missing=L('数据缺失或无效，请联网重试。','Missing or invalid data. Retry online.');
+    const expired=L('已过期，请重新获取。','Expired. Load again.');
+    const stamp=t=>local(t).replace('T',' ')+' '+zoneName();
+    let controller,timeout,timer,deadlines=[];
+    function check(){
+      clearTimeout(timer);
+      if(!live()||document.hidden)return;
+      const now=Date.now();
+      deadlines=deadlines.filter(({id,until})=>{
+        if(now<until)return true;
+        $(id).textContent=expired;
+        return false;
+      });
+      if(deadlines.length)timer=setTimeout(check,Math.min(...deadlines.map(d=>d.until-now))+1);
+    }
+    document.addEventListener('visibilitychange',check);
+    cleanup(()=>{
+      controller?.abort();clearTimeout(timeout);clearTimeout(timer);
+      document.removeEventListener('visibilitychange',check);
+    });
+    b.onclick=async()=>{
+      if(b.disabled)return;
+      b.disabled=true;deadlines=[];clearTimeout(timer);
+      $('solarNow').innerHTML='<div id="ov23" role="status">'+L('正在获取…','Loading…')+'</div>'+
+        card(L('太阳黑子 · 可见光','Sunspots · continuum'),'<img referrerpolicy="no-referrer" alt="NASA SDO / HMI" src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIC.jpg">')+
+        card(L('日冕 · 171 Å','Corona · 171 Å'),'<img referrerpolicy="no-referrer" alt="NASA SDO / AIA" src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg">');
+      controller=new AbortController();
+      timeout=setTimeout(()=>controller.abort(),18000);
+      try{
+        const r=await Promise.allSettled(['products/noaa-planetary-k-index.json','json/goes/primary/xray-flares-latest.json','json/ovation_aurora_latest.json'].map(u=>net('https://services.swpc.noaa.gov/'+u,controller.signal)));
+        if(!live())return;
+        const [k,f,a]=r.map(o=>o.value),kp=Array.isArray(k)&&k.at(-1),flare=Array.isArray(f)&&f.at(-1),map=oval(a);
+        const kt=swpcTime(kp?.time_tag),ft=swpcTime(flare?.time_tag),peak=swpcTime(flare?.max_time);
+        $('ov23').innerHTML=card('NOAA · Kp (3 h)','<p id="kp23"></p>')+
+          card(L('GOES · 最近耀斑峰值','GOES · Latest flare peak'),'<p id="flare23"></p>')+
+          card(L('极光椭圆 · 全球经纬图','Auroral oval · lon/lat'),'<div id="oval23"></div>');
+        function show(id,until,render){
+          if(!Number.isFinite(until))$(id).textContent=missing;
+          else if(until<=Date.now())$(id).textContent=expired;
+          else{render();deadlines.push({id,until})}
+        }
+        const validKp=kt<=Date.now()+5*min&&Number.isFinite(kp.Kp)&&kp.Kp>=0&&kp.Kp<=9;
+        show('kp23',validKp?kt+6*hr:NaN,()=>{$('kp23').textContent='Kp '+kp.Kp+' · '+stamp(kt)});
+        const validFlare=ft<=Date.now()+5*min&&peak<=ft&&/^[ABCMX]\d+(\.\d+)?$/.test(flare.max_class);
+        show('flare23',validFlare?ft+30*min:NaN,()=>{$('flare23').textContent=flare.max_class+' · '+stamp(peak)});
+        show('oval23',map?.time,()=>{
+          const here=map.grid[Pointing.wrap(Math.round(lon))*181+Math.round(lat)+90];
+          const sun=Events.position({id:'Sun'},map.time).alt;
+          const light=sun>=0?L('白昼','Daylight'):sun>=-18?L('曙暮光','Twilight'):L('天文黑夜','Astronomical night');
+          $('oval23').innerHTML=note(L('观测 ','Observed ')+stamp(map.observed)+'<br>'+L('预报 ','Forecast ')+stamp(map.time))+
+            note(L('最近网格模型值 ','Nearest grid value ')+here+'/100 · '+light+' · '+L('太阳高度 ','Sun altitude ')+sun.toFixed(1)+'°')+
+            canvas('aur23',720,362)+note(L('白圈标记观测地，绿弱红强。模型值不是目视概率，云量和天光会影响观测。','White circle marks the site. Green to red indicates strength. Model values are not sighting probabilities. Check clouds and sky brightness.'));
+          plotOval(map.grid);
+        });
+        check();
+      }catch{if(live())$('ov23').textContent=missing}
+      finally{clearTimeout(timeout);b.disabled=false}
     };
   };
   const peris=['2026-12-22','2026-12-08','2027-01-15','2027-03-22'];

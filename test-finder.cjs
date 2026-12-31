@@ -363,6 +363,51 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     console.log('Passed atomic snapshot, corrupt cache, TDB, uncertainty, quota and offline feed parity checks.');
   }
   {
+    for(const id of ['solarFetch','solarNow','ov23','kp23','flare23','oval23','aur23'])els[id]=element();
+    ctx.AbortController=AbortController;
+    ctx.solarClock=Date.parse('2026-12-31T00:40Z');
+    run("Date.now=()=>solarClock;setPlace('test',[60.1,-0.2,5.75]);W23.open('polar')");
+    const grid=Array.from({length:360*181},(_,i)=>[Math.floor(i/181),i%181-90,0]);
+    grid[359*181+150][2]=93; // neighbour across Greenwich must not replace the nearest cell
+    const data=[[{time_tag:'2026-12-30T21:00:00',Kp:0}],
+      [{time_tag:'2026-12-31T00:35:00Z',max_class:'C1.0',max_time:'2026-12-30T23:51:00Z'}],
+      {'Observation Time':'2026-12-31T00:32:00Z','Forecast Time':'2026-12-31T01:17:00Z',coordinates:grid}];
+    let requests=0;
+    ctx.fetch=async(url,opts)=>{
+      assert.match(url,/^https:\/\/services\.swpc\.noaa\.gov\/[a-z0-9_/.-]+$/);
+      assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');
+      const result=data[requests++%3];return {ok:true,json:async()=>result};
+    };
+    await els.solarFetch.onclick();
+    assert.match(els.kp23.textContent,/Kp 0 · 2026-12-31 02:45 UTC\+5:45/);
+    assert.match(els.flare23.textContent,/C1.0 · 2026-12-31 05:36/);
+    assert.match(els.oval23.innerHTML,/预报 2026-12-31 07:02/);
+    assert.match(els.oval23.innerHTML,/最近网格模型值 0\/100.*太阳高度/);
+    ctx.solarClock=Date.parse('2026-12-31T01:17Z');doc.hidden=false;doc.emit('visibilitychange');
+    assert.match(els.oval23.textContent,/已过期/);assert.match(els.flare23.textContent,/已过期/);
+    assert.match(els.kp23.textContent,/Kp 0/);assert.equal(requests,3);
+    run("setLanguage('en',false);W23.open('polar')");
+    ctx.solarClock=Date.parse('2026-12-31T00:40Z');
+    for(const bad of [null,grid[1],[0,-90,101],[0,-90,null]]){
+      grid[0]=bad;els.oval23.textContent='';await els.solarFetch.onclick();
+      assert.match(els.oval23.textContent,/Missing or invalid/);
+      assert.match(els.kp23.textContent,/Kp 0/);
+    }
+    grid[0]=[0,-90,0];data[2]['Forecast Time']='2026-02-30T00:00:00Z';
+    await els.solarFetch.onclick();assert.match(els.oval23.textContent,/invalid/);
+    ctx.fetch=async()=>{throw Error('offline')};
+    await els.solarFetch.onclick();
+    assert.match(els.kp23.textContent,/Retry online/);assert.equal(els.solarFetch.disabled,false);
+    let signal;
+    ctx.fetch=(url,opts)=>new Promise((resolve,reject)=>{
+      signal=opts.signal;signal.addEventListener('abort',()=>reject(Error('abort')));
+    });
+    const pending=els.solarFetch.onclick();els.work23.close();assert.ok(signal.aborted);await pending;
+    run("setPlace('北京',cities['北京']);setLanguage('zh',false);Date.now=clockBeforeOrbitTest");
+    delete ctx.AbortController;delete ctx.fetch;delete ctx.solarClock;
+    console.log('Passed SWPC UTC, nearest zero, invalid grids, partial outages, resume, expiry and cancellation.');
+  }
+  {
     // Check the actual offline transfer panel with no network, database or AbortSignal.
     const password='synthetic sample',app=run('W23'),album=run('Album');
     const originalAccess=album.access,originalProfiles=ctx.profileRecords23;
