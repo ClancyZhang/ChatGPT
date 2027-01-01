@@ -459,6 +459,43 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     delete ctx.confirm;delete ctx.fetch;
     console.log('Verified local-only bilingual archive checks without merge or network.');
   }
+  {
+    const album=run('Album'),access=album.access,save=ctx.saveAtlasFile,original=run('instant'),live=run('follow');
+    const entries=[
+      {title:'M42 猎户座大星云',id:'M42',time:Date.parse('2026-12-31T18:20Z'),zone:5.75,when:'2027-01-01 00:05',lat:0,lon:0,note:'sample A'},
+      {title:'M42 Orion Nebula',id:'M42',when:'2027-02-02 23:58',lat:5,note:'sample B'},
+      {title:'M42',when:'2027-02-02 22:58',lat:2,lon:201,note:'sample C'},
+      {title:'M87*',when:'2026-12-31 22:58',time:Date.parse('2027-01-01T02:28Z'),zone:-3.5},
+      {title:'M31',when:'2026-12-30 23:59'},
+      {title:'<img>',when:'2027-02-30 19:00',note:'legacy'}
+    ];
+    for(const id of ['yearLog','monthLog','logPeriod','annualLog','challenge23','vault23','annualTxt','footprints',...Array.from({length:110},(_,i)=>'goalM'+(i+1))])els[id]=element();
+    const snapshot=JSON.stringify(entries);
+    album.access=async(store,method)=>{assert.equal(store,'log');assert.equal(method,'getAll');return entries.slice()};
+    let text,name;
+    ctx.saveAtlasFile=async(blob,n)=>{name=n;text=await blob.text()};
+    els.yearLog.value=els.monthLog.value='0';
+    run("change(fromLocal('2027-01-01T12:00'));W23.open('logs')");await next();
+    assert.match(els.annualLog.innerHTML,/记录 4 · 观测日期数 2 · 目标 2 · 地点 1/);
+    assert.match(els.annualLog.innerHTML,/&lt;img&gt;/);
+    assert.match(els.challenge23.innerHTML,/2 \/ 110/);
+    assert.doesNotMatch(els.challenge23.innerHTML,/✓ M87/);
+    await els.annualTxt.onclick();assert.match(text,/legacy/);assert.match(text,/sample A/);
+    els.monthLog.value='2';els.monthLog.onchange();await els.annualTxt.onclick();
+    assert.equal(name,'StarAtlas-2027-02-Month.txt');
+    assert.match(text,/记录 2 · 观测日期数 1 · 目标 1 · 地点 0/);
+    assert.match(text,/sample B/);assert.match(text,/sample C/);assert.doesNotMatch(text,/sample A|legacy/);
+    els.yearLog.value='1';els.monthLog.value='0';
+    run("setLanguage('en',false);W23.open('logs')");await next();await els.annualTxt.onclick();
+    assert.equal(name,'StarAtlas-2026-Year.txt');assert.match(text,/Logs 2 · Days 2 · Objects 2/);
+    assert.match(text,/M87\*/);assert.doesNotMatch(text,/sample/);
+    ctx.saveAtlasFile=async()=>{throw Error('cancel')};await els.annualTxt.onclick();assert.equal(els.msg23.textContent,'Export failed');
+    album.access=async()=>[];els.yearLog.value='0';run("W23.open('logs')");await next();
+    assert.ok(els.monthLog.disabled);assert.match(els.annualLog.innerHTML,/No logs this year/);
+    assert.equal(JSON.stringify(entries),snapshot);
+    els.work23.close();album.access=access;ctx.saveAtlasFile=save;run("setLanguage('zh',false);change("+original+","+live+")");
+    console.log('Passed local observation dates, monthly exports, bilingual targets, missing sites and M87* distinction.');
+  }
   close(run("Passages.comet(cometSamples[0],Date.parse('2026-12-17T00:00Z')).ra"),337.33971);
   assert.equal(run('Passages.comet(cometSamples[0],0)'),undefined);
   assert.equal(run('Outlook.parse({time:[0],cloud_cover:[null],precipitation_probability:[50]}).size'),0);

@@ -19,33 +19,80 @@
     if(bytes.length>max)throw Error('attachment');
     return new Blob([bytes],{type:b.mime});
   };
-  const yearOf=r=>r.when?.match(/\d{4}/)?.[0]||'—';
+  // A logged observation belongs to its original local day, even after travel or import.
+  function logDate(r){
+    if(Number.isFinite(r.time)&&Number.isFinite(r.zone)&&r.zone>=-12&&r.zone<=14){
+      const d=new Date(r.time+r.zone*hr);
+      if(d.getUTCFullYear()>=1000&&d.getUTCFullYear()<=2100)return d.toISOString().slice(0,10);
+    }
+    const text=String(r.when||''),m=/^(\d{4})-(\d\d)-(\d\d)(?=[ T]|$)/.exec(text.trim());
+    if(m){
+      const date=m.slice(1).join('-'),t=Date.parse(date);
+      if(Number.isFinite(t)&&new Date(t).toISOString().startsWith(date))return date;
+    }
+    return text.match(/\d{4}/)?.[0]||'—';
+  }
+  function logId(r){
+    if(Number.isSafeInteger(r.id)||typeof r.id==='string'&&r.id.trim())return String(r.id).trim();
+    // Legacy generated labels begin with a catalogue number. M87* is not M87.
+    const title=String(r.title||'').trim();
+    if(/^M\s*87\s*(?:\*|黑洞|black hole|star\b)/i.test(title))return 'M87*';
+    const m=/^M\s*(\d{1,3})(?=\s|$)/i.exec(title);
+    return m&&+m[1]>=1&&+m[1]<=110?'M'+Number(m[1]):null;
+  }
+  function logReport(rows,period,monthly){
+    const targets=new Map(),places=new Set(),days=new Set();
+    for(const {r,date,id} of rows){
+      const title=String(r.title||'').trim();
+      const key=id?'id:'+id:'title:'+title;
+      if((id||title)&&!targets.has(key))targets.set(key,title||id);
+      if(date.length===10)days.add(date);
+      if(Number.isFinite(r.lat)&&Number.isFinite(r.lon)&&Math.abs(r.lat)<=90&&Math.abs(r.lon)<=180)
+        places.add(r.lat+','+r.lon);
+    }
+    const summary=period+' · '+L('记录 ','Logs ')+rows.length+L(' · 观测日期数 ',' · Days ')+days.size+
+      L(' · 目标 ',' · Objects ')+targets.size+L(' · 地点 ',' · Sites ')+places.size+L(' · 照片 ',' · Photos ')+rows.filter(o=>o.r.photo).length;
+    if(!rows.length){
+      $('annualLog').innerHTML=note(L('本年度暂无记录。可切换年份，或从星图选择目标后点「记录」。','No logs this year. Choose another year or select a target on the map and tap Log.'));
+      return;
+    }
+    $('annualLog').innerHTML=note(summary)+canvas('footprints',720,360)+note(L('仅统计有效坐标。日期按记录时区，无法确定具体日期的旧记录不计入天数。','Only valid coordinates count. Days use logged offsets and exclude undated entries.'))+
+      note([...targets.values()].slice(0,12).map(esc).join(' · '))+btn('annualTxt',monthly?L('导出本月记录','Export month'):L('导出年度记录','Export year'));
+    const c=$('footprints').getContext('2d');c.fillStyle='#061626';c.fillRect(0,0,720,360);c.font='17px sans-serif';c.fillStyle='#91abcc';
+    for(let i=0;i<720;i+=60){line(c,i,0,i,360,'#446280');if(i%120===0)c.fillText(i/2-180+'°',i+3,355)}
+    for(let j=0;j<360;j+=60){line(c,0,j,720,j,j===180?'#b19a56':'#37516a');c.fillText(90-j/2+'°',4,j+20)}
+    for(const s of places){const [y,x]=s.split(',').map(Number);dot(c,360+2*x,180-2*y,7,'#82f4cc')}
+    $('annualTxt').onclick=async()=>{
+      const report=summary+'\n\n'+rows.map(({r})=>[r.when,r.title,r.gear,r.meta,r.note].filter(Boolean).join('\n')).join('\n\n');
+      try{await saveAtlasFile(new Blob([report],{type:'text/plain'}),'StarAtlas-'+(period==='—'?'Undated':period)+(monthly?'-Month':'-Year')+'.txt')}
+      catch{say(L('导出失败','Export failed'))}
+    };
+  }
   hooks.logs=async(live,clean)=>{
     const urls=[];clean(()=>urls.forEach(u=>URL.revokeObjectURL(u)));
     try{
       const all=(await logs()).reverse();if(!live())return;
-      const years=[...new Set([day().slice(0,4),...all.map(yearOf)])],images=all.filter(o=>o.photo);
-      root.innerHTML=sel('yearLog',L('年度观星报告','Observing year'),years)+'<div id="annualLog"></div>'+
+      const logsByDate=all.map(r=>({r,date:logDate(r),id:logId(r)}));
+      const years=[...new Set([day().slice(0,4),...logsByDate.map(o=>o.date.slice(0,4))])],images=all.filter(o=>o.photo);
+      root.innerHTML=sel('yearLog',L('年度观星报告','Observing year'),years)+'<div id="logPeriod"></div><div id="annualLog"></div>'+
         card(L('照片对照','Compare photos'),images.length?pair(...[0,1].map((n)=>sel('pic'+n,n?'B':'A',images.map(x=>x.title+' · '+x.when),Math.min(n,images.length-1))))+'<div id="twoPics" class="pair23"></div>':note(L('在星图点目标 → 记录，保存照片后可在这里对照。','Select a target → Log. Add images for comparison.')))+
         card(L('梅西耶挑战 · 已记录','Messier challenge · logged'),'<div id="challenge23"></div>')+btn('vault23',L('加密备份与迁移','Encrypted transfer'));
-      const done=new Set(all.map(o=>o.id||o.title?.match(/^M\d{1,3}\b/)?.[0]));
+      const done=new Set(logsByDate.map(o=>o.id));
       const checklist=Cosmos.objects.slice(0,110);
       $('challenge23').innerHTML=note(checklist.filter(o=>done.has(o.id)).length+' / 110')+checklist.map(o=>btn('goal'+o.id,(done.has(o.id)?'✓ ':'')+o.id)).join('');
       for(const o of checklist)$('goal'+o.id).onclick=()=>W23.jump(o);
       $('vault23').onclick=()=>W23.open('backup');
-      let report;
       ($('yearLog').onchange=()=>{
-        const y=years[+$('yearLog').value],rows=all.filter(r=>yearOf(r)===y);
-        const unique=new Set(rows.map(r=>r.title).filter(Boolean)),places=new Set(rows.filter(r=>Number.isFinite(r.lat)).map(r=>r.lat+','+r.lon));
-        const summary=y+' · '+L('记录 ','Logs ')+rows.length+L(' · 目标 ',' · Objects ')+unique.size+L(' · 地点 ',' · Sites ')+places.size+L(' · 照片 ',' · Photos ')+rows.filter(r=>r.photo).length;
-        report=summary+'\n\n'+rows.map(r=>[r.when,r.title,r.gear,r.meta,r.note].filter(Boolean).join('\n')).join('\n\n');
-        $('annualLog').innerHTML=note(summary)+canvas('footprints',720,360)+note(L('经纬网格 · 旧记录无坐标时不绘点。','Coordinate grid. Old entries without coordinates are omitted.'))+
-          note([...unique].slice(0,12).map(esc).join(' · '))+btn('annualTxt',L('导出年度记录','Export year'));
-        const c=$('footprints').getContext('2d');c.fillStyle='#061626';c.fillRect(0,0,720,360);c.font='17px sans-serif';c.fillStyle='#91abcc';
-        for(let i=0;i<720;i+=60){line(c,i,0,i,360,'#446280');if(i%120===0)c.fillText(i/2-180+'°',i+3,355)}
-        for(let j=0;j<360;j+=60){line(c,0,j,720,j,j===180?'#b19a56':'#37516a');c.fillText(90-j/2+'°',4,j+20)}
-        for(const s of places){const [y,x]=s.split(',').map(Number);dot(c,360+2*x,180-2*y,7,'#82f4cc')}
-        $('annualTxt').onclick=()=>saveAtlasFile(new Blob([report],{type:'text/plain'}),'StarAtlas-'+y.replace(/\D/g,'')+'-Year.txt').catch(()=>say(L('导出失败','Export failed')));
+        const y=years[+$('yearLog').value],annual=logsByDate.filter(o=>o.date.slice(0,4)===y);
+        const months=[...new Set(annual.filter(o=>o.date.length===10).map(o=>o.date.slice(0,7)))].sort();
+        $('logPeriod').innerHTML=sel('monthLog',L('报告月份','Report month'),[L('全年','All months'),...months]);
+        const menu=$('monthLog');
+        menu.disabled=!months.length;
+        menu.onchange=()=>{
+          const month=months[+menu.value-1];
+          logReport(month?annual.filter(o=>o.date.startsWith(month)):annual,month||y,!!month);
+        };
+        menu.onchange();
       })();
       if(images.length)($('pic0').onchange=$('pic1').onchange=()=>{
         urls.splice(0).forEach(u=>URL.revokeObjectURL(u));$('twoPics').replaceChildren();
