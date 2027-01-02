@@ -1,5 +1,5 @@
 // Photos and observations never leave this module via a network request.
-function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField,read,save,go,almanac,studio,advanced,plus,clear}){
+function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField,read,go,almanac,studio,advanced,plus,clear}){
   const T=Tradition,H=Harmony;
   const timeNow=()=>local(Date.now()),dayNow=()=>timeNow().slice(0,10);
   const section=k=>btn('route:'+k,labels()[k]);
@@ -369,9 +369,9 @@ function createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField
   }
   function review(){
     const date=$('trendDay');
-    if(!date.value||!date.validity.valid)return L('检查日期','Check date');
+    if(!date.value||!date.validity.valid)return;
     const outcome=$('outcome').selectedOptions[0].textContent;
-    return save(date.value+' · '+outcome,$('actual').value.trim()+'\n'+$('trendView').innerText);
+    return [date.value+' · '+outcome,$('actual').value.trim()+'\n'+$('trendView').innerText];
   }
   function update(el){
     if(el.id==='nightPhoto')preview();

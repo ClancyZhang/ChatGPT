@@ -1,9 +1,9 @@
-// Basic GP data: USSPACECOM via CelesTrak, checked 2027-01-01 UTC.
+// Basic GP data: USSPACECOM via CelesTrak, checked 2027-01-02 UTC.
 const Passages=(()=>{
   const S=satellite,dayMs=86400000,start=Date.UTC(2026,10,1),span=3*dayMs;
   const stations=[
-    ['25544','国际空间站','ISS','1 25544U 98067A   26365.50506069  .00007745  00000+0  14311-3 0  9998','2 25544  51.6328  43.4281 0006375 187.5296 172.5598 15.50080265602342'],
-    ['48274','天宫空间站','Tiangong','1 48274U 21035A   26365.04557779  .00329729  00000+0  38735-2 0  9991','2 48274  41.4685 205.6682 0006085 176.0161 184.0726 15.59539226323918']
+    ['25544','国际空间站','ISS','1 25544U 98067A   27001.53657735  .00006321  00000+0  11823-3 0  9990','2 25544  51.6329  38.3162 0006337 191.1458 168.9392 15.50094557602501'],
+    ['48274','天宫空间站','Tiangong','1 48274U 21035A   27001.51845284  .00009397  00000+0  11882-3 0  9993','2 48274  41.4677 196.7219 0006904 190.1440 169.9260 15.59548113324148']
   ];
   function tle(id,a,b){
     function valid(line,num){
@@ -60,17 +60,35 @@ const Passages=(()=>{
   function targets(){
     return data23.sat.concat(stations.map(([id,zh,en,a,b])=>[id,tr(zh,en),a,b]));
   }
+  // CelesTrak asks all GP queries to pause for at least 15 min after a server error.
+  const pauseKey='star-atlas.gp-pause',pauseMs=15*60000;
+  let pauseUntil=0;
+  function remaining(now){
+    let until=pauseUntil;
+    try{
+      const shared=Number(localStorage.getItem(pauseKey));
+      if(shared<=now+pauseMs)until=Math.max(shared,until);
+    }catch{}
+    return until>now&&until<=now+pauseMs?Math.ceil((until-now)/60000):0;
+  }
   function failure(error){
     const http=/^GP (\d{3})$/.exec(error?.message);
-    return (http?'HTTP '+http[1]+' · ':'')+tr('更新中断，保留原轨道。','Update interrupted. Previous orbit retained.');
+    const wait=remaining(Date.now());
+    return (http?'HTTP '+http[1]+' · ':'')+tr('更新中断，保留原轨道。','Update interrupted. Previous orbit retained.')+
+      (wait?tr('请在 '+wait+' 分钟后重试。',' Retry in '+wait+' min.'):'');
   }
   async function refreshOrbit(row,signal){
     const id=row[0],key='star-atlas.gp-check.'+id,now=Date.now();
     let last=checked.get(id)||0;
     try{last=Math.max(last,Number(localStorage.getItem(key))||0)}catch{}
     if(last<=now&&now-last<7200000&&Math.abs(bestOrbit(row,now).epoch-now)<=span)return 'cached';
+    if(remaining(now))throw Error('Paused');
     const url='https://celestrak.org/NORAD/elements/gp.php?CATNR='+id+'&FORMAT=TLE';
     const r=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'});
+    if(r.status>=500&&r.status<600){
+      pauseUntil=Date.now()+pauseMs;
+      try{localStorage.setItem(pauseKey,String(pauseUntil))}catch{}
+    }
     if(r.status!==200)throw Error('GP '+r.status);
     const pair=(await r.text()).trim().split(/\r?\n/).slice(-2),track=tle(id,...pair);
     if(signal.aborted||Math.abs(track.epoch-Date.now())>span||track.epoch<bestOrbit(row).epoch)throw Error('Orbit');

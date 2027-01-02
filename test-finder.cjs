@@ -327,6 +327,16 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     assert.deepEqual(writes,[]);assert.equal(els.msg23.textContent,'');
     ctx.fetch=async url=>{assert.match(url,/CATNR=48274/);return {status:503}};
     await els.satUpdate.onclick();assert.match(els.msg23.textContent,/天宫空间站.*HTTP 503.*保留/);
+    assert.match(els.msg23.textContent,/15 分钟/);
+    assert.equal(writes.pop(),'star-atlas.gp-pause');
+    let attempts=0;
+    ctx.fetch=async()=>{attempts++;throw Error('offline')};
+    ctx.feedTime+=14*60000;
+    await assert.rejects(api.refreshOrbit(all[10],{}),/Paused/);
+    assert.equal(attempts,0);
+    ctx.feedTime+=60000;
+    await assert.rejects(api.refreshOrbit(all[10],{}),/offline/);
+    assert.equal(attempts,1);
     ctx.feedTime=api.bestOrbit(all[11]).epoch+72*3600000-5000;
     els.sat23.onchange();
     assert.match(els.sat23.options[11].textContent,/不足 1 分钟/);
@@ -340,6 +350,7 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
     ctx.fetch=(url,options)=>new Promise(resolve=>{signal=options.signal;finish=()=>resolve({status:503})});
     const closing=els.satUpdate.onclick();
     els.work23.close();assert.ok(signal.aborted);finish();await closing;
+    assert.equal(writes.pop(),'star-atlas.gp-pause');
     delete ctx.AbortController;
     run("W23.open('small')");
     const sample={...feed,cad:[['TEST',feed.cad[0][1],100000,3,'2_09:08']]};
@@ -573,6 +584,48 @@ const signal=(alpha,beta=90,absolute=true)=>ctx.emit(absolute?'deviceorientation
   const act=act=>els.culture.onclick({target:{closest:()=>({dataset:{act}})}});
   const submit=id=>els.culture.onsubmit({preventDefault(){},target:{id}});
   const input=values=>{for(const [id,value] of Object.entries(values))els[id]={...element(),value}};
+  {
+    const key='star-atlas.journal.v1',original=ctx.localStorage,save=ctx.saveAtlasFile,confirm=ctx.confirm;
+    let raw=null,exported='',writes=0,grant;
+    ctx.localStorage={getItem:k=>k===key?raw:null,setItem(k,v){if(k===key){writes++;raw=v}}};
+    ctx.confirm=()=>true;
+    input({skyNote:'alpha',journalMsg:'',trialText:'trial',trialMsg:'',actual:'preserve',trendDay:'2027-01-02',outcome:'0',trendView:''});
+    els.trendDay.validity={valid:true};els.outcome.selectedOptions=[{textContent:'Pending'}];els.trendView.innerText='review';
+    visit('stars');assert.doesNotMatch(els.culture.innerHTML,/id="logText"/);
+    ctx.AbortController=AbortController;
+    ctx.navigator.locks={request:(name,opts,fn)=>{
+      assert.equal(name,'star-atlas.journal');
+      return new Promise(resolve=>{grant=()=>resolve(fn())});
+    }};
+    const pending=act('observe');
+    const prior={title:'other page',body:'beta'};
+    raw=JSON.stringify([prior]);grant();await pending;
+    assert.equal(JSON.parse(raw)[1].body,'beta');assert.match(JSON.parse(raw)[0].body,/alpha/);
+    delete ctx.navigator.locks;
+    visit('library');
+    raw=JSON.stringify([prior,...JSON.parse(raw)]);
+    const newer=raw;await act('remove:0');assert.equal(raw,newer);assert.match(els.journalMsg.textContent,/未删除/);
+    await act('remove:0');assert.equal(JSON.parse(raw).length,2);
+    await act('logTrial');assert.equal(JSON.parse(raw)[0].body,'trial');
+    visit('library');
+    ctx.saveAtlasFile=async blob=>{exported=await blob.text()};
+    ctx.confirm=()=>false;await act('exportNotes');assert.equal(exported,'');
+    ctx.confirm=()=>true;await act('exportNotes');assert.match(exported,/alpha/);assert.match(exported,/beta/);
+    const before=writes;
+    for(const broken of ['{bad','{}',JSON.stringify([prior,null])]){
+      raw=broken;visit('library');assert.match(els.culture.innerHTML,/暂停写入/);
+      await act('observe');assert.equal(raw,broken);
+    }
+    raw='[]';run("setLanguage('en',false)");visit('timeline');
+    const priorMarkup=els.culture.innerHTML;
+    ctx.localStorage.setItem=()=>{throw Error('quota')};
+    els.culture.innerHTML=priorMarkup+'<!--draft-->';
+    await act('saveFact');assert.match(els.journalMsg.textContent,/Write failed/);
+    assert.match(els.culture.innerHTML,/draft/);assert.equal(writes,before);
+    ctx.localStorage=original;ctx.confirm=confirm;ctx.saveAtlasFile=save;
+    run("setLanguage('zh',false)");
+    console.log('Passed local journal lock, stale delete, corrupt storage, confirmed export and draft recovery.');
+  }
   for(const page of ['settings','photo','today','timeline','searchAll']){
     visit(page);assert.doesNotMatch(els.culture.innerHTML,/NaN|undefined|Invalid Date/);
   }

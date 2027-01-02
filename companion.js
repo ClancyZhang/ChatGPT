@@ -1,4 +1,4 @@
-function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,almanac,dateField,save,studio}){
+function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,almanac,dateField,studio}){
   const T=Tradition,H=Harmony;
   const dayNow=()=>local(Date.now()).slice(0,10);
   const civil=t=>T.lunar(Date.parse(t+'Z'));
@@ -204,9 +204,6 @@ function companion({L,btn,field,selectBox,block,fold,row,note,esc,read,advanced,
         /不用|不买|不购|reuse|free/i.test(q)?L(s.picks.at(-1).tip,s.picks.at(-1).placement):
         H.phases[s.target]+' · '+L(d.zh,d.en)+'\n'+L(d.tip,d.placement)+'\n'+L('依据所选空间与配色筛选。请到布局查看全部取舍。','Matched to room and palette. See Layout for details.');
       $('answerOut').textContent=msg;return;
-    }
-    if(action==='logTrial'){
-      const v=$('trialText').value.trim();if(v)$('trialMsg').textContent=save(L('居住体验','Home trial'),v);return;
     }
     if($('dailyDate').validity.valid&&$('dailyDate').value)(action==='scanDays'?scan:eventFile)($('dailyDate').value);
   }

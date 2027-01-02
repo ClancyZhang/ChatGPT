@@ -24,17 +24,55 @@
   const bookKey='star-atlas.journal.v1';
   let page='sky',pane='summary',chosen=4,chart=null,cast=null,slip=null,six=[],focus=0,house=0,book=0,style=0;
   let journal=[],storageError=false;
-  try{
-    const data=JSON.parse(localStorage.getItem(bookKey)||'[]');
-    if(Array.isArray(data))journal=data.filter(r=>typeof r?.title==='string'&&typeof r.body==='string');
-  }catch{storageError=true}
+  function readBook(){
+    const raw=localStorage.getItem(bookKey);
+    const list=raw===null?[]:JSON.parse(raw);
+    if(!Array.isArray(list))throw Error('journal');
+    const valid=list.filter(r=>typeof r?.title==='string'&&typeof r.body==='string');
+    return {list:valid,damaged:valid.length!==list.length};
+  }
+  function refreshBook(){
+    try{
+      const {list,damaged}=readBook();
+      journal=list;storageError=damaged;
+    }catch{journal=[];storageError=true}
+  }
+  const unreadable=()=>L('手记无法完整读取，已暂停写入，请保留本机数据。','Journal unreadable or incomplete. Writes paused. Keep your local data.');
+  async function writeBook(button,entry,index){
+    const shown=journal;
+    button.disabled=true;
+    try{
+      return await W23.exclusive('journal',()=>{
+        if(button.isConnected===false)return;
+        let current;
+        try{current=readBook()}catch{return unreadable()}
+        if(current.damaged)return unreadable();
+        const list=current.list;
+        if(entry)list.unshift(entry);
+        else{
+          // The delete button belongs to the rendered list. Never reuse its
+          // index against a newer snapshot, even when titles are identical.
+          if(!shown[index]||JSON.stringify(list)!==JSON.stringify(shown)){
+            paint();
+            return L('记录已变化，未删除。请在刷新后的列表重新选择。','Journal changed. Nothing deleted. Select again in the refreshed list.');
+          }
+          list.splice(index,1);
+        }
+        localStorage.setItem(bookKey,JSON.stringify(list));
+        journal=list;storageError=false;
+        return '';
+      });
+    }catch(e){
+      return e?.message==='lock:journal'?W23.busy():L('写入失败，请检查存储权限和剩余空间。','Write failed. Check storage permissions and free space.');
+    }finally{button.disabled=false}
+  }
   const draft={};
   const advanced=residenceUI({L,btn,block,note,field,row,fold,selectBox,esc,ref,text,
     phaseName:i=>phaseName(i),relation:r=>relation(r),read:()=>({home,chart}),setFacing});
   const studio=createStudio({L,btn,block,row,note,fold,field,selectBox,esc,ref,read:()=>({chart,home,focus}),
     advanced,restore:restoreProfile,go:setPage,relation:r=>relation(r),roleIdea,report:allReadings});
-  const plus=companion({L,btn,field,selectBox,block,fold,row,note,esc,read:()=>({chart,home}),advanced,almanac,dateField,save,studio});
-  const extra=createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField,read:()=>({chart,home,journal}),save,go:setPage,almanac,studio,advanced,plus,clear:resetSession});
+  const plus=companion({L,btn,field,selectBox,block,fold,row,note,esc,read:()=>({chart,home}),advanced,almanac,dateField,studio});
+  const extra=createExplorer({L,btn,field,selectBox,block,fold,row,note,esc,dateField,read:()=>({chart,home,journal}),go:setPage,almanac,studio,advanced,plus,clear:resetSession});
   const transient=el=>['photo','timeline','settings','searchAll','today','assistant','daily','timing','pairs'].includes(page)||el.closest?.('#modelBox,#camBox')||['sceneItem','sceneVersion','viewAngle','artSize'].includes(el.id)||el.id==='lineFocus'||el.id==='carryHome'||el.type==='password'||el.type==='file'||el.id?.startsWith('opt_')||el.closest?.('#homeTools,#profileForm,#paper')||page==='mine';
   function restoreProfile(d){
     HomeCheck.reset();
@@ -96,6 +134,7 @@
     window.scrollTo(0,0);
   }
   function paint(){
+    if(page==='library'||page==='timeline')refreshBook();
     Spatial.close();stopMeasurement();
     const top=`<div class="hIntro"><div><small>${L('星野  /  观天知古','STAR ATLAS  /  HERITAGE')}</small><h1>${heads()[page]}</h1></div><i aria-hidden="true">${{photo:'影',today:'今',timeline:'序',settings:'设',searchAll:'寻',daily:'历',hours:'时',timing:'局',pairs:'合',assistant:'问',layout:'居',mine:'录',stars:'宿',home:'宅',chart:'命',oracle:'易',library:'藏'}[page]}</i></div>`;
     const stale=home&&(home.latitude!==lat||home.longitude!==lon||home.offset!==zone);
@@ -117,21 +156,19 @@
     setPage('sky');
   }
   function records(){
-    return note(L('仅保存在此浏览器，清除网站数据会删除记录。','Saved only in this browser. Clearing site data removes your notes.'))+
-      (storageError?note(L('无法读取本机存储。','Local storage is unavailable.')):'')+
-      (journal.length?journal.map((r,i)=>fold(esc(r.title),`<p class="verse">${esc(r.body)}</p>${btn('remove:'+i,L('删除此条','Delete entry'))}`)).join(''):note(L('暂无记录。','No notes yet.')));
+    return note(L('手记仅存在本机，不含在加密备份中。清除网站数据会删除手记。','These local notes are outside encrypted backups. Clearing site data removes them.'))+
+      W23.coordinationNote()+(storageError?note(unreadable()):'')+
+      (journal.length?btn('exportNotes',L('导出可读手记（明文）','Export readable notes (plain text)'))+
+        journal.map((r,i)=>fold(esc(r.title),`<p class="verse">${esc(r.body)}</p>${storageError?'':btn('remove:'+i,L('删除此条','Delete entry'))}`)).join(''):storageError?'':note(L('暂无记录。','No notes yet.')));
   }
-  function save(title,body){
-    const entry={title:stampNow().replace('T',' ')+' · '+title,body};
-    try{
-      const list=[entry,...journal];
-      localStorage.setItem(bookKey,JSON.stringify(list));journal=list;storageError=false;
-      return L('已保存到「典籍 · 本机记录」。','Saved to Library on this device.');
-    }catch{return L('无法保存，请检查浏览器存储。','Could not save. Check browser storage.')}
+  async function save(button,title,body){
+    const error=await writeBook(button,{title:stampNow().replace('T',' ')+' · '+title,body});
+    if(error===undefined)return;
+    return {ok:!error,message:error||L('已保存到「典籍 · 本机记录」。','Saved to Library on this device.')};
   }
   function observation(){
     return block(L('观星手记','Observation log'),note(esc(cityName(site))+' · '+local().replace('T',' ')+' '+zoneName())+
-      `<textarea id="logText" maxlength="1500" placeholder="${L('今晚看见了什么？','What did you see?')}"></textarea>`+btn('observe',L('保存手记到本机','Save note locally')));
+      `<textarea id="skyNote" maxlength="1500" placeholder="${L('今晚看见了什么？','What did you see?')}"></textarea>`+btn('observe',L('保存手记到本机','Save note locally')));
   }
   const walls=['紫微垣','太微垣','天市垣','北斗'];
   const wallIdeas=()=>[
@@ -581,11 +618,14 @@
     const [action,arg]=button.dataset.act.split(':'),i=Number(arg);
     const rerender=()=>{remember();paint()};
     function saved(msg){button.textContent=msg}
+    function notice(message){
+      const status=$('journalMsg');
+      status.textContent=message;status.scrollIntoView({block:'nearest'});
+    }
     switch(action){
       case 'both':toggleSky(true,keys()[chosen]);dual=$('dual').checked=true;render();break;
       case 'toCivil':extra.toCivil();break;
       case 'fillCity':extra.fillCity();break;
-      case 'saveFact':{const msg=extra.review();paint();$('journalMsg').textContent=msg;break}
       case 'focusGroup':toggleSky(true,oldFigures[i].zh);break;
       case 'resetPair':extra.resetPair();break;
       case 'useExif':extra.useExif();break;
@@ -600,7 +640,7 @@
       case 'lookupItem':
         studio.click('filter',0,()=>{});studio.click('layoutTab',1,()=>{});studio.click('piece',i,()=>setPage('layout'));break;
       case 'route':setPage(arg);break;
-      case 'logTrial':case 'scanDays':case 'remind':case 'answer':case 'copyAsk':case 'chat':plus.click(action);break;
+      case 'scanDays':case 'remind':case 'answer':case 'copyAsk':case 'chat':plus.click(action);break;
       case 'mine':case 'layout':case 'tryItem':case 'layoutTab':case 'filter':case 'piece':case 'usePhase':
       case 'previewReport':case 'printReport':case 'downloadReport':
       case 'backupStored':case 'backupVault':case 'importVault':case 'eraseProfile':case 'loadProfile':case 'replaceProfile':studio.click(action,i,rerender);break;
@@ -648,18 +688,38 @@
       case 'toOracle':setPage('oracle');break;
       case 'toChart':pane='summary';setPage('chart');break;
       case 'read':book=i;setPage('library');$('hexBook').value=i;$('hexBook').scrollIntoView({block:'center'});break;
-      case 'observe':{
-        const msg=$('logText').value.trim();
-        if(!msg){$('logText').focus();return}
-        saved(save(L('观星','Sky'),cityName(site)+' · '+local().replace('T',' ')+' '+zoneName()+'\n'+msg));break;
+      case 'observe':case 'saveReport':case 'logTrial':case 'saveFact':{
+        const review=action==='saveFact',trial=action==='logTrial';
+        const field=review?$('actual'):trial?$('trialText'):action==='observe'?$('skyNote'):null;
+        const value=field?.value;
+        if(field&&!review&&!value.trim()){field.focus();return}
+        const args=review?extra.review():trial?[L('居住体验','Home trial'),value.trim()]:
+          field?[L('观星','Sky'),cityName(site)+' · '+local().replace('T',' ')+' '+zoneName()+'\n'+value.trim()]:
+          [heads()[page],$('report').innerText];
+        if(!args){$('trendDay').reportValidity();return}
+        const result=await save(button,...args);
+        if(!result||button.isConnected===false)return;
+        if(review){
+          // Preserve the user's review if storage failed or input changed while waiting.
+          if(result.ok&&value===field.value&&JSON.stringify(args)===JSON.stringify(extra.review()))paint();
+          notice(result.message);
+        }else if(trial)$('trialMsg').textContent=result.message;
+        else saved(result.message);
+        break;
       }
-      case 'saveReport':saved(save(heads()[page],$('report').innerText));break;
+      case 'exportNotes':{
+        if(!confirm(L('将当前列表中的手记保存为未加密文本，可能含个人信息。继续？','Save the displayed notes as unencrypted text? They may contain personal details.')))break;
+        try{
+          const text=journal.map(r=>r.title+'\n'+r.body).join('\n\n');
+          await saveAtlasFile(new Blob([text],{type:'text/plain'}),'StarAtlas-Notes-'+stampNow().slice(0,10)+'.txt');
+        }catch{saved(L('未完成导出','Export did not finish'))}
+        break;
+      }
       case 'remove':{
         if(!confirm(L('确定删除这条本机记录？','Delete this local entry?')))break;
-        try{
-          const next=journal.filter((_,k)=>k!==i);
-          localStorage.setItem(bookKey,JSON.stringify(next));journal=next;rerender();
-        }catch{saved(L('删除失败','Could not delete'))}
+        const error=await writeBook(button,null,i);
+        if(error==='')rerender();
+        else if(error&&page==='library')notice(error);
         break;
       }
       case 'forget':resetSession(false);break;
